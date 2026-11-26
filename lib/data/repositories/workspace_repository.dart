@@ -6,7 +6,14 @@ abstract interface class WorkspaceRepository {
   /// DepEd or college; null until the teacher has been asked. Updates live.
   Stream<TeachingLevel?> watchLevel();
 
+  /// Records the answer to "Where do you teach?" without touching data.
+  /// Only for a workspace that has nothing in it yet.
   Future<void> setLevel(TeachingLevel level);
+
+  /// Starts over as [level]: deletes every class, student, test, scanned
+  /// score and class-record pairing, all at once, then saves the level.
+  /// A teacher is DepEd or college, never both, so nothing carries over.
+  Future<void> resetTo(TeachingLevel level);
 }
 
 class DriftWorkspaceRepository implements WorkspaceRepository {
@@ -29,4 +36,19 @@ class DriftWorkspaceRepository implements WorkspaceRepository {
       .insertOnConflictUpdate(
         SettingsCompanion.insert(key: _levelKey, value: level.name),
       );
+
+  /// Every table is cleared by name rather than trusting cascades, so a
+  /// table added later can't be left half-deleted by a missed foreign
+  /// key. One transaction: either all of it goes, or none of it.
+  @override
+  Future<void> resetTo(TeachingLevel level) => _db.transaction(() async {
+    await _db.delete(_db.recordPlacements).go();
+    await _db.delete(_db.recordNames).go();
+    await _db.delete(_db.examResults).go();
+    await _db.delete(_db.exams).go();
+    await _db.delete(_db.students).go();
+    await _db.delete(_db.schoolClasses).go();
+    await _db.delete(_db.settings).go();
+    await setLevel(level);
+  });
 }

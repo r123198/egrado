@@ -1,5 +1,6 @@
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/school_class.dart';
+import 'package:egrado/sheet/access_cards_pdf.dart';
 import 'package:egrado/sheet/answer_sheet_pdf.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -19,6 +20,10 @@ abstract interface class SheetPrintService {
     SchoolClass schoolClass, {
     required bool named,
   });
+
+  /// Opens the print dialog for the class's results-code cards, to cut
+  /// out and hand to students. Throws [PrintUnavailableException].
+  Future<void> printAccessCards(SchoolClass schoolClass);
 }
 
 class PdfSheetPrintService implements SheetPrintService {
@@ -42,12 +47,7 @@ class PdfSheetPrintService implements SheetPrintService {
             null,
           );
     try {
-      final regular = pw.Font.ttf(
-        await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Regular.ttf'),
-      );
-      final bold = pw.Font.ttf(
-        await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Bold.ttf'),
-      );
+      final (regular, bold) = await _fonts();
       await Printing.layoutPdf(
         name: '${exam.title} – answer sheets',
         onLayout: (_) => buildAnswerSheetPdf(
@@ -62,4 +62,31 @@ class PdfSheetPrintService implements SheetPrintService {
       throw const PrintUnavailableException();
     }
   }
+
+  @override
+  Future<void> printAccessCards(SchoolClass schoolClass) async {
+    try {
+      final (regular, bold) = await _fonts();
+      await Printing.layoutPdf(
+        name: '${schoolClass.name} – results codes',
+        onLayout: (_) => buildAccessCardsPdf(
+          className: schoolClass.name,
+          students: schoolClass.students,
+          regular: regular,
+          bold: bold,
+        ),
+      );
+    } on PlatformException {
+      throw const PrintUnavailableException();
+    }
+  }
+
+  static Future<(pw.Font, pw.Font)> _fonts() async => (
+    pw.Font.ttf(
+      await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Regular.ttf'),
+    ),
+    pw.Font.ttf(
+      await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Bold.ttf'),
+    ),
+  );
 }

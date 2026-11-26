@@ -72,9 +72,11 @@ or the DO 8 Quarterly Assessment). Set it when you create or edit a test.
   edited rules are saved with the class.
 
 **DepEd or college** is asked once, when a teacher adds their first class, and
-kept per teacher (changeable under Account → *I teach*). It decides how new
-classes are set up and which rules the grading sheet offers; the two are never
-mixed on one screen. A college class is ready to grade the moment it is added.
+kept per teacher. It decides how new classes are set up and which rules the
+grading sheet offers; the two are never mixed. A teacher is one or the other,
+so switching under Account → *I teach* starts over: after a warning that names
+what will be lost, every class, student, test and score is deleted in one
+step (all or nothing) and every open screen is closed. A college class is ready to grade the moment it is added.
 
 Grading rules are data, not code: a `GradingScheme` (`lib/grading/`) holds the
 periods, the category tree with its weights, how scores combine, how a term

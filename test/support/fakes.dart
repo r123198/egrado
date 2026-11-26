@@ -48,7 +48,14 @@ class FakeSheetReader implements SheetReader {
 
 class FakePrintService implements SheetPrintService {
   bool? lastNamed;
+  SchoolClass? lastCardClass;
   bool unavailable = false;
+
+  @override
+  Future<void> printAccessCards(SchoolClass schoolClass) async {
+    if (unavailable) throw const PrintUnavailableException();
+    lastCardClass = schoolClass;
+  }
 
   @override
   Future<void> printSheets(

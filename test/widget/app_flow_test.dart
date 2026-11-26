@@ -91,6 +91,46 @@ void main() {
     expect(find.text('Maria Clara Santos'), findsOneWidget);
   });
 
+  testAppWidgets('switching to college closes the deleted class everywhere', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      auth: FakeAuthRepository(signedIn: teacher),
+      seed: seedSchool,
+    );
+    // A class left open in the Classes tab.
+    await tester.tap(find.text('Classes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Grade 7 – Rizal'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 in this class'), findsOneWidget);
+
+    await tester.tap(find.text('Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I teach: DepEd · Kinder to Grade 12'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('College'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete all and switch'));
+    await tester.pumpAndSettle();
+
+    // Back on an empty Classes list, not a screen for a deleted class.
+    expect(find.text('No classes yet'), findsOneWidget);
+    expect(find.text('3 in this class'), findsNothing);
+    await tester.tap(find.text('Tests'));
+    await tester.pumpAndSettle();
+    expect(find.text('Science Quiz'), findsNothing);
+
+    // The next class is college, with no question asked.
+    await tester.tap(find.text('Classes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a class'));
+    await tester.pumpAndSettle();
+    expect(find.text('Where do you teach?'), findsNothing);
+    expect(find.textContaining('NCM 107'), findsOneWidget);
+  });
+
   testAppWidgets(
     'a test opens with its Key · Print · Scan · Export · Edit bar',
     (tester) async {

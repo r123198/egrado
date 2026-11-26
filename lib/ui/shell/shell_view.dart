@@ -38,6 +38,19 @@ class _ShellViewState extends State<_ShellView> {
     AppTab.account: AccountPage(),
   };
 
+  int _seenResets = 0;
+
+  /// After the workspace was emptied, nothing open can still be shown.
+  void _closeEverythingIfReset(ShellViewModel viewModel) {
+    if (viewModel.resets == _seenResets) return;
+    _seenResets = viewModel.resets;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final navigator in _navigators.values) {
+        navigator.currentState?.popUntil((route) => route.isFirst);
+      }
+    });
+  }
+
   void _select(ShellViewModel viewModel, AppTab tab) {
     if (viewModel.select(tab)) {
       _navigators[tab]?.currentState?.popUntil((route) => route.isFirst);
@@ -47,6 +60,7 @@ class _ShellViewState extends State<_ShellView> {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<ShellViewModel>();
+    _closeEverythingIfReset(viewModel);
     final current = viewModel.tab;
     return NavigatorPopHandler<Object?>(
       onPopWithResult: (_) => _navigators[current]?.currentState?.maybePop(),

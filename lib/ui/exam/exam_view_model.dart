@@ -10,6 +10,10 @@ import 'package:egrado/services/results_export_service.dart';
 import 'package:egrado/services/sheet_print_service.dart';
 import 'package:egrado/ui/core/view_model.dart';
 
+import 'package:egrado/ui/core/action_outcome.dart';
+
+export 'package:egrado/ui/core/action_outcome.dart';
+
 /// One line in the scores list.
 class ScoreLine {
   const ScoreLine({required this.number, required this.name, this.score});
@@ -40,8 +44,6 @@ class ScoreSummary {
   final double? average;
   final int? highest;
 }
-
-enum ActionOutcome { done, unavailable }
 
 /// Everything about one test: scores, key status, printing and export.
 class ExamViewModel extends ViewModel {

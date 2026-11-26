@@ -415,14 +415,50 @@ void main() {
     });
   });
 
+  group('StudentsViewModel', () {
+    late FakePrintService printer;
+    StudentsViewModel students() =>
+        track(StudentsViewModel('c1', classes, printer));
+
+    setUp(() => printer = FakePrintService());
+
+    test('gives a student a new access code', () async {
+      final vm = students();
+      await _settle();
+      expect(vm.students.first.accessCode, 'K7P4QM');
+      expect(await vm.replaceCode(1), isTrue);
+      await _settle();
+      expect(vm.students.first.accessCode, isNot('K7P4QM'));
+      expect(vm.students[1].accessCode, 'B3XH9R');
+    });
+
+    test('prints a code card for every student', () async {
+      final vm = students();
+      await _settle();
+      expect(await vm.printCodeCards(), ActionOutcome.done);
+      expect(printer.lastCardClass?.students, hasLength(3));
+    });
+
+    test('says so when printing is not available', () async {
+      final vm = students();
+      await _settle();
+      printer.unavailable = true;
+      expect(await vm.printCodeCards(), ActionOutcome.unavailable);
+    });
+  });
+
   group('ViewModel base', () {
     test('a failed save returns false instead of throwing', () async {
-      final vm = track(StudentsViewModel('c1', _FailingClassRepository()));
+      final vm = track(
+        StudentsViewModel('c1', _FailingClassRepository(), FakePrintService()),
+      );
       expect(await vm.rename(1, 'X'), isFalse);
     });
 
     test('a failed load shows the error state', () async {
-      final vm = track(StudentsViewModel('c1', _FailingClassRepository()));
+      final vm = track(
+        StudentsViewModel('c1', _FailingClassRepository(), FakePrintService()),
+      );
       await _settle();
       expect(vm.loadFailed, isTrue);
     });

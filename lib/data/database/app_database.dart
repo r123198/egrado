@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:egrado/data/database/tables.dart';
+import 'package:egrado/domain/access_code.dart';
 
 part 'app_database.g.dart';
 
@@ -30,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
       uid.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -66,8 +67,27 @@ class AppDatabase extends _$AppDatabase {
         // Whether the teacher's workspace is set up for DepEd or college.
         await m.createTable(settings);
       }
+      if (from < 4) {
+        // Access codes for the results page, one per existing student.
+        await m.addColumn(students, students.accessCode);
+        await _giveAccessCodes();
+      }
     },
     // Deleting a class must also delete its students, tests and scores.
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  Future<void> _giveAccessCodes() async {
+    final codes = AccessCodeGenerator();
+    final taken = <String, Set<String>>{};
+    for (final row in await select(students).get()) {
+      final inClass = taken[row.classId] ??= {};
+      final code = codes.next(taken: inClass);
+      inClass.add(code);
+      await (update(students)..where(
+            (s) => s.classId.equals(row.classId) & s.number.equals(row.number),
+          ))
+          .write(StudentsCompanion(accessCode: Value(code)));
+    }
+  }
 }

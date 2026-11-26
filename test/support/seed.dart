@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/domain/exam_result.dart';
 
@@ -28,6 +29,7 @@ Future<void> seedSchool(
             classId: testClass.id,
             number: s.number,
             name: s.name,
+            accessCode: Value(s.accessCode ?? ''),
           ),
         );
   }

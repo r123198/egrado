@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/id_generator.dart';
+import 'package:egrado/domain/access_code.dart';
 import 'package:egrado/domain/overviews.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/grading/grading_scheme.dart';
@@ -32,17 +33,25 @@ abstract interface class ClassRepository {
   /// Also deletes the class's students, tests and scores.
   Future<void> deleteClass(String classId);
 
+  /// Saves new students, each with a fresh access code that no one else in
+  /// the class has. Any code already on [students] is ignored.
   Future<void> addStudents(String classId, List<Student> students);
   Future<void> renameStudent(String classId, int number, String name);
+
+  /// Gives the student a new access code, for when theirs was lost or
+  /// someone else learned it. The old code stops working.
+  Future<void> replaceAccessCode(String classId, int number);
   Future<void> removeStudent(String classId, int number);
 }
 
 class DriftClassRepository implements ClassRepository {
-  DriftClassRepository(this._db, [IdGenerator? ids])
-    : _ids = ids ?? IdGenerator();
+  DriftClassRepository(this._db, [IdGenerator? ids, AccessCodeGenerator? codes])
+    : _ids = ids ?? IdGenerator(),
+      _codes = codes ?? AccessCodeGenerator();
 
   final AppDatabase _db;
   final IdGenerator _ids;
+  final AccessCodeGenerator _codes;
 
   @override
   Stream<List<ClassOverview>> watchOverviews() {
@@ -91,7 +100,13 @@ class DriftClassRepository implements ClassRepository {
             subjectGroupId: row.subjectGroup,
             customScheme: _readScheme(row.customScheme),
             students: [
-              for (final s in students) Student(number: s.number, name: s.name),
+              for (final s in students)
+                Student(
+                  number: s.number,
+                  name: s.name,
+                  // Empty only on a row saved before codes existed.
+                  accessCode: s.accessCode.isEmpty ? null : s.accessCode,
+                ),
             ],
           );
         });
@@ -153,16 +168,47 @@ class DriftClassRepository implements ClassRepository {
       (_db.delete(_db.schoolClasses)..where((c) => c.id.equals(classId))).go();
 
   @override
-  Future<void> addStudents(String classId, List<Student> students) => _db.batch(
-    (batch) => batch.insertAll(_db.students, [
-      for (final s in students)
-        StudentsCompanion.insert(
-          classId: classId,
-          number: s.number,
-          name: s.name,
-        ),
-    ]),
+  Future<void> addStudents(String classId, List<Student> students) =>
+      _db.transaction(() async {
+        final taken = await _codesIn(classId);
+        await _db.batch(
+          (batch) => batch.insertAll(_db.students, [
+            for (final s in students)
+              StudentsCompanion.insert(
+                classId: classId,
+                number: s.number,
+                name: s.name,
+                accessCode: Value(_newCode(taken)),
+              ),
+          ]),
+        );
+      });
+
+  @override
+  Future<void> replaceAccessCode(String classId, int number) => _db.transaction(
+    () async {
+      final code = _newCode(await _codesIn(classId));
+      await (_db.update(_db.students)
+            ..where((s) => s.classId.equals(classId) & s.number.equals(number)))
+          .write(StudentsCompanion(accessCode: Value(code)));
+    },
   );
+
+  Future<Set<String>> _codesIn(String classId) async {
+    final query = _db.selectOnly(_db.students)
+      ..addColumns([_db.students.accessCode])
+      ..where(_db.students.classId.equals(classId));
+    return {
+      for (final row in await query.get()) ?row.read(_db.students.accessCode),
+    };
+  }
+
+  /// A code not in [taken], which is then counted as taken.
+  String _newCode(Set<String> taken) {
+    final code = _codes.next(taken: taken);
+    taken.add(code);
+    return code;
+  }
 
   @override
   Future<void> renameStudent(String classId, int number, String name) =>

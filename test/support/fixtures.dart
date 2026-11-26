@@ -10,9 +10,9 @@ final testClass = SchoolClass(
   id: 'c1',
   name: 'Grade 7 – Rizal',
   students: const [
-    Student(number: 1, name: 'Dela Cruz, Juan'),
-    Student(number: 2, name: 'Santos, María'),
-    Student(number: 3, name: 'Reyes, Ana'),
+    Student(number: 1, name: 'Dela Cruz, Juan', accessCode: 'K7P4QM'),
+    Student(number: 2, name: 'Santos, María', accessCode: 'B3XH9R'),
+    Student(number: 3, name: 'Reyes, Ana', accessCode: 'TW5N2E'),
   ],
 );
 

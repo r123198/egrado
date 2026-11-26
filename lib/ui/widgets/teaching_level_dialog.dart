@@ -18,8 +18,8 @@ Future<TeachingLevel?> askTeachingLevel(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'eGrado sets up grading for one or the other. You can change '
-            'this later in Account.',
+            'eGrado sets up grading for one or the other. Changing it '
+            'later in Account starts over with an empty workspace.',
             style: TextStyle(fontSize: 17, color: AppColors.inkMuted),
           ),
           const SizedBox(height: Gap.s),

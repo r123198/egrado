@@ -1,4 +1,6 @@
+import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/workspace_repository.dart';
+import 'package:egrado/ui/shell/shell_view_model.dart';
 import 'package:egrado/ui/widgets/teaching_level_dialog.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
 import 'package:egrado/ui/account/account_view_model.dart';
@@ -21,6 +23,7 @@ class AccountPage extends StatelessWidget {
       create: (context) => AccountViewModel(
         context.read<AuthRepository>(),
         workspace: context.read<WorkspaceRepository>(),
+        classes: context.read<ClassRepository>(),
         loadVersion: () async {
           final info = await PackageInfo.fromPlatform();
           return '${info.version} (${info.buildNumber})';
@@ -52,11 +55,40 @@ class _AccountView extends StatelessWidget {
 
   Future<void> _chooseLevel(BuildContext context) async {
     final viewModel = context.read<AccountViewModel>();
-    final level = await askTeachingLevel(context, current: viewModel.level);
+    final current = viewModel.level;
+    final level = await askTeachingLevel(context, current: current);
     if (level == null || !context.mounted) return;
-    if (!await viewModel.setLevel(level) && context.mounted) {
-      showMessage(context, Messages.saveFailed);
+    if (level == current) {
+      await viewModel.switchTo(level); // nothing to delete
+      return;
     }
+    if (viewModel.hasData) {
+      final ok = await confirmAction(
+        context,
+        title: 'Start over as ${level.shortLabel}?',
+        message:
+            'DepEd and college grading are kept apart, so switching '
+            'empties this workspace. Your ${viewModel.dataSummary}, and '
+            'every scanned score, will be deleted from this phone. '
+            'This cannot be undone.\n\n'
+            'Export anything you need to keep first.',
+        confirmLabel: 'Delete all and switch',
+        destructive: true,
+      );
+      if (!ok || !context.mounted) return;
+    }
+    final hadData = viewModel.hasData;
+    if (!await viewModel.switchTo(level)) {
+      if (context.mounted) showMessage(context, Messages.saveFailed);
+      return;
+    }
+    if (!context.mounted) return;
+    // Screens inside deleted classes are closed; start on the empty list.
+    if (hadData) context.read<ShellViewModel>().startOver();
+    showMessage(
+      context,
+      'Your workspace is now set up for ${level.shortLabel}.',
+    );
   }
 
   void _showTour(BuildContext context) {
@@ -122,7 +154,7 @@ class _AccountView extends StatelessWidget {
           BigActionButton(
             icon: Icons.school_outlined,
             label: 'I teach: ${viewModel.level?.label ?? 'not set yet'}',
-            detail: 'Sets up new classes for DepEd or college grading',
+            detail: 'Switching starts over with an empty workspace',
             primary: false,
             onPressed: () => _chooseLevel(context),
           ),

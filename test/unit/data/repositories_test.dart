@@ -2,6 +2,7 @@ import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/result_repository.dart';
+import 'package:egrado/domain/access_code.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,6 +67,46 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await classes.addStudents(classId, const [Student(number: 4, name: 'D')]);
       expect(await sizes, [3, 4]);
+    });
+
+    test('every student gets their own access code', () async {
+      final (classId, _) = await seed();
+      final codes = [
+        for (final s in (await classes.watchClass(classId).first)!.students)
+          s.accessCode,
+      ];
+      expect(codes, hasLength(3));
+      expect(codes.every((c) => c != null && isValidAccessCode(c)), isTrue);
+      expect(codes.toSet(), hasLength(3));
+    });
+
+    test('renaming keeps the code; a new code replaces it', () async {
+      final (classId, _) = await seed();
+      Future<String?> codeOf(int n) async =>
+          (await classes.watchClass(classId).first)!
+              .studentByNumber(n)
+              ?.accessCode;
+      final before = await codeOf(1);
+      await classes.renameStudent(classId, 1, 'Cruz, Juan D.');
+      expect(await codeOf(1), before);
+
+      await classes.replaceAccessCode(classId, 1);
+      final after = await codeOf(1);
+      expect(after, isNot(before));
+      expect(isValidAccessCode(after!), isTrue);
+    });
+
+    test('a new student given a freed-up number gets a new code', () async {
+      final (classId, _) = await seed();
+      final old = (await classes.watchClass(classId).first)!
+          .studentByNumber(2)
+          ?.accessCode;
+      await classes.removeStudent(classId, 2);
+      await classes.addStudents(classId, const [Student(number: 2, name: 'B')]);
+      final fresh = (await classes.watchClass(classId).first)!
+          .studentByNumber(2)
+          ?.accessCode;
+      expect(fresh, isNot(old));
     });
 
     test('deleting a class removes its students, tests and scores', () async {

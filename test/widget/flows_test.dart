@@ -104,8 +104,12 @@ void main() {
 
   testAppWidgets('class list shows students and is editable', (tester) async {
     await pumpPage(tester, const StudentsPage('c1'), seed: seedSchool);
+    expect(find.text('Print code cards'), findsOneWidget);
     expect(find.text('Santos, María'), findsOneWidget);
-    expect(find.text('Reyes, Ana'), findsOneWidget);
+    // Each student's results code, split in two for reading aloud.
+    expect(find.text('Code  B3X-H9R'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Reyes, Ana'), 200);
+    expect(find.text('Code  TW5-N2E'), findsOneWidget);
   });
 
   testAppWidgets('a clear scan is saved under the right student with one tap', (

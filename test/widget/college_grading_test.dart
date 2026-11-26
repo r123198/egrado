@@ -8,6 +8,7 @@ import 'package:egrado/domain/exam.dart';
 import 'package:egrado/grading/grading_policy.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/grading/scheme_presets.dart';
+import 'package:egrado/ui/account/account_view.dart';
 import 'package:egrado/ui/exam_form/exam_form_view.dart';
 import 'package:egrado/ui/grades/grades_view.dart';
 import 'package:egrado/ui/grades/scheme_editor_view.dart';
@@ -147,6 +148,57 @@ void main() {
       () => DriftWorkspaceRepository(db).watchLevel().first,
     );
     expect(level, isNull);
+  });
+
+  testAppWidgets('switching in Account warns, then empties the workspace', (
+    tester,
+  ) async {
+    final db = await pumpPage(
+      tester,
+      const AccountPage(),
+      seed: (db) => seedSchool(
+        db,
+        results: [
+          testResult(1, [0, 1, 2, 3, 0]),
+        ],
+      ),
+    );
+    const depEdRow = 'I teach: DepEd · Kinder to Grade 12';
+    Future<void> chooseCollege() async {
+      await tester.tap(find.text(depEdRow));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('College'));
+      await tester.pumpAndSettle();
+    }
+
+    await chooseCollege();
+    expect(find.text('Start over as College?'), findsOneWidget);
+    expect(
+      find.textContaining('1 class, 3 students and 1 test'),
+      findsOneWidget,
+    );
+
+    // Cancel keeps everything.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    var classes = await tester.runAsync(
+      () => DriftClassRepository(db).watchOverviews().first,
+    );
+    expect(classes, hasLength(1));
+    expect(find.text(depEdRow), findsOneWidget);
+
+    await chooseCollege();
+    await tester.tap(find.text('Delete all and switch'));
+    await tester.pumpAndSettle();
+    classes = await tester.runAsync(
+      () => DriftClassRepository(db).watchOverviews().first,
+    );
+    expect(classes, isEmpty);
+    expect(find.text('I teach: College'), findsOneWidget);
+    expect(
+      find.text('Your workspace is now set up for College.'),
+      findsOneWidget,
+    );
   });
 
   testAppWidgets('teachers with classes already are not asked', (tester) async {

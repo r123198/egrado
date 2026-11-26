@@ -43,6 +43,11 @@ class Students extends Table {
   IntColumn get number => integer()();
   TextColumn get name => text()();
 
+  /// The student's code for the results page, unique within the class.
+  /// The default only exists so the column can be added to old databases;
+  /// the upgrade then gives every student a real code.
+  TextColumn get accessCode => text().withDefault(const Constant(''))();
+
   @override
   Set<Column> get primaryKey => {classId, number};
 }

@@ -1,3 +1,5 @@
+import 'package:egrado/data/database/app_database.dart';
+import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/teaching_level.dart';
@@ -12,6 +14,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_auth.dart';
 import '../../support/fixtures.dart';
+import '../../support/seed.dart';
+
+class _FailingWorkspace implements WorkspaceRepository {
+  @override
+  Stream<TeachingLevel?> watchLevel() => Stream.value(null);
+
+  @override
+  Future<void> setLevel(TeachingLevel level) async =>
+      throw Exception('disk full');
+
+  @override
+  Future<void> resetTo(TeachingLevel level) async =>
+      throw Exception('disk full');
+}
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
@@ -164,21 +180,116 @@ void main() {
     });
   });
 
-  test('Account shows and changes where the teacher teaches', () async {
-    final db = memoryDatabase();
-    addTearDown(db.close);
-    final workspace = DriftWorkspaceRepository(db);
-    final vm = AccountViewModel(
+  group('switching between DepEd and college', () {
+    late AppDatabase db;
+    late DriftWorkspaceRepository workspace;
+    late DriftClassRepository classes;
+
+    setUp(() {
+      db = memoryDatabase();
+      workspace = DriftWorkspaceRepository(db);
+      classes = DriftClassRepository(db);
+    });
+    tearDown(() => db.close());
+
+    AccountViewModel make() => AccountViewModel(
       FakeAuthRepository(signedIn: teacher),
       workspace: workspace,
+      classes: classes,
     );
-    await _settle();
-    expect(vm.level, isNull);
-    expect(await vm.setLevel(TeachingLevel.college), isTrue);
-    await _settle();
-    expect(vm.level, TeachingLevel.college);
-    expect(await workspace.watchLevel().first, TeachingLevel.college);
-    vm.dispose();
+
+    test('an empty workspace just takes the new level', () async {
+      final vm = make();
+      await _settle();
+      expect(vm.level, isNull);
+      expect(vm.hasData, isFalse);
+      expect(await vm.switchTo(TeachingLevel.college), isTrue);
+      await _settle();
+      expect(vm.level, TeachingLevel.college);
+      vm.dispose();
+    });
+
+    test('switching deletes everything and starts fresh', () async {
+      await seedSchool(
+        db,
+        results: [
+          testResult(1, [0, 1, 2, 3, 0]),
+        ],
+      );
+      await DriftClassRecordRepository(db)
+          .saveFill('c1', names: {1: 'DELA CRUZ, JUAN'}, placements: {});
+      final vm = make();
+      await _settle();
+      // Classes from before the question: DepEd.
+      expect(vm.level, TeachingLevel.depEd);
+      expect(vm.dataSummary, '1 class, 3 students and 1 test');
+
+      expect(await vm.switchTo(TeachingLevel.college), isTrue);
+      await _settle();
+      expect(vm.level, TeachingLevel.college);
+      expect(vm.hasData, isFalse);
+      for (final table in [
+        'school_classes',
+        'students',
+        'exams',
+        'exam_results',
+        'record_names',
+        'record_placements',
+      ]) {
+        final row = await db
+            .customSelect('SELECT COUNT(*) AS n FROM $table')
+            .getSingle();
+        expect(row.read<int>('n'), 0, reason: table);
+      }
+      vm.dispose();
+    });
+
+    test('choosing the level you already have deletes nothing', () async {
+      await seedSchool(db);
+      final vm = make();
+      await _settle();
+      expect(await vm.switchTo(TeachingLevel.depEd), isTrue);
+      await _settle();
+      expect(vm.hasData, isTrue);
+      expect(await workspace.watchLevel().first, TeachingLevel.depEd);
+      vm.dispose();
+    });
+
+    test('a failed reset deletes nothing', () async {
+      await seedSchool(db);
+      final vm = AccountViewModel(
+        FakeAuthRepository(signedIn: teacher),
+        workspace: _FailingWorkspace(),
+        classes: classes,
+      );
+      await _settle();
+      expect(await vm.switchTo(TeachingLevel.college), isFalse);
+      expect(await classes.watchOverviews().first, hasLength(1));
+      vm.dispose();
+    });
+
+    test('the reset is all or nothing', () async {
+      await seedSchool(
+        db,
+        results: [
+          testResult(1, [0, 1, 2, 3, 0]),
+        ],
+      );
+      // Make the last step fail: the earlier deletes must roll back.
+      await db.customStatement(
+        "CREATE TRIGGER no_settings BEFORE INSERT ON settings "
+        "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+      );
+      await expectLater(
+        workspace.resetTo(TeachingLevel.college),
+        throwsA(anything),
+      );
+      expect(await classes.watchOverviews().first, hasLength(1));
+      final scores = await db
+          .customSelect('SELECT COUNT(*) AS n FROM exam_results')
+          .getSingle();
+      expect(scores.read<int>('n'), 1);
+    });
   });
 
   test(
@@ -211,6 +322,15 @@ void main() {
       vm.dispose();
     },
   );
+
+  test('starting over shows the Classes tab and closes open screens', () {
+    final vm = ShellViewModel()..select(AppTab.account);
+    expect(vm.resets, 0);
+    vm.startOver();
+    expect(vm.tab, AppTab.classes);
+    expect(vm.resets, 1);
+    vm.dispose();
+  });
 
   test('tapping the current tab asks to go back to its top', () {
     final vm = ShellViewModel();

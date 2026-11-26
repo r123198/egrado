@@ -1,5 +1,8 @@
 import 'package:egrado/data/repositories/class_repository.dart';
+import 'package:egrado/domain/access_code.dart';
 import 'package:egrado/domain/school_class.dart';
+import 'package:egrado/services/sheet_print_service.dart';
+import 'package:egrado/ui/core/action_outcome.dart';
 import 'package:egrado/ui/core/loading_scaffold.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
@@ -18,14 +21,17 @@ class StudentsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) =>
-          StudentsViewModel(classId, context.read<ClassRepository>()),
+      create: (context) => StudentsViewModel(
+        classId,
+        context.read<ClassRepository>(),
+        context.read<SheetPrintService>(),
+      ),
       child: const _StudentsView(),
     );
   }
 }
 
-enum _StudentAction { rename, remove }
+enum _StudentAction { rename, newCode, remove }
 
 class _StudentsView extends StatelessWidget {
   const _StudentsView();
@@ -48,6 +54,20 @@ class _StudentsView extends StatelessWidget {
         );
         if (name == null) return;
         ok = await viewModel.rename(s.number, name);
+      case _StudentAction.newCode:
+        final confirmed = await confirmAction(
+          context,
+          title: 'Give ${s.name} a new code?',
+          message: switch (s.accessCode) {
+            final old? =>
+              'The old code ${formatAccessCode(old)} will stop working. '
+                  'Hand the student their new code.',
+            null => 'Hand the student their new code.',
+          },
+          confirmLabel: 'Give new code',
+        );
+        if (!confirmed) return;
+        ok = await viewModel.replaceCode(s.number);
       case _StudentAction.remove:
         final confirmed = await confirmAction(
           context,
@@ -62,6 +82,13 @@ class _StudentsView extends StatelessWidget {
         ok = await viewModel.remove(s.number);
     }
     if (!ok && context.mounted) showMessage(context, Messages.saveFailed);
+  }
+
+  Future<void> _printCards(BuildContext context) async {
+    final outcome = await context.read<StudentsViewModel>().printCodeCards();
+    if (outcome == ActionOutcome.unavailable && context.mounted) {
+      showMessage(context, Messages.printUnavailable);
+    }
   }
 
   @override
@@ -94,6 +121,16 @@ class _StudentsView extends StatelessWidget {
                     AddStudentsPage(viewModel.classId),
                   ),
           ),
+          if (students.isNotEmpty) ...[
+            const SizedBox(height: Gap.s),
+            BigActionButton(
+              icon: Icons.key_outlined,
+              label: 'Print code cards',
+              detail: 'Each student gets a code to see their results',
+              primary: false,
+              onPressed: () => _printCards(context),
+            ),
+          ],
           const SizedBox(height: Gap.m),
           if (students.isEmpty)
             const EmptyState(
@@ -115,9 +152,23 @@ class _StudentsView extends StatelessWidget {
                     NumberBadge(s.number),
                     const SizedBox(width: Gap.m),
                     Expanded(
-                      child: Text(
-                        s.name,
-                        style: Theme.of(context).textTheme.titleMedium,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.name,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          if (s.accessCode case final code?)
+                            Text(
+                              'Code  ${formatAccessCode(code)}',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: AppColors.inkMuted,
+                                    letterSpacing: 1.2,
+                                  ),
+                            ),
+                        ],
                       ),
                     ),
                     const Icon(Icons.edit_outlined, color: AppColors.inkMuted),
@@ -154,6 +205,12 @@ class _StudentActions extends StatelessWidget {
               icon: const Icon(Icons.edit_outlined),
               label: const Text('Change name'),
               onPressed: () => Navigator.pop(context, _StudentAction.rename),
+            ),
+            const SizedBox(height: Gap.s),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.key_outlined),
+              label: const Text('Give a new code'),
+              onPressed: () => Navigator.pop(context, _StudentAction.newCode),
             ),
             const SizedBox(height: Gap.s),
             OutlinedButton.icon(

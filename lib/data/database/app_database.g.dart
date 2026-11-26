@@ -482,8 +482,20 @@ class $StudentsTable extends Students
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _accessCodeMeta = const VerificationMeta(
+    'accessCode',
+  );
   @override
-  List<GeneratedColumn> get $columns => [classId, number, name];
+  late final GeneratedColumn<String> accessCode = GeneratedColumn<String>(
+    'access_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [classId, number, name, accessCode];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -520,6 +532,12 @@ class $StudentsTable extends Students
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
+    if (data.containsKey('access_code')) {
+      context.handle(
+        _accessCodeMeta,
+        accessCode.isAcceptableOrUnknown(data['access_code']!, _accessCodeMeta),
+      );
+    }
     return context;
   }
 
@@ -541,6 +559,10 @@ class $StudentsTable extends Students
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      accessCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}access_code'],
+      )!,
     );
   }
 
@@ -556,10 +578,16 @@ class StudentRow extends DataClass implements Insertable<StudentRow> {
   /// The number shaded on the answer sheet (1–99), unique within a class.
   final int number;
   final String name;
+
+  /// The student's code for the results page, unique within the class.
+  /// The default only exists so the column can be added to old databases;
+  /// the upgrade then gives every student a real code.
+  final String accessCode;
   const StudentRow({
     required this.classId,
     required this.number,
     required this.name,
+    required this.accessCode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -567,6 +595,7 @@ class StudentRow extends DataClass implements Insertable<StudentRow> {
     map['class_id'] = Variable<String>(classId);
     map['number'] = Variable<int>(number);
     map['name'] = Variable<String>(name);
+    map['access_code'] = Variable<String>(accessCode);
     return map;
   }
 
@@ -575,6 +604,7 @@ class StudentRow extends DataClass implements Insertable<StudentRow> {
       classId: Value(classId),
       number: Value(number),
       name: Value(name),
+      accessCode: Value(accessCode),
     );
   }
 
@@ -587,6 +617,7 @@ class StudentRow extends DataClass implements Insertable<StudentRow> {
       classId: serializer.fromJson<String>(json['classId']),
       number: serializer.fromJson<int>(json['number']),
       name: serializer.fromJson<String>(json['name']),
+      accessCode: serializer.fromJson<String>(json['accessCode']),
     );
   }
   @override
@@ -596,20 +627,29 @@ class StudentRow extends DataClass implements Insertable<StudentRow> {
       'classId': serializer.toJson<String>(classId),
       'number': serializer.toJson<int>(number),
       'name': serializer.toJson<String>(name),
+      'accessCode': serializer.toJson<String>(accessCode),
     };
   }
 
-  StudentRow copyWith({String? classId, int? number, String? name}) =>
-      StudentRow(
-        classId: classId ?? this.classId,
-        number: number ?? this.number,
-        name: name ?? this.name,
-      );
+  StudentRow copyWith({
+    String? classId,
+    int? number,
+    String? name,
+    String? accessCode,
+  }) => StudentRow(
+    classId: classId ?? this.classId,
+    number: number ?? this.number,
+    name: name ?? this.name,
+    accessCode: accessCode ?? this.accessCode,
+  );
   StudentRow copyWithCompanion(StudentsCompanion data) {
     return StudentRow(
       classId: data.classId.present ? data.classId.value : this.classId,
       number: data.number.present ? data.number.value : this.number,
       name: data.name.present ? data.name.value : this.name,
+      accessCode: data.accessCode.present
+          ? data.accessCode.value
+          : this.accessCode,
     );
   }
 
@@ -618,37 +658,42 @@ class StudentRow extends DataClass implements Insertable<StudentRow> {
     return (StringBuffer('StudentRow(')
           ..write('classId: $classId, ')
           ..write('number: $number, ')
-          ..write('name: $name')
+          ..write('name: $name, ')
+          ..write('accessCode: $accessCode')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(classId, number, name);
+  int get hashCode => Object.hash(classId, number, name, accessCode);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is StudentRow &&
           other.classId == this.classId &&
           other.number == this.number &&
-          other.name == this.name);
+          other.name == this.name &&
+          other.accessCode == this.accessCode);
 }
 
 class StudentsCompanion extends UpdateCompanion<StudentRow> {
   final Value<String> classId;
   final Value<int> number;
   final Value<String> name;
+  final Value<String> accessCode;
   final Value<int> rowid;
   const StudentsCompanion({
     this.classId = const Value.absent(),
     this.number = const Value.absent(),
     this.name = const Value.absent(),
+    this.accessCode = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   StudentsCompanion.insert({
     required String classId,
     required int number,
     required String name,
+    this.accessCode = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : classId = Value(classId),
        number = Value(number),
@@ -657,12 +702,14 @@ class StudentsCompanion extends UpdateCompanion<StudentRow> {
     Expression<String>? classId,
     Expression<int>? number,
     Expression<String>? name,
+    Expression<String>? accessCode,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (classId != null) 'class_id': classId,
       if (number != null) 'number': number,
       if (name != null) 'name': name,
+      if (accessCode != null) 'access_code': accessCode,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -671,12 +718,14 @@ class StudentsCompanion extends UpdateCompanion<StudentRow> {
     Value<String>? classId,
     Value<int>? number,
     Value<String>? name,
+    Value<String>? accessCode,
     Value<int>? rowid,
   }) {
     return StudentsCompanion(
       classId: classId ?? this.classId,
       number: number ?? this.number,
       name: name ?? this.name,
+      accessCode: accessCode ?? this.accessCode,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -693,6 +742,9 @@ class StudentsCompanion extends UpdateCompanion<StudentRow> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
+    if (accessCode.present) {
+      map['access_code'] = Variable<String>(accessCode.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -705,6 +757,7 @@ class StudentsCompanion extends UpdateCompanion<StudentRow> {
           ..write('classId: $classId, ')
           ..write('number: $number, ')
           ..write('name: $name, ')
+          ..write('accessCode: $accessCode, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3106,12 +3159,14 @@ typedef $$StudentsTableCreateCompanionBuilder = StudentsCompanion Function({
   required String classId,
   required int number,
   required String name,
+  Value<String> accessCode,
   Value<int> rowid,
 });
 typedef $$StudentsTableUpdateCompanionBuilder = StudentsCompanion Function({
   Value<String> classId,
   Value<int> number,
   Value<String> name,
+  Value<String> accessCode,
   Value<int> rowid,
 });
 
@@ -3153,6 +3208,11 @@ class $$StudentsTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accessCode => $composableBuilder(
+    column: $table.accessCode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3199,6 +3259,11 @@ class $$StudentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get accessCode => $composableBuilder(
+    column: $table.accessCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SchoolClassesTableOrderingComposer get classId {
     final $$SchoolClassesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3237,6 +3302,11 @@ class $$StudentsTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get accessCode => $composableBuilder(
+    column: $table.accessCode,
+    builder: (column) => column,
+  );
 
   $$SchoolClassesTableAnnotationComposer get classId {
     final $$SchoolClassesTableAnnotationComposer composer = $composerBuilder(
@@ -3293,11 +3363,13 @@ class $$StudentsTableTableManager
                 Value<String> classId = const Value.absent(),
                 Value<int> number = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<String> accessCode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StudentsCompanion(
                 classId: classId,
                 number: number,
                 name: name,
+                accessCode: accessCode,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3305,11 +3377,13 @@ class $$StudentsTableTableManager
                 required String classId,
                 required int number,
                 required String name,
+                Value<String> accessCode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StudentsCompanion.insert(
                 classId: classId,
                 number: number,
                 name: name,
+                accessCode: accessCode,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

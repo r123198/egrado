@@ -3,6 +3,7 @@ import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
+import 'package:egrado/domain/access_code.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/grading/grading_policy.dart';
 import 'package:egrado/grading/scheme_presets.dart';
@@ -183,6 +184,15 @@ void main() {
     expect((await exams.watchExam('e1').first)?.gradeTag, tag);
     await records.saveFill('c1', names: {1: 'DELA CRUZ, JUAN'}, placements: {});
     expect(await records.getRecordNames('c1'), {1: 'DELA CRUZ, JUAN'});
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 4);
+  });
+
+  test('upgrading gives every existing student an access code', () async {
+    final db = _opened(_v2Schema);
+    addTearDown(db.close);
+    final classes = DriftClassRepository(db);
+    final student = (await classes.watchClass('c1').first)?.students.single;
+    expect(student?.name, 'Dela Cruz, Juan');
+    expect(isValidAccessCode(student?.accessCode ?? ''), isTrue);
   });
 }

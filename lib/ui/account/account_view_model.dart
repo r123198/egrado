@@ -1,4 +1,5 @@
 import 'package:egrado/data/auth/auth_repository.dart';
+import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/app_user.dart';
 import 'package:egrado/domain/teaching_level.dart';
@@ -8,8 +9,17 @@ class AccountViewModel extends ViewModel {
   AccountViewModel(
     this._auth, {
     WorkspaceRepository? workspace,
+    ClassRepository? classes,
     Future<String> Function()? loadVersion,
   }) : _workspace = workspace {
+    if (classes != null) {
+      listen(classes.watchOverviews(), (list) {
+        _classCount = list.length;
+        _studentCount = list.fold(0, (sum, c) => sum + c.studentCount);
+        _testCount = list.fold(0, (sum, c) => sum + c.testCount);
+        notifyListeners();
+      });
+    }
     listen(_auth.watchUser(), (user) {
       _user = user;
       notifyListeners();
@@ -26,14 +36,49 @@ class AccountViewModel extends ViewModel {
   final AuthRepository _auth;
   final WorkspaceRepository? _workspace;
   TeachingLevel? _level;
+  int _classCount = 0;
+  int _studentCount = 0;
+  int _testCount = 0;
 
-  /// DepEd or college; null until the teacher has chosen.
-  TeachingLevel? get level => _level;
+  /// DepEd or college. A teacher who had classes before the question
+  /// existed was on DepEd, the only kind there was. Null when nothing is
+  /// set up yet.
+  TeachingLevel? get level =>
+      _level ?? (_classCount > 0 ? TeachingLevel.depEd : null);
 
-  /// Sets what new classes are set up for. Classes that already have
-  /// their grading rules keep them.
-  Future<bool> setLevel(TeachingLevel level) =>
-      runCommand(() async => _workspace?.setLevel(level));
+  /// True when switching would delete something.
+  bool get hasData => _classCount > 0;
+
+  /// What a switch deletes, in words: "3 classes, 120 students and 14
+  /// tests".
+  String get dataSummary {
+    String count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
+    final parts = [
+      count(_classCount, 'class', 'classes'),
+      if (_studentCount > 0) count(_studentCount, 'student', 'students'),
+      if (_testCount > 0) count(_testCount, 'test', 'tests'),
+    ];
+    return parts.length == 1
+        ? parts.single
+        : '${parts.take(parts.length - 1).join(', ')} and ${parts.last}';
+  }
+
+  /// Makes [newLevel] the workspace. With classes already here this
+  /// starts over and deletes them all; the View confirms first. Choosing
+  /// the current level changes nothing.
+  Future<bool> switchTo(TeachingLevel newLevel) async {
+    final workspace = _workspace;
+    if (workspace == null) return false;
+    if (newLevel == level) {
+      // Saves an answer that was only implied (older DepEd workspaces).
+      return _level == newLevel ||
+          await runCommand(() => workspace.setLevel(newLevel));
+    }
+    return runCommand(
+      () =>
+          hasData ? workspace.resetTo(newLevel) : workspace.setLevel(newLevel),
+    );
+  }
 
   AppUser? _user;
   String? _version;

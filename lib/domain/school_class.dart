@@ -5,11 +5,16 @@ import 'package:meta/meta.dart';
 
 @immutable
 class Student {
-  const Student({required this.number, required this.name});
+  const Student({required this.number, required this.name, this.accessCode});
 
   /// The number the student shades on the answer sheet (1–99).
   final int number;
   final String name;
+
+  /// Opens the student's results on the share page, together with their
+  /// name (see `access_code.dart`). Given out when the student is saved,
+  /// so it is only null on a student that hasn't been saved yet.
+  final String? accessCode;
 }
 
 @immutable
