@@ -30,6 +30,10 @@ class SchoolClasses extends Table {
   /// null = the DepEd policy and subject above.
   TextColumn get customScheme => text().nullable()();
 
+  /// How many grading periods the teacher has started (Term 1, then
+  /// Term 2 once they add it). Periods with work in them show anyway.
+  IntColumn get openPeriods => integer().withDefault(const Constant(1))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -131,4 +135,83 @@ class Settings extends Table {
 
   @override
   Set<Column> get primaryKey => {key};
+}
+
+/// Work scored by hand (performance tasks, recitations, rubrics, paper
+/// quizzes without answer sheets), counted toward a term and category.
+@DataClassName('GradedTaskRow')
+class GradedTasks extends Table {
+  TextColumn get id => text()();
+  TextColumn get classId =>
+      text().references(SchoolClasses, #id, onDelete: KeyAction.cascade)();
+  TextColumn get title => text()();
+
+  /// The Highest Possible Score; may have decimals (a rubric out of 2.5).
+  RealColumn get highestScore => real()();
+  IntColumn get gradingPeriod => integer()();
+
+  /// Id of the grading-scheme leaf it counts under.
+  TextColumn get gradeCategory => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  /// A rubric's criteria as a JSON list of labels; null for work scored
+  /// directly.
+  TextColumn get criteria => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One student's mark on a hand-scored task. Keyed by student number,
+/// like scanned papers. [score] is null when the student is excused.
+@DataClassName('TaskScoreRow')
+class TaskScores extends Table {
+  TextColumn get taskId =>
+      text().references(GradedTasks, #id, onDelete: KeyAction.cascade)();
+  IntColumn get studentNumber => integer()();
+  RealColumn get score => real().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {taskId, studentNumber};
+}
+
+/// One student's rating on one criterion of a rubric task.
+@DataClassName('RubricRatingRow')
+class RubricRatings extends Table {
+  TextColumn get taskId =>
+      text().references(GradedTasks, #id, onDelete: KeyAction.cascade)();
+  IntColumn get studentNumber => integer()();
+
+  /// Index into the task's criteria.
+  IntColumn get criterion => integer()();
+  RealColumn get rating => real()();
+
+  @override
+  Set<Column> get primaryKey => {taskId, studentNumber, criterion};
+}
+
+/// A class meeting attendance was checked for.
+@DataClassName('AttendanceSessionRow')
+class AttendanceSessions extends Table {
+  TextColumn get id => text()();
+  TextColumn get classId =>
+      text().references(SchoolClasses, #id, onDelete: KeyAction.cascade)();
+  IntColumn get gradingPeriod => integer()();
+  DateTimeColumn get date => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One student's status on a class day: present, late, absent, excused.
+@DataClassName('AttendanceMarkRow')
+class AttendanceMarks extends Table {
+  TextColumn get sessionId =>
+      text().references(AttendanceSessions, #id, onDelete: KeyAction.cascade)();
+  IntColumn get studentNumber => integer()();
+  TextColumn get status => text()();
+
+  @override
+  Set<Column> get primaryKey => {sessionId, studentNumber};
 }

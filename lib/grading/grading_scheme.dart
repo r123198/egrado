@@ -241,6 +241,8 @@ class GradingScheme {
   final bool roundsSteps;
 
   /// True for DepEd's own rules, which the E-Class Record filler knows.
+  /// Stays true when a teacher changes the weights: the categories are
+  /// still DepEd's.
   final bool isDepEd;
 
   int get periodCount => periodNames.length;
@@ -272,6 +274,36 @@ class GradingScheme {
     ].join(' · ');
   }
 
+  /// These rules with the weights [saved] gives its categories of the
+  /// same id. Anything else in [saved] (new categories, names) is left
+  /// out, so the categories stay exactly these.
+  GradingScheme withWeightsOf(GradingScheme saved) {
+    final weights = <String, double>{};
+    void read(List<GradeCategory> list) {
+      for (final c in list) {
+        weights[c.id] = c.weight;
+        read(c.children);
+      }
+    }
+
+    List<GradeCategory> apply(List<GradeCategory> list) => [
+      for (final c in list)
+        GradeCategory(
+          id: c.id,
+          label: c.label,
+          weight: weights[c.id] ?? c.weight,
+          code: c.code,
+          combine: c.combine,
+          reweightsMissing: c.reweightsMissing,
+          children: apply(c.children),
+        ),
+    ];
+
+    read(saved.categories);
+    final changed = copyWith(categories: apply(categories));
+    return changed.problem == null ? changed : this;
+  }
+
   GradingScheme copyWith({
     List<GradeCategory>? categories,
     double? previousWeight,
@@ -299,6 +331,7 @@ class GradingScheme {
     'previousWeight': previousWeight,
     'currentWeight': currentWeight,
     if (roundsSteps) 'roundsSteps': true,
+    if (isDepEd) 'isDepEd': true,
   };
 
   /// Reads a saved scheme. Returns null for anything that isn't a usable
@@ -340,6 +373,7 @@ class GradingScheme {
       previousWeight: previous.toDouble(),
       currentWeight: current.toDouble(),
       roundsSteps: json['roundsSteps'] == true,
+      isDepEd: json['isDepEd'] == true,
     );
     return scheme.problem == null ? scheme : null;
   }

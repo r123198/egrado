@@ -9,6 +9,7 @@ import 'package:egrado/ui/home/home_view_model.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
 import 'package:egrado/ui/widgets/teaching_level_dialog.dart';
+import 'package:egrado/ui/widgets/sync_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -63,7 +64,10 @@ class _HomeView extends StatelessWidget {
     if (viewModel.isLoading) return const LoadingScaffold();
     final classes = viewModel.classes;
     return Scaffold(
-      appBar: PageAppBar(title: const Text('Classes')),
+      appBar: PageAppBar(
+        title: const Text('Classes'),
+        actions: const [SyncBadge()],
+      ),
       floatingActionButtonLocation: kContentFabLocation,
       floatingActionButton: MainActionButton(
         icon: Icons.add,

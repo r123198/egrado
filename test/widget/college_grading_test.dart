@@ -87,7 +87,8 @@ void main() {
 
     expect(find.text(_collegeLabel), findsOneWidget);
     expect(find.text('CS 66.7% · Exam 33.3%'), findsOneWidget);
-    expect(find.text('Midterm'), findsOneWidget);
+    // Prelim first; the teacher starts Midterm when it comes.
+    expect(find.text('Add Midterm'), findsOneWidget);
     // The E-Class Record is DepEd's; it isn't offered here.
     expect(find.text('Fill my E-Class Record'), findsNothing);
   });
@@ -225,7 +226,7 @@ void main() {
 
   testAppWidgets('Midterm waits for its own scores', (tester) async {
     await pumpPage(tester, const GradesPage('c1'), seed: _seedCollegePrelim);
-    await tester.tap(find.text('Midterm'));
+    await tester.tap(find.text('Add Midterm'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('No Class Standing or Exam yet in Midterm'),

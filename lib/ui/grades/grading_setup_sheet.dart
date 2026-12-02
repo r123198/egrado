@@ -35,6 +35,7 @@ class GradingSetupSheet extends StatefulWidget {
     required this.policy,
     this.subject,
     this.customScheme,
+    this.depEdWeights,
   });
 
   /// DepEd and college rules aren't mixed: the sheet offers one kind.
@@ -44,6 +45,9 @@ class GradingSetupSheet extends StatefulWidget {
 
   /// The class's own scheme when it isn't on DepEd's rules.
   final GradingScheme? customScheme;
+
+  /// DepEd's rules with weights the teacher changed, if they did.
+  final GradingScheme? depEdWeights;
 
   @override
   State<GradingSetupSheet> createState() => _GradingSetupSheetState();
@@ -56,8 +60,11 @@ class _GradingSetupSheetState extends State<GradingSetupSheet> {
       ? widget.customScheme ?? kCustomSchemePresets.first
       : null;
 
+  late GradingScheme? _depEdWeights = widget.depEdWeights;
+
   void _choosePolicy(GradingPolicy p) => setState(() {
     _policy = p;
+    _depEdWeights = null;
     // Subject ids differ between DO 015 and DO 8; keep only a valid one.
     _subject = switch (_subject) {
       final s? => p.subject(s.id),
@@ -81,11 +88,28 @@ class _GradingSetupSheetState extends State<GradingSetupSheet> {
     if (edited != null && mounted) setState(() => _custom = edited);
   }
 
+  /// DepEd's weights for [subject], as changed by the teacher.
+  Future<void> _editDepEd(SubjectGroup subject) async {
+    final edited = await Navigator.of(context).push<GradingScheme>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => SchemeEditorPage(
+          _depEdWeights ?? depEdScheme(_policy, subject.weights),
+        ),
+      ),
+    );
+    if (edited != null && mounted) setState(() => _depEdWeights = edited);
+  }
+
   GradingChoice? get _choice {
     final custom = _custom;
     if (custom != null) return CustomChoice(custom);
     final subject = _subject;
-    return subject == null ? null : DepEdChoice(_policy, subject);
+    if (subject == null) return null;
+    return switch (_depEdWeights) {
+      final weights? => CustomChoice(weights),
+      null => DepEdChoice(_policy, subject),
+    };
   }
 
   @override
@@ -157,17 +181,31 @@ class _GradingSetupSheetState extends State<GradingSetupSheet> {
                       options: _policy.subjects,
                       title: (s) => s.label,
                       detail: _weights,
-                      onChanged: (s) => setState(() => _subject = s),
+                      onChanged: (s) => setState(() {
+                        _subject = s;
+                        _depEdWeights = null;
+                      }),
                     ),
                     if (_subject case final subject?) ...[
                       const SizedBox(height: Gap.s),
                       Text(
-                        _weights(subject),
+                        _depEdWeights?.weightSummary ?? _weights(subject),
                         style: const TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
+                      const SizedBox(height: Gap.s),
+                      OutlinedButton.icon(
+                        onPressed: () => _editDepEd(subject),
+                        icon: const Icon(Icons.tune),
+                        label: const Text('Change the weights'),
+                      ),
+                      if (_depEdWeights != null)
+                        TextButton(
+                          onPressed: () => setState(() => _depEdWeights = null),
+                          child: const Text("Use DepEd's weights"),
+                        ),
                     ],
                   ],
                 ],

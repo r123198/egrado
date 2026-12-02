@@ -3,6 +3,11 @@ import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
+import 'package:egrado/data/repositories/attendance_repository.dart';
+import 'package:egrado/data/repositories/graded_task_repository.dart';
+import 'package:egrado/data/sync/sync_store.dart';
+import 'package:egrado/domain/attendance.dart';
+import 'package:egrado/domain/graded_task.dart';
 import 'package:egrado/domain/access_code.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/grading/grading_policy.dart';
@@ -184,7 +189,60 @@ void main() {
     expect((await exams.watchExam('e1').first)?.gradeTag, tag);
     await records.saveFill('c1', names: {1: 'DELA CRUZ, JUAN'}, placements: {});
     expect(await records.getRecordNames('c1'), {1: 'DELA CRUZ, JUAN'});
-    expect(db.schemaVersion, 4);
+    // Hand-scored tasks (version 5) work on an upgraded database too.
+    final tasks = DriftGradedTaskRepository(db);
+    final taskId = await tasks.createTask(
+      classId: 'c1',
+      title: 'Oral recitation',
+      highestScore: 20,
+      tag: tag,
+    );
+    await tasks.setMarks(taskId, {1: const ScoredMark(18)});
+    final saved = await tasks.watchScores('c1').first;
+    expect(saved.single.mark, const ScoredMark(18));
+    // Rubrics and attendance (version 6) too.
+    final rubricId = await tasks.createTask(
+      classId: 'c1',
+      title: 'Attitude',
+      highestScore: 10,
+      tag: tag,
+      criteria: const ['Respect'],
+    );
+    await tasks.setRatings(rubricId, {(1, 0): 9});
+    expect(await tasks.watchRatings('c1').first, hasLength(1));
+    final attendance = DriftAttendanceRepository(db);
+    final day = await attendance.addSession(
+      classId: 'c1',
+      period: 1,
+      date: DateTime(2026, 6, 11),
+    );
+    await attendance.setMarks(day, {1: AttendanceStatus.late});
+    expect(
+      (await attendance.watchMarks('c1').first).single.status,
+      AttendanceStatus.late,
+    );
+    expect(db.schemaVersion, 8);
+  });
+
+  test('upgrading queues everything already here for upload', () async {
+    final db = _opened(_v1Schema);
+    addTearDown(db.close);
+    final store = SyncStore(db);
+    // One class, one student, one test, one scanned paper.
+    expect(await store.pendingCount(), 4);
+    final batch = await store.nextBatch();
+    expect(
+      {for (final c in batch.changes) c.table},
+      {'school_classes', 'students', 'exams', 'exam_results'},
+    );
+    // From now on new work is tracked too.
+    await DriftGradedTaskRepository(db).createTask(
+      classId: 'c1',
+      title: 'Project',
+      highestScore: 50,
+      tag: const GradeTag(period: 1, categoryId: 'ww'),
+    );
+    expect(await store.pendingCount(), 5);
   });
 
   test('upgrading gives every existing student an access code', () async {

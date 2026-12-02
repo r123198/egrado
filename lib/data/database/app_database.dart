@@ -1,12 +1,14 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:egrado/data/database/tables.dart';
+import 'package:egrado/data/sync/sync_tables.dart';
 import 'package:egrado/domain/access_code.dart';
 
 part 'app_database.g.dart';
 
-/// The app's offline SQLite database. Everything a teacher enters or scans
-/// lives here, on the device.
+/// The app's SQLite database. Everything a teacher enters or scans is saved
+/// here first, so the app works offline; every change is also queued (see
+/// `lib/data/sync/`) and uploaded to the cloud when there is a connection.
 @DriftDatabase(
   tables: [
     SchoolClasses,
@@ -16,6 +18,11 @@ part 'app_database.g.dart';
     RecordNames,
     RecordPlacements,
     Settings,
+    GradedTasks,
+    TaskScores,
+    RubricRatings,
+    AttendanceSessions,
+    AttendanceMarks,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -40,10 +47,14 @@ class AppDatabase extends _$AppDatabase {
       uid.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await _setUpSync();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         // Grading: DepEd policy per class, what each test counts toward,
@@ -81,10 +92,39 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(students, students.accessCode);
         await _giveAccessCodes();
       }
+      if (from < 5) {
+        // Scores the teacher types in: performance tasks, rubrics, orals.
+        await m.createTable(gradedTasks);
+        await m.createTable(taskScores);
+      }
+      if (from < 6) {
+        // Attitude rubrics and the attendance sheet.
+        if (from >= 5) await m.addColumn(gradedTasks, gradedTasks.criteria);
+        await m.createTable(rubricRatings);
+        await m.createTable(attendanceSessions);
+        await m.createTable(attendanceMarks);
+      }
+      if (from < 7) {
+        // Cloud sync: track every change, and upload what is already here.
+        await _setUpSync();
+        for (final sql in syncQueueEverything()) {
+          await customStatement(sql);
+        }
+      }
+      if (from < 8) {
+        // Terms are added one at a time instead of all shown at once.
+        await m.addColumn(schoolClasses, schoolClasses.openPeriods);
+      }
     },
     // Deleting a class must also delete its students, tests and scores.
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  Future<void> _setUpSync() async {
+    for (final sql in syncSetupStatements()) {
+      await customStatement(sql);
+    }
+  }
 
   Future<void> _giveAccessCodes() async {
     final codes = AccessCodeGenerator();

@@ -87,6 +87,40 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // A teacher's own classes, scores, attendance and settings, synced
+    // from their devices (lib/data/sync/). One collection per table; a
+    // deleted row stays as a `deleted: true` marker. Only the teacher can
+    // read or write it — admins cannot browse inside classes.
+    match /users/{uid}/{table}/{row} {
+      function isOwner() {
+        return signedIn()
+          && request.auth.uid == uid
+          && can('useTeacherTools')
+          && table in syncedTables();
+      }
+
+      // Same list as syncTables in lib/data/sync/sync_tables.dart.
+      function syncedTables() {
+        return ['settings', 'school_classes', 'students', 'exams',
+                'exam_results', 'record_names', 'record_placements',
+                'graded_tasks', 'task_scores', 'rubric_ratings',
+                'attendance_sessions', 'attendance_marks'];
+      }
+
+      function validRow() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['key', 'data', 'deleted', 'updatedAt'])
+          && d.key is map
+          && d.deleted is bool
+          && (d.deleted ? d.data == null : d.data is map)
+          && d.updatedAt == request.time;
+      }
+
+      allow read: if isOwner();
+      allow create, update: if isOwner() && validRow();
+      allow delete: if false;
+    }
+
     // Everything else is closed until a feature opens it on purpose.
     match /{document=**} {
       allow read, write: if false;

@@ -30,6 +30,9 @@ abstract interface class ClassRepository {
     GradingScheme? customScheme,
   });
 
+  /// Remembers that the teacher has started [count] grading periods.
+  Future<void> setOpenPeriods(String classId, int count);
+
   /// Also deletes the class's students, tests and scores.
   Future<void> deleteClass(String classId);
 
@@ -99,6 +102,7 @@ class DriftClassRepository implements ClassRepository {
             gradingPolicyId: row.gradingPolicy,
             subjectGroupId: row.subjectGroup,
             customScheme: _readScheme(row.customScheme),
+            openPeriods: row.openPeriods,
             students: [
               for (final s in students)
                 Student(
@@ -147,6 +151,12 @@ class DriftClassRepository implements ClassRepository {
           subjectGroup: Value(subjectGroupId),
           customScheme: Value(_writeScheme(customScheme)),
         ),
+      );
+
+  @override
+  Future<void> setOpenPeriods(String classId, int count) =>
+      (_db.update(_db.schoolClasses)..where((c) => c.id.equals(classId))).write(
+        SchoolClassesCompanion(openPeriods: Value(count)),
       );
 
   static String? _writeScheme(GradingScheme? scheme) =>

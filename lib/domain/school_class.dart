@@ -26,6 +26,7 @@ class SchoolClass {
     this.gradingPolicyId,
     this.subjectGroupId,
     this.customScheme,
+    this.openPeriods = 1,
   }) : students = List.unmodifiable(
          [...students]..sort((a, b) => a.number.compareTo(b.number)),
        );
@@ -51,6 +52,9 @@ class SchoolClass {
   /// it replaces the DepEd policy and subject.
   final GradingScheme? customScheme;
 
+  /// Grading periods the teacher has started; see `shownPeriodCount`.
+  final int openPeriods;
+
   /// False until the teacher has picked a subject or their own scheme, so
   /// the weights aren't known yet.
   bool get hasGradingSetup => customScheme != null || subjectGroup != null;
@@ -60,9 +64,22 @@ class SchoolClass {
   /// not for grades (see [hasGradingSetup]).
   GradingScheme get scheme {
     final policy = gradingPolicy;
-    return customScheme ??
-        depEdScheme(policy, (subjectGroup ?? policy.subjects.first).weights);
+    final deped = depEdScheme(
+      policy,
+      (subjectGroup ?? policy.subjects.first).weights,
+    );
+    return switch (customScheme) {
+      // DepEd's categories with the teacher's weights: only the weights
+      // are taken from what was saved.
+      final custom? when custom.isDepEd => deped.withWeightsOf(custom),
+      final custom? => custom,
+      null => deped,
+    };
   }
+
+  /// True when the class follows its own rules rather than DepEd's
+  /// (college). DepEd rules with changed weights are still DepEd's.
+  bool get hasOwnRules => customScheme?.isDepEd == false;
 
   /// Always sorted by student number.
   final List<Student> students;

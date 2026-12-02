@@ -1,6 +1,8 @@
+import 'package:egrado/data/repositories/attendance_repository.dart';
 import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
+import 'package:egrado/data/repositories/graded_task_repository.dart';
 import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/teaching_level.dart';
 import 'package:egrado/grading/grading_scheme.dart';
@@ -10,9 +12,11 @@ import 'package:egrado/ui/core/navigation.dart';
 import 'package:egrado/ui/grades/fill_record_view.dart';
 import 'package:egrado/ui/grades/grades_view_model.dart';
 import 'package:egrado/ui/grades/grading_setup_sheet.dart';
+import 'package:egrado/ui/score_sheet/score_sheet_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
+import 'package:egrado/ui/widgets/period_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -32,6 +36,8 @@ class GradesPage extends StatelessWidget {
         exams: context.read<ExamRepository>(),
         records: context.read<ClassRecordRepository>(),
         workspace: context.read<WorkspaceRepository>(),
+        tasks: context.read<GradedTaskRepository>(),
+        attendance: context.read<AttendanceRepository>(),
       ),
       child: const _GradesView(),
     );
@@ -51,6 +57,7 @@ class _GradesView extends StatelessWidget {
         policy: viewModel.policy,
         subject: viewModel.subject,
         customScheme: viewModel.customScheme,
+        depEdWeights: viewModel.changedDepEdWeights,
       ),
     );
     if (chosen == null || !context.mounted) return;
@@ -107,6 +114,28 @@ class _GradesView extends StatelessWidget {
                 ),
                 onTap: () => _setup(context),
               ),
+              if (isSetUp)
+                ListRow(
+                  leading: const Icon(
+                    Icons.edit_note,
+                    size: 34,
+                    color: AppColors.primary,
+                  ),
+                  title: 'Score sheet',
+                  subtitle: viewModel.periodTaskCount == 0
+                      ? 'Scores, attendance and attitude'
+                      : '${viewModel.periodTaskCount} hand-scored '
+                            '${viewModel.periodTaskCount == 1 ? 'activity' : 'activities'} '
+                            'in $periodLabel',
+                  chevron: true,
+                  onTap: () => openFullScreen<void>(
+                    context,
+                    ScoreSheetPage(
+                      viewModel.classId,
+                      initialPeriod: viewModel.period,
+                    ),
+                  ),
+                ),
               if (scheme.isDepEd)
                 ListRow(
                   leading: const Icon(
@@ -199,22 +228,18 @@ class _PeriodPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<GradesViewModel>();
-    final scheme = viewModel.scheme;
-    return SegmentedButton<int>(
-      showSelectedIcon: false,
-      style: SegmentedButton.styleFrom(
-        minimumSize: const Size.fromHeight(kTouchHeight),
-        textStyle: Theme.of(context).textTheme.labelLarge,
-        selectedBackgroundColor: AppColors.primary,
-        selectedForegroundColor: Colors.white,
-        side: const BorderSide(color: AppColors.primary, width: 2),
-      ),
-      segments: [
-        for (var p = 1; p <= scheme.periodCount; p++)
-          ButtonSegment(value: p, label: Text(scheme.periodShortLabel(p))),
-      ],
-      selected: {viewModel.period},
-      onSelectionChanged: (s) => viewModel.selectPeriod(s.first),
+    return PeriodPicker(
+      scheme: viewModel.scheme,
+      shown: viewModel.shownPeriods,
+      selected: viewModel.period,
+      onSelect: viewModel.selectPeriod,
+      nextLabel: viewModel.nextPeriodLabel,
+      onAdd: () async {
+        final saved = await viewModel.addPeriod();
+        if (!saved && context.mounted) {
+          showMessage(context, Messages.saveFailed);
+        }
+      },
     );
   }
 }

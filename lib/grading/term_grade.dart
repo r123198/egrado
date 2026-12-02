@@ -9,18 +9,27 @@ class GradedActivity {
   GradedActivity({
     required this.categoryId,
     required this.highestScore,
-    required Map<int, int> scores,
-  }) : scores = Map.unmodifiable(scores);
+    required Map<int, num> scores,
+    Set<int> excused = const {},
+  }) : scores = Map.unmodifiable(scores),
+       excused = Set.unmodifiable(excused);
 
   /// The scheme leaf this counts under.
   final String categoryId;
 
-  /// The Highest Possible Score (HPS).
-  final int highestScore;
+  /// The Highest Possible Score (HPS). May have decimals for work scored
+  /// by hand (a rubric out of 2.5).
+  final num highestScore;
 
   /// Raw score per student number. A student without an entry gets 0, the
   /// same as a blank cell in a class record.
-  final Map<int, int> scores;
+  final Map<int, num> scores;
+
+  /// Students this activity doesn't count for (excused, e.g. a valid
+  /// absence): it is left out of their grade instead of counting as 0.
+  final Set<int> excused;
+
+  bool countsFor(int number) => !excused.contains(number);
 }
 
 /// Percentage Score (PS) and Weighted Score (WS) of one top-level category.
@@ -144,9 +153,14 @@ class _PeriodRun {
     }
     final missed = _byLeaf.values
         .expand((list) => list)
-        .where((a) => !a.scores.containsKey(number))
+        .where((a) => a.countsFor(number) && !a.scores.containsKey(number))
         .length;
-    final score = _missing.isEmpty
+    // A weighted part with nothing that counts for this student (excused
+    // from all of it) leaves their grade open, like a missing part.
+    final isPartial = scheme.categories.any(
+      (c) => c.weight > 0 && !components.containsKey(c.id),
+    );
+    final score = _missing.isEmpty && !isPartial
         ? components.values.fold<double>(0, (sum, c) => sum + c.weighted)
         : null;
     final needsPrevious = carries && previousGrade == null;
@@ -221,27 +235,33 @@ class _PeriodRun {
     return present == all ? _round(total) : _round(total * all / present);
   }
 
-  /// Σ raw ÷ Σ HPS × 100.
-  double _pooled(int number, List<GradedActivity> activities) {
-    var raw = 0;
-    var highest = 0;
+  /// Σ raw ÷ Σ HPS × 100, over the activities that count for [number];
+  /// null when the student is excused from all of them.
+  double? _pooled(int number, List<GradedActivity> activities) {
+    num raw = 0;
+    num highest = 0;
     for (final a in activities) {
+      if (!a.countsFor(number)) continue;
       raw += _score(a, number);
       highest += a.highestScore;
     }
-    return _round(raw * 100 / highest);
+    return highest <= 0 ? null : _round(raw * 100 / highest);
   }
 
-  /// The average of each activity's raw ÷ HPS × 100.
-  double _average(int number, List<GradedActivity> activities) {
+  /// The average of each counted activity's raw ÷ HPS × 100; null when
+  /// the student is excused from all of them.
+  double? _average(int number, List<GradedActivity> activities) {
     var sum = 0.0;
+    var count = 0;
     for (final a in activities) {
+      if (!a.countsFor(number)) continue;
       sum += _round(_score(a, number) * 100 / a.highestScore);
+      count++;
     }
-    return _round(sum / activities.length);
+    return count == 0 ? null : _round(sum / count);
   }
 
-  int _score(GradedActivity a, int number) =>
+  num _score(GradedActivity a, int number) =>
       (a.scores[number] ?? 0).clamp(0, a.highestScore);
 
   /// To 2 decimals at every step when the scheme asks for it, as the

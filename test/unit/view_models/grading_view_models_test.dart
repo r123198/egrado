@@ -5,11 +5,14 @@ import 'package:egrado/class_record/cell_ref.dart';
 import 'package:egrado/class_record/class_record_fill.dart';
 import 'package:egrado/class_record/xlsx_workbook.dart';
 import 'package:egrado/data/database/app_database.dart';
+import 'package:egrado/data/repositories/attendance_repository.dart';
 import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
+import 'package:egrado/data/repositories/graded_task_repository.dart';
 import 'package:egrado/data/repositories/result_repository.dart';
 import 'package:egrado/data/repositories/workspace_repository.dart';
+import 'package:egrado/domain/attendance.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/grading/grading_policy.dart';
@@ -195,6 +198,8 @@ void main() {
         exams: exams,
         records: records,
         workspace: DriftWorkspaceRepository(db),
+        tasks: DriftGradedTaskRepository(db),
+        attendance: DriftAttendanceRepository(db),
       ),
     );
 
@@ -457,6 +462,8 @@ void main() {
         exams: exams,
         records: records,
         workspace: DriftWorkspaceRepository(db),
+        tasks: DriftGradedTaskRepository(db),
+        attendance: DriftAttendanceRepository(db),
       ),
     );
 
@@ -509,6 +516,34 @@ void main() {
       vm.selectPeriod(2);
       expect(vm.lines.first.grade.grade, isNull);
       expect(vm.missingComponents, isNotEmpty);
+    });
+
+    test('attitude ratings and attendance count in the grade', () async {
+      await useCollege();
+      const tag = GradeTag(period: 1, categoryId: 'quizzes');
+      final tasks = DriftGradedTaskRepository(db);
+      final rubric = await tasks.createTask(
+        classId: 'c1',
+        title: 'Attitude',
+        highestScore: 10,
+        tag: tag,
+        criteria: const ['Respect', 'Attends regularly'],
+      );
+      await tasks.setRatings(rubric, {(1, 0): 10});
+      final attendance = DriftAttendanceRepository(db);
+      final day = await attendance.addSession(
+        classId: 'c1',
+        period: 1,
+        date: DateTime(2026, 6, 11),
+      );
+      await attendance.setMarks(day, {1: AttendanceStatus.late});
+      final vm = make();
+      await _settle();
+
+      // (10 + 5 from a late day) / 2 = 7.5 of 10 → 75% of Quizzes &
+      // Activities, the only part of Class Standing with work in it.
+      final standing = vm.lines.first.grade.components['class_standing'];
+      expect(standing?.percentage, 75);
     });
 
     test('going back to DepEd clears the custom scheme', () async {

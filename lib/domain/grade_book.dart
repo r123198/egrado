@@ -1,6 +1,7 @@
 import 'package:egrado/class_record/class_record_fill.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/exam_result.dart';
+import 'package:egrado/domain/graded_task.dart';
 import 'package:egrado/grading/grading_policy.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/grading/term_grade.dart';
@@ -64,6 +65,61 @@ Map<int, List<GradedActivity>> gradedActivities(
     );
   }
   return byPeriod;
+}
+
+/// Hand-scored tasks as activities, by grading period. A task tagged
+/// with a category these rules don't have is left out.
+Map<int, List<GradedActivity>> taskActivities(
+  GradingScheme scheme,
+  List<GradedTask> tasks,
+  List<TaskScore> scores,
+) {
+  final byTask = <String, List<TaskScore>>{};
+  for (final s in scores) {
+    (byTask[s.taskId] ??= []).add(s);
+  }
+  final byPeriod = <int, List<GradedActivity>>{};
+  for (final task in tasks) {
+    final effective = effectiveTag(task.tag, scheme);
+    if (effective == null) continue;
+    final marks = byTask[task.id] ?? const <TaskScore>[];
+    (byPeriod[task.tag.period] ??= []).add(
+      GradedActivity(
+        categoryId: effective.categoryId,
+        highestScore: task.highestScore,
+        scores: {
+          for (final m in marks)
+            if (m.mark case ScoredMark(:final score)) m.studentNumber: score,
+        },
+        excused: {
+          for (final m in marks)
+            if (m.mark is ExcusedMark) m.studentNumber,
+        },
+      ),
+    );
+  }
+  return byPeriod;
+}
+
+/// Scanned tests and hand-scored tasks together, ready for
+/// [computePeriodGrades].
+Map<int, List<GradedActivity>> allGradedActivities(
+  GradingScheme scheme, {
+  required List<Exam> exams,
+  required List<ExamResult> results,
+  required List<GradedTask> tasks,
+  required List<TaskScore> taskScores,
+}) {
+  final merged = <int, List<GradedActivity>>{};
+  for (final source in [
+    gradedActivities(scheme, exams, results),
+    taskActivities(scheme, tasks, taskScores),
+  ]) {
+    for (final MapEntry(key: period, value: list) in source.entries) {
+      (merged[period] ??= []).addAll(list);
+    }
+  }
+  return merged;
 }
 
 /// Every counted test that has at least one scanned paper, oldest first,

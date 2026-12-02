@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/grade_book.dart';
+import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/grading/grading_policy.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/grading/scheme_presets.dart';
@@ -128,6 +129,16 @@ void main() {
   });
 
   group('saving a scheme', () {
+    test('DepEd rules with changed weights stay DepEd rules', () {
+      final policy = do015Sy2026;
+      final edited = depEdScheme(policy, policy.subjects.first.weights);
+      final json = jsonDecode(jsonEncode(edited.toJson()));
+      final back = GradingScheme.fromJson(json);
+      expect(back?.isDepEd, isTrue);
+      expect(back?.roundsSteps, isTrue);
+      expect(GradingScheme.fromJson(collegeScheme.toJson())?.isDepEd, isFalse);
+    });
+
     test('survives a round trip through JSON', () {
       final json = jsonDecode(jsonEncode(collegeScheme.toJson()));
       final back = GradingScheme.fromJson(json)!;
@@ -173,13 +184,39 @@ void main() {
       );
     });
 
-    test('a saved scheme never claims to be DepEd', () {
+    test('saved DepEd rules only bring their weights back', () {
       final scheme = depEdScheme(
         do015Sy2026,
         const ComponentWeights(20, 50, 30),
       );
-      expect(scheme.isDepEd, isTrue);
-      expect(GradingScheme.fromJson(scheme.toJson())?.isDepEd, isFalse);
+      final tampered = scheme.toJson()
+        ..['categories'] = [
+          GradeCategory(
+            id: DepEdCategory.writtenWork,
+            label: 'Renamed',
+            weight: 40,
+          ).toJson(),
+          GradeCategory(id: 'extra', label: 'Extra', weight: 60).toJson(),
+        ];
+      final schoolClass = SchoolClass(
+        id: 'c1',
+        name: 'Rizal',
+        customScheme: GradingScheme.fromJson(tampered),
+      );
+      final kept = schoolClass.scheme;
+      expect(kept.isDepEd, isTrue);
+      expect(schoolClass.hasOwnRules, isFalse);
+      expect(
+        [for (final c in kept.categories) c.id],
+        [
+          DepEdCategory.writtenWork,
+          DepEdCategory.performanceTask,
+          DepEdCategory.exam,
+        ],
+      );
+      expect(kept.categories.first.label, 'Written Work');
+      expect(kept.categories.first.weight, 40);
+      expect(kept.categories[1].weight, 50);
     });
   });
 

@@ -21,8 +21,15 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<AppUser?> signInWithGoogle() async {
+    if (kIsWeb) return _signInWithGooglePopup();
     try {
       await (_googleReady ??= _google.initialize());
+      if (!_google.supportsAuthenticate()) {
+        throw const AuthFailure(
+          'Google sign-in is not available on this device. '
+          'Please use email for now.',
+        );
+      }
       final account = await _google.authenticate();
       final idToken = account.authentication.idToken;
       if (idToken == null) {
@@ -41,8 +48,41 @@ class FirebaseAuthRepository implements AuthRepository {
     } on FirebaseAuthException catch (e) {
       debugPrint('Firebase Google sign-in failed: ${e.code} ${e.message}');
       throw AuthFailure('${_message(e.code)} (${e.code})');
+    } on AuthFailure {
+      rethrow;
+    } catch (e) {
+      // Platform errors (e.g. PlatformException) would otherwise escape the
+      // view model and leave the button doing nothing.
+      debugPrint('Google sign-in failed unexpectedly: $e');
+      throw AuthFailure(
+        'Google sign-in did not work. Please try again or use email.\n'
+        'Details: $e',
+      );
     }
   }
+
+  /// On the web, google_sign_in's `authenticate()` is unsupported, so let
+  /// Firebase open Google's account chooser in a popup instead.
+  Future<AppUser?> _signInWithGooglePopup() async {
+    try {
+      final provider = GoogleAuthProvider()
+        ..setCustomParameters({'prompt': 'select_account'});
+      final result = await _auth.signInWithPopup(provider);
+      return _toAppUser(result.user);
+    } on FirebaseAuthException catch (e) {
+      if (_popupCancelledCodes.contains(e.code)) return null;
+      debugPrint(
+        'Firebase Google popup sign-in failed: ${e.code} ${e.message}',
+      );
+      throw AuthFailure('${_message(e.code)} (${e.code})');
+    }
+  }
+
+  static const _popupCancelledCodes = {
+    'popup-closed-by-user',
+    'cancelled-popup-request',
+    'user-cancelled',
+  };
 
   /// A plain explanation, plus the technical reason in small print so a
   /// teacher can read it out to whoever supports them.
@@ -151,6 +191,12 @@ class FirebaseAuthRepository implements AuthRepository {
       'No internet connection. Sign-in needs internet the first time.',
     'operation-not-allowed' =>
       'This sign-in method is not turned on yet. Please contact support.',
+    'popup-blocked' =>
+      'The browser blocked the Google window. Allow pop-ups for this site '
+          'and try again.',
+    'unauthorized-domain' =>
+      'Google sign-in is not allowed on this web address yet. '
+          'Please contact support.',
     'account-exists-with-different-credential' =>
       'This email already signs in another way. Try email and password.',
     _ => 'Sign-in did not work. Please try again.',

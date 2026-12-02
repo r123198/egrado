@@ -9,6 +9,9 @@ import 'package:provider/provider.dart';
 
 /// Change a grading scheme's categories and weights. Pops the edited
 /// [GradingScheme] on Save, or null when the teacher backs out.
+///
+/// DepEd's rules ([GradingScheme.isDepEd]) only have their weights
+/// changed: the categories are the class record's columns.
 class SchemeEditorPage extends StatelessWidget {
   const SchemeEditorPage(this.scheme, {super.key});
 
@@ -18,9 +21,20 @@ class SchemeEditorPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => SchemeEditorViewModel(scheme),
-      child: const _SchemeEditorView(),
+      child: Provider<_WeightsOnly>.value(
+        value: _WeightsOnly(scheme.isDepEd),
+        child: const _SchemeEditorView(),
+      ),
     );
   }
+}
+
+/// True while only weights can change.
+@immutable
+class _WeightsOnly {
+  const _WeightsOnly(this.value);
+
+  final bool value;
 }
 
 class _SchemeEditorView extends StatelessWidget {
@@ -32,13 +46,19 @@ class _SchemeEditorView extends StatelessWidget {
     final scheme = viewModel.scheme;
     final text = Theme.of(context).textTheme;
     final problem = viewModel.problem;
+    final weightsOnly = context.read<_WeightsOnly>().value;
     return Scaffold(
-      appBar: PageAppBar(title: const Text('Categories and weights')),
+      appBar: PageAppBar(
+        title: Text(weightsOnly ? 'Weights' : 'Categories and weights'),
+      ),
       body: PageList(
         children: [
           Text(
-            'Match your syllabus. Weights are shares: 70 and 30, or 2 and 1 '
-            'for two-thirds and one-third.',
+            weightsOnly
+                ? 'Set how much each part counts, as your school asks. '
+                      'Weights are shares: 25, 45 and 30 make 100%.'
+                : 'Match your syllabus. Weights are shares: 70 and 30, or '
+                      '2 and 1 for two-thirds and one-third.',
             style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: Gap.m),
@@ -46,12 +66,13 @@ class _SchemeEditorView extends StatelessWidget {
             _CategoryCard(category: c, siblings: scheme.categories),
             const SizedBox(height: Gap.s),
           ],
-          OutlinedButton.icon(
-            onPressed: viewModel.canAdd ? viewModel.add : null,
-            icon: const Icon(Icons.add),
-            label: const Text('Add a category'),
-          ),
-          if (scheme.periodCount > 1) ...[
+          if (!weightsOnly)
+            OutlinedButton.icon(
+              onPressed: viewModel.canAdd ? viewModel.add : null,
+              icon: const Icon(Icons.add),
+              label: const Text('Add a category'),
+            ),
+          if (!weightsOnly && scheme.periodCount > 1) ...[
             const SectionTitle('Building on the term before'),
             const _CarryOver(),
           ],
@@ -75,7 +96,11 @@ class _SchemeEditorView extends StatelessWidget {
             ],
             FilledButton(
               onPressed: problem == null
-                  ? () => Navigator.pop(context, scheme)
+                  // What is typed now, even before the screen redraws.
+                  ? () => Navigator.pop(
+                      context,
+                      context.read<SchemeEditorViewModel>().scheme,
+                    )
                   : null,
               child: const Text('Save'),
             ),
@@ -96,6 +121,7 @@ class _CategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.read<SchemeEditorViewModel>();
+    final weightsOnly = context.read<_WeightsOnly>().value;
     return SurfaceCard(
       padding: const EdgeInsets.all(Gap.s),
       child: Column(
@@ -120,16 +146,17 @@ class _CategoryCard extends StatelessWidget {
                 ),
               ),
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: viewModel.canAdd
-                  ? () => viewModel.add(parentId: category.id)
-                  : null,
-              icon: const Icon(Icons.subdirectory_arrow_right),
-              label: Text('Add a part of ${category.label}'),
+          if (!weightsOnly)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: viewModel.canAdd
+                    ? () => viewModel.add(parentId: category.id)
+                    : null,
+                icon: const Icon(Icons.subdirectory_arrow_right),
+                label: Text('Add a part of ${category.label}'),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -147,6 +174,24 @@ class _CategoryFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final viewModel = context.read<SchemeEditorViewModel>();
     final id = category.id;
+    if (context.read<_WeightsOnly>().value) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            category.label,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: Gap.xs),
+          _WeightField(
+            fieldKey: ValueKey('weight-$id'),
+            weight: category.weight,
+            share: viewModel.shareOf(category, siblings),
+            onChanged: (v) => viewModel.setWeight(id, v),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

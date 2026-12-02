@@ -3,6 +3,7 @@ import 'package:egrado/data/accounts/account_repository.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/preferences/onboarding_repository.dart';
+import 'package:egrado/data/sync/sync_models.dart';
 import 'package:egrado/dev/sample_seeder.dart';
 import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/ui/auth/sign_in_view.dart';
@@ -29,12 +30,19 @@ class EgradoApp extends StatelessWidget {
     required this.onboarding,
     required this.accounts,
     this.openDatabase = AppDatabase.forUser,
+    this.openSync = _noSync,
   });
 
   final AuthRepository auth;
   final OnboardingRepository onboarding;
   final AccountRepository accounts;
   final AppDatabase Function(String uid) openDatabase;
+
+  /// Where a signed-in teacher's data is kept online; null keeps it on
+  /// this device only (tests).
+  final SyncRemote? Function(String uid) openSync;
+
+  static SyncRemote? _noSync(String uid) => null;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +80,7 @@ class EgradoApp extends StatelessWidget {
                 child: AppProviders(
                   key: ValueKey(user.uid),
                   database: openDatabase(user.uid),
+                  syncRemote: openSync(user.uid),
                   child: SampleSeeder(
                     email: user.email,
                     child: _app(const ShellPage(), 'signed-in-${user.uid}'),

@@ -387,10 +387,13 @@ class MainActionButton extends StatelessWidget {
 /// below, instead of drifting to the window's edges on a tablet or in a
 /// browser. On a phone it is an ordinary app bar.
 class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const PageAppBar({super.key, this.title, this.actions});
+  const PageAppBar({super.key, this.title, this.actions, this.bottom});
 
   final Widget? title;
   final List<Widget>? actions;
+
+  /// Tabs under the title, if any.
+  final PreferredSizeWidget? bottom;
 
   /// Matches the theme's toolbar height.
   static const double _height = 72;
@@ -400,7 +403,8 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
       kToolbarHeight + NavigationToolbar.kMiddleSpacing;
 
   @override
-  Size get preferredSize => const Size.fromHeight(_height);
+  Size get preferredSize =>
+      Size.fromHeight(_height + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -421,6 +425,7 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: AppBar(
             title: title,
             actions: actions,
+            bottom: bottom,
             titleSpacing: canPop ? NavigationToolbar.kMiddleSpacing : gutter,
           ),
         );

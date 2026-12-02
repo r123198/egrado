@@ -35,6 +35,16 @@ void main() {
   }
 
   group('ClassRepository', () {
+    test(
+      'a class starts with one term open and remembers added ones',
+      () async {
+        final (classId, _) = await seed();
+        expect((await classes.watchClass(classId).first)?.openPeriods, 1);
+        await classes.setOpenPeriods(classId, 2);
+        expect((await classes.watchClass(classId).first)?.openPeriods, 2);
+      },
+    );
+
     test('overview counts students and tests, sorted by name', () async {
       await seed();
       await classes.createClass('aardvark section');
