@@ -1,6 +1,7 @@
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 
 /// Lets the teacher tap the right student when the number on the paper
@@ -32,36 +33,25 @@ Future<int?> pickStudent(
               title: 'No students in this class',
               message: 'Add your class list on the Students page first.',
             ),
-          for (final s in schoolClass.students)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Gap.xs),
-              child: SurfaceCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Gap.m,
-                  vertical: 10,
-                ),
-                onTap: () => Navigator.pop(context, s.number),
-                child: Row(
-                  children: [
-                    NumberBadge(s.number),
-                    const SizedBox(width: Gap.m),
-                    Expanded(
-                      child: Text(
-                        s.name,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    if (alreadyChecked.contains(s.number))
-                      const Text(
-                        'checked',
-                        style: TextStyle(
-                          fontSize: 17,
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+          if (schoolClass.students.isNotEmpty)
+            ListGroup(
+              children: [
+                for (final s in schoolClass.students)
+                  ListRow(
+                    leading: NumberBadge(s.number),
+                    title: s.name,
+                    trailing: alreadyChecked.contains(s.number)
+                        ? const Text(
+                            'checked',
+                            style: TextStyle(
+                              fontSize: 17,
+                              color: AppColors.inkMuted,
+                            ),
+                          )
+                        : null,
+                    onTap: () => Navigator.pop(context, s.number),
+                  ),
+              ],
             ),
         ],
       ),

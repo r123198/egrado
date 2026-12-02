@@ -19,13 +19,22 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'egrado'));
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _open('egrado'));
 
   /// Each signed-in teacher gets their own database file, so two teachers
   /// sharing a tablet never see each other's classes.
   AppDatabase.forUser(String uid)
-    : super(driftDatabase(name: 'egrado_${_safeFileName(uid)}'));
+    : super(_open('egrado_${_safeFileName(uid)}'));
+
+  /// On web, drift needs the sqlite3 WebAssembly module and its worker,
+  /// both served from the `web/` folder (versions must match pubspec.lock).
+  static QueryExecutor _open(String name) => driftDatabase(
+    name: name,
+    web: DriftWebOptions(
+      sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+      driftWorker: Uri.parse('drift_worker.js'),
+    ),
+  );
 
   static String _safeFileName(String uid) =>
       uid.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');

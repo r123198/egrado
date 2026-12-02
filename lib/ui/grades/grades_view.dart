@@ -12,6 +12,7 @@ import 'package:egrado/ui/grades/grades_view_model.dart';
 import 'package:egrado/ui/grades/grading_setup_sheet.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -73,80 +74,65 @@ class _GradesView extends StatelessWidget {
     final scheme = viewModel.scheme;
     final isSetUp = viewModel.hasGradingSetup;
     final periodLabel = scheme.periodLabel(viewModel.period);
-    final text = Theme.of(context).textTheme;
+
+    final notCounted = viewModel.untaggedCount + viewModel.outOfRangeCount;
 
     return Scaffold(
-      appBar: AppBar(title: Text('Grades · ${schoolClass.name}')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+      appBar: PageAppBar(title: const Text('Grades')),
+      body: PageList(
         children: [
-          SurfaceCard(
-            onTap: () => _setup(context),
-            child: Row(
-              children: [
-                const Icon(Icons.rule, size: 34, color: AppColors.primary),
-                const SizedBox(width: Gap.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        !isSetUp
-                            ? viewModel.level == TeachingLevel.college
-                                  ? 'Choose the grading rules'
-                                  : 'Choose the subject'
-                            : viewModel.customScheme?.label ??
-                                  viewModel.subject?.label ??
-                                  scheme.label,
-                        style: text.titleMedium,
-                      ),
-                      Text(
-                        !isSetUp
-                            ? 'Needed to know the grade weights'
-                            : viewModel.customScheme != null
-                            ? scheme.weightSummary
-                            : '${scheme.weightSummary}\n${scheme.label}',
-                        style: text.bodyMedium?.copyWith(
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                    ],
+          ListGroup(
+            children: [
+              ListRow(
+                leading: const Icon(
+                  Icons.rule,
+                  size: 34,
+                  color: AppColors.primary,
+                ),
+                title: !isSetUp
+                    ? viewModel.level == TeachingLevel.college
+                          ? 'Choose the grading rules'
+                          : 'Choose the subject'
+                    : viewModel.customScheme?.label ??
+                          viewModel.subject?.label ??
+                          scheme.label,
+                subtitle: !isSetUp
+                    ? 'Needed to know the grade weights'
+                    : viewModel.customScheme != null
+                    ? scheme.weightSummary
+                    : '${scheme.weightSummary}\n${scheme.label}',
+                trailing: const Icon(
+                  Icons.edit_outlined,
+                  color: AppColors.inkMuted,
+                ),
+                onTap: () => _setup(context),
+              ),
+              if (scheme.isDepEd)
+                ListRow(
+                  leading: const Icon(
+                    Icons.table_view_outlined,
+                    size: 34,
+                    color: AppColors.primary,
+                  ),
+                  title: 'Fill my E-Class Record',
+                  subtitle: 'Put every scanned score into your Excel file',
+                  chevron: true,
+                  onTap: () => openInTab<void>(
+                    context,
+                    FillRecordPage(viewModel.classId),
                   ),
                 ),
-                const Icon(Icons.edit_outlined, color: AppColors.inkMuted),
-              ],
-            ),
+            ],
           ),
-          if (scheme.isDepEd) ...[
-            const SizedBox(height: Gap.m),
-            BigActionButton(
-              icon: Icons.table_view_outlined,
-              label: 'Fill my E-Class Record',
-              detail: 'Put every scanned score into your Excel class record',
-              onPressed: () =>
-                  openInTab<void>(context, FillRecordPage(viewModel.classId)),
-            ),
-          ],
-          if (viewModel.untaggedCount > 0) ...[
+          if (notCounted > 0) ...[
             const SizedBox(height: Gap.m),
             NoticeBanner(
               icon: Icons.label_off_outlined,
               text:
-                  '${viewModel.untaggedCount} '
-                  '${viewModel.untaggedCount == 1 ? "test doesn't" : "tests don't"} '
-                  'count toward grades yet. Open the test, tap Edit, and '
-                  'set "Counts toward".',
-            ),
-          ],
-          if (viewModel.outOfRangeCount > 0) ...[
-            const SizedBox(height: Gap.m),
-            NoticeBanner(
-              icon: Icons.event_busy_outlined,
-              text:
-                  '${viewModel.outOfRangeCount} '
-                  '${viewModel.outOfRangeCount == 1 ? 'test is' : 'tests are'} '
-                  "counted under something these rules don't have. Open "
-                  'each test, tap Edit, and set "Counts toward" again.',
+                  '$notCounted '
+                  '${notCounted == 1 ? "test doesn't" : "tests don't"} '
+                  'count toward grades yet. Open the test, choose Test '
+                  'settings in its More menu, and set "Counts toward".',
             ),
           ],
           SectionTitle(periodLabel),
@@ -156,7 +142,7 @@ class _GradesView extends StatelessWidget {
             const EmptyState(
               icon: Icons.rule,
               title: 'Choose the subject first',
-              message: 'Tap the card above so the app knows the weights.',
+              message: 'Tap the row above so the app knows the weights.',
             )
           else ...[
             if (viewModel.unkeyedCount > 0) ...[
@@ -193,10 +179,12 @@ class _GradesView extends StatelessWidget {
               ),
               const SizedBox(height: Gap.m),
             ],
-            for (final line in viewModel.lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Gap.xs),
-                child: _GradeTile(line: line, scheme: scheme),
+            if (viewModel.lines.isNotEmpty)
+              ListGroup(
+                children: [
+                  for (final line in viewModel.lines)
+                    _GradeRow(line: line, scheme: scheme),
+                ],
               ),
           ],
         ],
@@ -231,8 +219,8 @@ class _PeriodPicker extends StatelessWidget {
   }
 }
 
-class _GradeTile extends StatelessWidget {
-  const _GradeTile({required this.line, required this.scheme});
+class _GradeRow extends StatelessWidget {
+  const _GradeRow({required this.line, required this.scheme});
 
   final GradeLine line;
   final GradingScheme scheme;
@@ -246,48 +234,26 @@ class _GradeTile extends StatelessWidget {
           '${c.shortLabel} ${score.percentage.toStringAsFixed(0)}%',
     ];
     final value = grade.grade;
-    return SurfaceCard(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.s, vertical: Gap.s),
-      child: Row(
-        children: [
-          NumberBadge(line.student.number),
-          const SizedBox(width: Gap.s),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  line.student.name,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                Text(
-                  parts.isEmpty ? 'No scores yet' : parts.join(' · '),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    color: AppColors.inkMuted,
-                  ),
-                ),
-                if (grade.missedActivities > 0)
-                  Text(
-                    '${grade.missedActivities} not scanned (counts as 0)',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.check,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (value != null)
-            _GradeFigure(grade: value, scale: scheme.scale)
-          else
-            const Text(
+    return ListRow(
+      leading: NumberBadge(line.student.number),
+      title: line.student.name,
+      subtitle: parts.isEmpty ? 'No scores yet' : parts.join(' · '),
+      status: grade.missedActivities > 0
+          ? Text(
+              '${grade.missedActivities} not scanned (counts as 0)',
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppColors.check,
+              ),
+            )
+          : null,
+      trailing: value != null
+          ? _GradeFigure(grade: value, scale: scheme.scale)
+          : const Text(
               '—',
               style: TextStyle(fontSize: 30, color: AppColors.inkMuted),
             ),
-        ],
-      ),
     );
   }
 }

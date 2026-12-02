@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import '../test/support/fake_accounts.dart';
 import '../test/support/fake_auth.dart';
 
 /// Runs the real app on a device with the teacher's real SQLite file
@@ -18,6 +19,7 @@ void main() {
       EgradoApp(
         auth: FakeAuthRepository(signedIn: teacher),
         onboarding: FakeOnboardingRepository(complete: true),
+        accounts: FakeAccountRepository(),
       ),
     );
     await tester.pumpAndSettle();

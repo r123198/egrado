@@ -1,9 +1,9 @@
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
-/// The bar along the bottom of a test, ZipGrade-style:
-/// Key · Print · **Scan** · Export · Edit. Every action is always one tap
-/// away in the same place, with Scan — the main job — raised in the middle.
+/// The bar along the bottom of a test: Key · **Scan** · Print. Only the
+/// three everyday jobs live here, with Scan — the main one — raised in the
+/// middle; Export and the test's settings sit in the ⋮ menu.
 class TestActionBar extends StatelessWidget {
   const TestActionBar({
     super.key,
@@ -11,8 +11,6 @@ class TestActionBar extends StatelessWidget {
     required this.onKey,
     required this.onPrint,
     required this.onScan,
-    required this.onExport,
-    required this.onEdit,
   });
 
   /// False until the answer key is complete; Scan then looks quieter and
@@ -21,10 +19,6 @@ class TestActionBar extends StatelessWidget {
   final VoidCallback onKey;
   final VoidCallback onPrint;
   final VoidCallback onScan;
-
-  /// Gets the button's own context so the iPad share popover can point at it.
-  final void Function(BuildContext buttonContext) onExport;
-  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -35,31 +29,29 @@ class TestActionBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _BarButton(
-                icon: Icons.vpn_key_outlined,
-                label: 'Key',
-                onTap: onKey,
+        child: Align(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kSheetMaxWidth),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _BarButton(
+                    icon: Icons.vpn_key_outlined,
+                    label: 'Key',
+                    onTap: onKey,
+                  ),
+                  _ScanButton(ready: scanReady, onTap: onScan),
+                  _BarButton(
+                    icon: Icons.print_outlined,
+                    label: 'Print',
+                    onTap: onPrint,
+                  ),
+                ],
               ),
-              _BarButton(
-                icon: Icons.print_outlined,
-                label: 'Print',
-                onTap: onPrint,
-              ),
-              _ScanButton(ready: scanReady, onTap: onScan),
-              Builder(
-                builder: (buttonContext) => _BarButton(
-                  icon: Icons.ios_share,
-                  label: 'Export',
-                  onTap: () => onExport(buttonContext),
-                ),
-              ),
-              _BarButton(icon: Icons.tune, label: 'Edit', onTap: onEdit),
-            ],
+            ),
           ),
         ),
       ),

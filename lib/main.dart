@@ -1,3 +1,4 @@
+import 'package:egrado/data/accounts/account_repository.dart';
 import 'package:egrado/data/auth/firebase_auth_repository.dart';
 import 'package:egrado/data/preferences/onboarding_repository.dart';
 import 'package:egrado/firebase_options.dart';
@@ -12,6 +13,7 @@ Future<void> main() async {
     EgradoApp(
       auth: FirebaseAuthRepository(),
       onboarding: PrefsOnboardingRepository(),
+      accounts: FirestoreAccountRepository(),
     ),
   );
 }

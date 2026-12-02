@@ -1,45 +1,48 @@
 import 'package:egrado/ui/exam/exam_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 
-class ScoreSummaryCard extends StatelessWidget {
-  const ScoreSummaryCard({super.key, required this.summary});
+/// How checking is going, in one plain sentence instead of a stats panel:
+/// "12 of 30 checked · average 32.4 · highest 45".
+class ScoreSummaryLine extends StatelessWidget {
+  const ScoreSummaryLine({super.key, required this.summary});
 
   final ScoreSummary summary;
 
   @override
   Widget build(BuildContext context) {
-    Widget stat(String value, String label) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(value, style: Theme.of(context).textTheme.headlineMedium),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 17, color: AppColors.inkMuted),
-          ),
-        ],
-      ),
-    );
     final s = summary;
-    return SurfaceCard(
-      child: Row(
+    const strong = TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink);
+    final average = s.average;
+    final highest = s.highest;
+    return Text.rich(
+      TextSpan(
         children: [
-          stat(
-            s.classSize > 0 ? '${s.checked}/${s.classSize}' : '${s.checked}',
-            'checked',
+          TextSpan(text: '${s.checked}', style: strong),
+          TextSpan(
+            text: s.classSize > 0 ? ' of ${s.classSize} checked' : ' checked',
           ),
-          stat(s.average?.toStringAsFixed(1) ?? '—', 'average'),
-          stat(s.highest?.toString() ?? '—', 'highest of ${s.total}'),
+          if (average != null) ...[
+            const TextSpan(text: '  ·  average '),
+            TextSpan(text: average.toStringAsFixed(1), style: strong),
+          ],
+          if (highest != null) ...[
+            const TextSpan(text: '  ·  highest '),
+            TextSpan(text: '$highest', style: strong),
+          ],
         ],
       ),
+      style: Theme.of(context).textTheme.bodyLarge
+          ?.copyWith(color: AppColors.inkMuted),
     );
   }
 }
 
-class ScoreLineTile extends StatelessWidget {
-  const ScoreLineTile({
+/// One student's line in a test: number, name, and score or "Not checked".
+class ScoreRow extends StatelessWidget {
+  const ScoreRow({
     super.key,
     required this.line,
     required this.total,
@@ -53,26 +56,17 @@ class ScoreLineTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final score = line.score;
-    final checked = score != null;
-    return SurfaceCard(
+    return ListRow(
+      leading: NumberBadge(line.number, muted: score == null),
+      title: line.name ?? 'Not in class list',
+      muted: score == null,
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: 10),
-      color: checked ? AppColors.surface : AppColors.paper,
-      child: Row(
-        children: [
-          NumberBadge(line.number, muted: !checked),
-          const SizedBox(width: Gap.m),
-          Expanded(
-            child: Text(
-              line.name ?? 'Not in class list',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: checked ? AppColors.ink : AppColors.inkMuted,
-              ),
-            ),
-          ),
-          const SizedBox(width: Gap.s),
-          if (score != null)
-            Text.rich(
+      trailing: score == null
+          ? const Text(
+              'Not checked',
+              style: TextStyle(fontSize: 17, color: AppColors.inkMuted),
+            )
+          : Text.rich(
               TextSpan(
                 children: [
                   TextSpan(
@@ -91,14 +85,7 @@ class ScoreLineTile extends StatelessWidget {
                   ),
                 ],
               ),
-            )
-          else
-            const Text(
-              'Not checked',
-              style: TextStyle(fontSize: 17, color: AppColors.inkMuted),
             ),
-        ],
-      ),
     );
   }
 }

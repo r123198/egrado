@@ -228,3 +228,35 @@ fvm flutter run
   and checks that the class is still there when the app reopens.
 - `test/fixtures/` holds simulated phone photos of sheets printed from the
   real PDF generator.
+
+## Accounts, roles and admin
+
+Each account has a profile in Firestore (`users/{uid}`) holding its
+**roles**. Roles map to permissions in one place
+(`lib/domain/access_control.dart`), and `firestore.rules` enforces the same
+mapping on the server. Keep the two in step.
+
+| Role | Can |
+|---|---|
+| Teacher | Classes, tests, scanning and grades (every new account) |
+| Admin | See all accounts, turn accounts off/on, give or remove roles, usage counts, results links |
+
+Admins find **Admin → Accounts and roles** in the Account tab. No one can
+change their own roles or turn themselves off, so the last admin can't lock
+everyone out. A turned-off account can sign in but only sees a "turned off"
+screen; nothing is deleted.
+
+**First admin:** sign in once so the profile exists, then in the Firebase
+console open Firestore → `users` → your uid and set `roles` to
+`["teacher", "admin"]`. After that, admins grant roles from the app.
+
+**Deploy the rules** after changing them:
+`npx firebase-tools deploy --only firestore:rules`.
+
+## Trying it out
+
+- `dart run tool/make_sample_sheets.dart` writes printable sample papers to
+  `answer_sheets/samples/` (answer key, two pre-shaded student papers that
+  scan as 17/20 and 14/20, and blank named sheets).
+- In debug builds, signing in as `engpa@email.com` adds a matching sample
+  class the first time (only if the account has no classes yet).

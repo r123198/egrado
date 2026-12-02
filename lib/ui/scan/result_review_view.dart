@@ -9,6 +9,7 @@ import 'package:egrado/ui/scan/result_review_view_model.dart';
 import 'package:egrado/ui/scan/student_picker.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -114,11 +115,23 @@ class _ResultReviewView extends StatelessWidget {
     final replaced = viewModel.replacedScore;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageAppBar(
         title: Text(viewModel.isNewScan ? 'Check this paper' : 'Saved score'),
+        actions: [
+          if (!viewModel.isNewScan)
+            MoreMenu(
+              items: [
+                MoreMenuItem(
+                  icon: Icons.delete_outline,
+                  label: 'Delete this score',
+                  destructive: true,
+                  onTap: () => _delete(context),
+                ),
+              ],
+            ),
+        ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+      body: PageList(
         children: [
           _StudentCard(
             number: viewModel.studentNumber,
@@ -160,15 +173,6 @@ class _ResultReviewView extends StatelessWidget {
             needsCheck: needsCheck,
             onChanged: viewModel.setAnswer,
           ),
-          if (!viewModel.isNewScan) ...[
-            const SizedBox(height: Gap.l),
-            TextButton.icon(
-              icon: const Icon(Icons.delete_outline),
-              label: const Text('Delete this score'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.wrong),
-              onPressed: () => _delete(context),
-            ),
-          ],
         ],
       ),
       bottomNavigationBar: _BottomActions(
@@ -308,38 +312,30 @@ class _BottomActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.line, width: 1.5)),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.m, Gap.s, Gap.m, Gap.s),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton.icon(
-                icon: const Icon(Icons.check, size: 28),
-                label: Text(
-                  !canSave
-                      ? 'Choose the student first'
-                      : isNewScan
-                      ? 'Save score'
-                      : 'Save changes',
-                ),
-                onPressed: canSave ? onSave : null,
-              ),
-              if (isNewScan)
-                TextButton.icon(
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Retake photo'),
-                  onPressed: onRetake,
-                ),
-            ],
+    return PinnedFooter(
+      divider: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            icon: const Icon(Icons.check, size: 28),
+            label: Text(
+              !canSave
+                  ? 'Choose the student first'
+                  : isNewScan
+                  ? 'Save score'
+                  : 'Save changes',
+            ),
+            onPressed: canSave ? onSave : null,
           ),
-        ),
+          if (isNewScan)
+            TextButton.icon(
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: const Text('Retake photo'),
+              onPressed: onRetake,
+            ),
+        ],
       ),
     );
   }

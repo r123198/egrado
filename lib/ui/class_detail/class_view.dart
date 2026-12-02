@@ -1,17 +1,17 @@
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
-import 'package:egrado/domain/overviews.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/ui/class_detail/class_view_model.dart';
 import 'package:egrado/ui/core/loading_scaffold.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
-import 'package:egrado/ui/exam/exam_view.dart';
+import 'package:egrado/ui/exam/test_row.dart';
 import 'package:egrado/ui/exam_form/exam_form_view.dart';
 import 'package:egrado/ui/grades/grades_view.dart';
 import 'package:egrado/ui/students/students_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -80,119 +80,61 @@ class _ClassView extends StatelessWidget {
     final students = viewModel.studentCount;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageAppBar(
         title: Text(schoolClass.name),
         actions: [
-          PopupMenuButton<VoidCallback>(
-            tooltip: 'More',
-            icon: const Icon(Icons.more_vert),
-            onSelected: (action) => action(),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: () => _rename(context, schoolClass),
-                child: const Text(
-                  'Rename class',
-                  style: TextStyle(fontSize: 20),
-                ),
+          MoreMenu(
+            items: [
+              MoreMenuItem(
+                icon: Icons.edit_outlined,
+                label: 'Rename class',
+                onTap: () => _rename(context, schoolClass),
               ),
-              PopupMenuItem(
-                value: () => _delete(context, schoolClass),
-                child: const Text(
-                  'Delete class',
-                  style: TextStyle(fontSize: 20, color: AppColors.wrong),
-                ),
+              MoreMenuItem(
+                icon: Icons.delete_outline,
+                label: 'Delete class',
+                destructive: true,
+                onTap: () => _delete(context, schoolClass),
               ),
             ],
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+      floatingActionButtonLocation: kContentFabLocation,
+      floatingActionButton: MainActionButton(
+        icon: Icons.add,
+        label: 'New test',
+        onPressed: () => openFullScreen<void>(
+          context,
+          ExamFormPage(classId: viewModel.classId),
+        ),
+      ),
+      body: PageList(
+        clearFab: true,
         children: [
-          SurfaceCard(
-            onTap: () =>
-                openInTab<void>(context, StudentsPage(viewModel.classId)),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.groups_outlined,
-                  size: 36,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: Gap.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Students',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        students == 0
-                            ? 'Add your class list first'
-                            : '$students in this class',
-                        style: Theme.of(context).textTheme.bodyLarge
-                            ?.copyWith(color: AppColors.inkMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 32,
-                  color: AppColors.inkMuted,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: Gap.s),
-          SurfaceCard(
-            onTap: () =>
-                openInTab<void>(context, GradesPage(viewModel.classId)),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.table_view_outlined,
-                  size: 36,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: Gap.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Grades',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        'Term grades and your E-Class Record',
-                        style: Theme.of(context).textTheme.bodyLarge
-                            ?.copyWith(color: AppColors.inkMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 32,
-                  color: AppColors.inkMuted,
-                ),
-              ],
-            ),
+          ListGroup(
+            children: [
+              ListRow(
+                leading: const _RowIcon(Icons.groups_outlined),
+                title: 'Students',
+                subtitle: students == 0
+                    ? 'Add your class list first'
+                    : '$students in this class',
+                chevron: true,
+                onTap: () =>
+                    openInTab<void>(context, StudentsPage(viewModel.classId)),
+              ),
+              ListRow(
+                leading: const _RowIcon(Icons.table_view_outlined),
+                title: 'Grades',
+                subtitle: 'Term grades and your E-Class Record',
+                chevron: true,
+                onTap: () =>
+                    openInTab<void>(context, GradesPage(viewModel.classId)),
+              ),
+            ],
           ),
           const SectionTitle('Tests'),
-          BigActionButton(
-            icon: Icons.add,
-            label: 'New test',
-            detail: 'Set up questions and the answer key',
-            onPressed: () => openFullScreen<void>(
-              context,
-              ExamFormPage(classId: viewModel.classId),
-            ),
-          ),
-          const SizedBox(height: Gap.m),
           if (viewModel.exams.isEmpty)
             const EmptyState(
               icon: Icons.assignment_outlined,
@@ -200,62 +142,26 @@ class _ClassView extends StatelessWidget {
               message:
                   'Create a test, print the answer sheets, '
                   'then scan the papers.',
+            )
+          else
+            ListGroup(
+              children: [
+                for (final overview in viewModel.exams)
+                  TestRow(overview: overview, classSize: students),
+              ],
             ),
-          for (final overview in viewModel.exams) ...[
-            _ExamCard(overview: overview, classSize: students),
-            const SizedBox(height: Gap.s),
-          ],
         ],
       ),
     );
   }
 }
 
-class _ExamCard extends StatelessWidget {
-  const _ExamCard({required this.overview, required this.classSize});
+class _RowIcon extends StatelessWidget {
+  const _RowIcon(this.icon);
 
-  final ExamOverview overview;
-  final int classSize;
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) {
-    final exam = overview.exam;
-    final checked = overview.checkedCount;
-    return SurfaceCard(
-      onTap: () => openFullScreen<void>(context, ExamPage(exam.id)),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(exam.title, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: Gap.xs),
-                Text(
-                  classSize > 0
-                      ? '$checked of $classSize papers checked'
-                      : '$checked papers checked',
-                  style: Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(color: AppColors.inkMuted),
-                ),
-                if (!exam.hasCompleteKey)
-                  const Padding(
-                    padding: EdgeInsets.only(top: Gap.xs),
-                    child: Text(
-                      'Answer key not finished',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.check,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, size: 32, color: AppColors.inkMuted),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Icon(icon, size: 34, color: AppColors.primary);
 }

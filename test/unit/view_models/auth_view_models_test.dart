@@ -12,6 +12,7 @@ import 'package:egrado/ui/root/root_view_model.dart';
 import 'package:egrado/ui/shell/shell_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_accounts.dart';
 import '../../support/fake_auth.dart';
 import '../../support/fixtures.dart';
 import '../../support/seed.dart';
@@ -37,6 +38,7 @@ void main() {
       final vm = RootViewModel(
         FakeAuthRepository(),
         FakeOnboardingRepository(),
+        FakeAccountRepository(),
       );
       expect(vm.state, isA<RootLoading>());
       await _settle();
@@ -50,6 +52,7 @@ void main() {
       final vm = RootViewModel(
         FakeAuthRepository(signedIn: teacher),
         FakeOnboardingRepository(),
+        FakeAccountRepository(),
       );
       await _settle();
       expect((vm.state as RootSignedIn).user.uid, teacher.uid);
@@ -58,7 +61,11 @@ void main() {
 
     test('signing in and out moves between screens', () async {
       final auth = FakeAuthRepository();
-      final vm = RootViewModel(auth, FakeOnboardingRepository(complete: true));
+      final vm = RootViewModel(
+        auth,
+        FakeOnboardingRepository(complete: true),
+        FakeAccountRepository(),
+      );
       await _settle();
       expect(vm.state, isA<RootSignedOut>());
       await auth.signInWithGoogle();
@@ -72,7 +79,11 @@ void main() {
 
     test('finishing the tour is remembered', () async {
       final store = FakeOnboardingRepository();
-      final vm = RootViewModel(FakeAuthRepository(), store);
+      final vm = RootViewModel(
+        FakeAuthRepository(),
+        store,
+        FakeAccountRepository(),
+      );
       await _settle();
       await vm.finishOnboarding();
       expect(store.complete, isTrue);

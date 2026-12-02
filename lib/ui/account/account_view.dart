@@ -3,12 +3,15 @@ import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/ui/shell/shell_view_model.dart';
 import 'package:egrado/ui/widgets/teaching_level_dialog.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
+import 'package:egrado/domain/access_control.dart';
+import 'package:egrado/ui/admin/admin_accounts_view.dart';
 import 'package:egrado/ui/account/account_view_model.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
 import 'package:egrado/ui/onboarding/onboarding_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -107,71 +110,87 @@ class _AccountView extends StatelessWidget {
     final user = viewModel.user;
     final text = Theme.of(context).textTheme;
     final version = viewModel.version;
+    // Null where no profile is provided (some tests): no admin tools then.
+    final profile = context.watch<AccountProfile?>();
+    final isAdmin = profile?.can(Permission.manageAccounts) ?? false;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+      appBar: PageAppBar(title: const Text('Account')),
+      body: PageList(
         children: [
-          SurfaceCard(
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 32,
-                  backgroundColor: AppColors.primary,
-                  child: Text(
-                    viewModel.initials,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 32,
+                backgroundColor: AppColors.primary,
+                child: Text(
+                  viewModel.initials,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
                   ),
                 ),
-                const SizedBox(width: Gap.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+              ),
+              const SizedBox(width: Gap.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user?.displayName ?? user?.greetingName ?? 'Teacher',
+                      style: text.titleLarge,
+                    ),
+                    if (user?.email case final email?)
                       Text(
-                        user?.displayName ?? user?.greetingName ?? 'Teacher',
-                        style: text.titleLarge,
-                      ),
-                      if (user?.email case final email?)
-                        Text(
-                          email,
-                          style: text.bodyLarge?.copyWith(
-                            color: AppColors.inkMuted,
-                          ),
+                        email,
+                        style: text.bodyLarge?.copyWith(
+                          color: AppColors.inkMuted,
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (isAdmin) ...[
+            const SizedBox(height: Gap.l),
+            const SectionTitle('Admin'),
+            ListGroup(
+              children: [
+                ListRow(
+                  leading: const _RowIcon(Icons.manage_accounts_outlined),
+                  title: 'Accounts and roles',
+                  subtitle: 'Turn accounts off or on, give or remove roles',
+                  chevron: true,
+                  onTap: () =>
+                      openInTab<void>(context, const AdminAccountsPage()),
                 ),
               ],
             ),
-          ),
+          ],
           const SizedBox(height: Gap.l),
-          BigActionButton(
-            icon: Icons.school_outlined,
-            label: 'I teach: ${viewModel.level?.label ?? 'not set yet'}',
-            detail: 'Switching starts over with an empty workspace',
-            primary: false,
-            onPressed: () => _chooseLevel(context),
-          ),
-          const SizedBox(height: Gap.s),
-          BigActionButton(
-            icon: Icons.help_outline,
-            label: 'How eGrado works',
-            detail: 'See the short welcome tour again',
-            primary: false,
-            onPressed: () => _showTour(context),
-          ),
-          const SizedBox(height: Gap.s),
-          BigActionButton(
-            icon: Icons.logout,
-            label: 'Sign out',
-            primary: false,
-            onPressed: () => _signOut(context),
+          ListGroup(
+            children: [
+              ListRow(
+                leading: const _RowIcon(Icons.school_outlined),
+                title: 'I teach: ${viewModel.level?.label ?? 'not set yet'}',
+                subtitle: 'Switching starts over with an empty workspace',
+                onTap: () => _chooseLevel(context),
+              ),
+              ListRow(
+                leading: const _RowIcon(Icons.help_outline),
+                title: 'How eGrado works',
+                subtitle: 'See the short welcome tour again',
+                chevron: true,
+                onTap: () => _showTour(context),
+              ),
+              ListRow(
+                leading: const _RowIcon(Icons.logout),
+                title: 'Sign out',
+                onTap: () => _signOut(context),
+              ),
+            ],
           ),
           if (version != null) ...[
             const SizedBox(height: Gap.l),
@@ -185,4 +204,14 @@ class _AccountView extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RowIcon extends StatelessWidget {
+  const _RowIcon(this.icon);
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) =>
+      Icon(icon, size: 30, color: AppColors.primary);
 }

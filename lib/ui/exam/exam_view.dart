@@ -16,6 +16,7 @@ import 'package:egrado/ui/scan/result_review_view.dart';
 import 'package:egrado/ui/scan/scan_session_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -105,27 +106,43 @@ class _ExamView extends StatelessWidget {
     final canCheck = viewModel.canCheckPapers;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageAppBar(
         title: Text(exam.title),
         actions: [
-          PopupMenuButton<VoidCallback>(
-            tooltip: 'More',
-            icon: const Icon(Icons.more_vert),
-            onSelected: (action) => action(),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: () => _delete(context, exam),
-                child: const Text(
-                  'Delete test',
-                  style: TextStyle(fontSize: 20, color: AppColors.wrong),
+          // Its own context lets the iPad share popover point at the menu.
+          Builder(
+            builder: (menuContext) => MoreMenu(
+              items: [
+                MoreMenuItem(
+                  icon: Icons.ios_share,
+                  label: 'Export scores',
+                  onTap: () => viewModel.hasResults
+                      ? _export(menuContext)
+                      : showMessage(
+                          context,
+                          'Nothing to export yet. Scan some papers first.',
+                        ),
                 ),
-              ),
-            ],
+                MoreMenuItem(
+                  icon: Icons.tune,
+                  label: 'Test settings',
+                  onTap: () => _open(
+                    context,
+                    ExamFormPage(classId: exam.classId, exam: exam),
+                  ),
+                ),
+                MoreMenuItem(
+                  icon: Icons.delete_outline,
+                  label: 'Delete test',
+                  destructive: true,
+                  onTap: () => _delete(context, exam),
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+      body: PageList(
         children: [
           Text(
             '${schoolClass.name}  ·  ${exam.questionCount} questions',
@@ -133,44 +150,36 @@ class _ExamView extends StatelessWidget {
                 ?.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: Gap.m),
-          if (!canCheck) ...[
+          if (!canCheck)
             const NoticeBanner(
               icon: Icons.vpn_key_outlined,
               text: 'Next step: tap Key below and set the correct answers.',
-            ),
-            const SizedBox(height: Gap.m),
-          ] else if (!viewModel.hasResults) ...[
+            )
+          else if (!viewModel.hasResults)
             const NoticeBanner(
               icon: Icons.photo_camera_outlined,
               color: AppColors.primary,
               background: AppColors.primarySoft,
               text: 'Ready! Tap Scan below to check the first paper.',
-            ),
-            const SizedBox(height: Gap.m),
-          ],
-          Text('Scores', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: Gap.s),
-          ScoreSummaryCard(summary: viewModel.summary),
+            )
+          else
+            ScoreSummaryLine(summary: viewModel.summary),
           const SizedBox(height: Gap.m),
-          if (viewModel.scoreLines.isEmpty)
-            const EmptyState(
-              icon: Icons.fact_check_outlined,
-              title: 'No papers checked yet',
-              message: 'Scores appear here as soon as you scan a paper.',
-            ),
-          for (final line in viewModel.scoreLines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Gap.xs),
-              child: ScoreLineTile(
-                line: line,
-                total: viewModel.summary.total,
-                onTap: line.isChecked
-                    ? () => _open(
-                        context,
-                        ResultReviewPage.saved(exam.id, line.number),
-                      )
-                    : null,
-              ),
+          if (viewModel.scoreLines.isNotEmpty)
+            ListGroup(
+              children: [
+                for (final line in viewModel.scoreLines)
+                  ScoreRow(
+                    line: line,
+                    total: viewModel.summary.total,
+                    onTap: line.isChecked
+                        ? () => _open(
+                            context,
+                            ResultReviewPage.saved(exam.id, line.number),
+                          )
+                        : null,
+                  ),
+              ],
             ),
         ],
       ),
@@ -181,14 +190,6 @@ class _ExamView extends StatelessWidget {
         onScan: () => canCheck
             ? _open(context, ScanSessionPage(exam.id))
             : _keyFirst(context, exam.id),
-        onExport: (buttonContext) => viewModel.hasResults
-            ? _export(buttonContext)
-            : showMessage(
-                context,
-                'Nothing to export yet. Scan some papers first.',
-              ),
-        onEdit: () =>
-            _open(context, ExamFormPage(classId: exam.classId, exam: exam)),
       ),
     );
   }

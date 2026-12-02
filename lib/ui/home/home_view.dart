@@ -6,8 +6,8 @@ import 'package:egrado/ui/core/loading_scaffold.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
 import 'package:egrado/ui/home/home_view_model.dart';
-import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:egrado/ui/widgets/teaching_level_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -63,67 +63,43 @@ class _HomeView extends StatelessWidget {
     if (viewModel.isLoading) return const LoadingScaffold();
     final classes = viewModel.classes;
     return Scaffold(
-      appBar: AppBar(title: const Text('Classes')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+      appBar: PageAppBar(title: const Text('Classes')),
+      floatingActionButtonLocation: kContentFabLocation,
+      floatingActionButton: MainActionButton(
+        icon: Icons.add,
+        label: 'Add a class',
+        onPressed: () => _addClass(context),
+      ),
+      body: PageList(
+        clearFab: true,
         children: [
           if (classes.isEmpty)
             const EmptyState(
               icon: Icons.groups_outlined,
               title: 'No classes yet',
               message: 'Add your first class to start checking papers.',
+            )
+          else
+            ListGroup(
+              children: [
+                for (final c in classes)
+                  ListRow(
+                    title: c.name,
+                    subtitle: _counts(c),
+                    chevron: true,
+                    onTap: () => openInTab<void>(context, ClassPage(c.id)),
+                  ),
+              ],
             ),
-          for (final c in classes) ...[
-            _ClassCard(overview: c),
-            const SizedBox(height: Gap.s),
-          ],
-          const SizedBox(height: Gap.m),
-          BigActionButton(
-            icon: Icons.add,
-            label: 'Add a class',
-            primary: classes.isEmpty,
-            onPressed: () => _addClass(context),
-          ),
         ],
       ),
     );
   }
-}
 
-class _ClassCard extends StatelessWidget {
-  const _ClassCard({required this.overview});
-
-  final ClassOverview overview;
-
-  @override
-  Widget build(BuildContext context) {
-    final students = overview.studentCount;
-    final tests = overview.testCount;
-    return SurfaceCard(
-      onTap: () => openInTab<void>(context, ClassPage(overview.id)),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  overview.name,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: Gap.xs),
-                Text(
-                  '$students ${students == 1 ? 'student' : 'students'}'
-                  '  ·  $tests ${tests == 1 ? 'test' : 'tests'}',
-                  style: Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(color: AppColors.inkMuted),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, size: 32, color: AppColors.inkMuted),
-        ],
-      ),
-    );
+  static String _counts(ClassOverview c) {
+    final students = c.studentCount;
+    final tests = c.testCount;
+    return '$students ${students == 1 ? 'student' : 'students'}'
+        '  ·  $tests ${tests == 1 ? 'test' : 'tests'}';
   }
 }

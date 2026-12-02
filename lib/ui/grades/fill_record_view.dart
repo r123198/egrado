@@ -8,6 +8,7 @@ import 'package:egrado/ui/core/loading_scaffold.dart';
 import 'package:egrado/ui/grades/fill_record_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -42,7 +43,7 @@ class _FillRecordView extends StatelessWidget {
     if (viewModel.loadFailed) return const LoadErrorScaffold();
     if (viewModel.isLoading) return const LoadingScaffold();
     return Scaffold(
-      appBar: AppBar(title: const Text('Fill E-Class Record')),
+      appBar: PageAppBar(title: const Text('Fill E-Class Record')),
       body: switch (viewModel.step) {
         FillStep.choose => const _ChooseStep(),
         FillStep.reading => const _Working('Reading your class record…'),
@@ -105,14 +106,11 @@ class _ChooseStep extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final activities = viewModel.activities;
     final problem = viewModel.problem;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+    return PageList(
       children: [
         Text(
-          'The app writes each scanned test into your own E-Class Record: '
-          'the Highest Possible Score and every learner\'s raw score, in the '
-          'right term and column. Your class record\'s formulas then work '
-          'out the grades, just as if you had typed them.',
+          'Scanned scores go into the right term and column of your own '
+          'E-Class Record. Its formulas then work out the grades.',
           style: text.bodyLarge,
         ),
         const SizedBox(height: Gap.m),
@@ -143,30 +141,17 @@ class _ChooseStep extends StatelessWidget {
             onPressed: viewModel.chooseFile,
           ),
           const SectionTitle('Tests that will be filled'),
-          for (final a in activities)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Gap.xs),
-              child: SurfaceCard(
-                padding: const EdgeInsets.all(Gap.s),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.assignment_outlined,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: Gap.s),
-                    Expanded(child: Text(a.title, style: text.titleMedium)),
-                    Text(
+          ListGroup(
+            children: [
+              for (final a in activities)
+                ListRow(
+                  title: a.title,
+                  subtitle:
                       '${a.examPart?.code ?? a.component.code} · '
                       '${viewModel.periodName} ${a.period}',
-                      style: text.bodyMedium?.copyWith(
-                        color: AppColors.inkMuted,
-                      ),
-                    ),
-                  ],
                 ),
-              ),
-            ),
+            ],
+          ),
           const SizedBox(height: Gap.s),
           Text(
             'Performance Tasks you score by hand stay as you typed them: '
@@ -190,8 +175,7 @@ class _ReviewStep extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.m),
+          child: PageList(
             children: [
               Text(
                 'Found ${viewModel.recordNames.length} learners in '
@@ -242,20 +226,14 @@ class _ReviewStep extends StatelessWidget {
             ],
           ),
         ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(Gap.m),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: viewModel.canFill ? viewModel.fill : null,
-                icon: const Icon(Icons.edit_note, size: 30),
-                label: Text(
-                  viewModel.toConfirm.isEmpty
-                      ? 'Fill class record'
-                      : 'Check the names above first',
-                ),
-              ),
+        PinnedFooter(
+          child: FilledButton.icon(
+            onPressed: viewModel.canFill ? viewModel.fill : null,
+            icon: const Icon(Icons.edit_note, size: 30),
+            label: Text(
+              viewModel.toConfirm.isEmpty
+                  ? 'Fill class record'
+                  : 'Check the names above first',
             ),
           ),
         ),
@@ -375,8 +353,7 @@ class _DoneStep extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final written = report.outcomes.where((o) => o.isWritten).toList();
     final skipped = report.outcomes.where((o) => !o.isWritten).toList();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+    return PageList(
       children: [
         NoticeBanner(
           icon: Icons.check_circle_outline,
@@ -425,20 +402,30 @@ class _DoneStep extends StatelessWidget {
             ),
           ],
         const SectionTitle('Where each test went'),
-        for (final o in written)
-          _OutcomeTile(
-            icon: Icons.check,
-            color: AppColors.correct,
-            title: o.activity.title,
-            detail: '${o.columnLabel} · ${o.scoresWritten} scores',
-          ),
-        for (final o in skipped)
-          _OutcomeTile(
-            icon: Icons.block,
-            color: AppColors.wrong,
-            title: o.activity.title,
-            detail: skipText(o.skipReason!, viewModel.periodName),
-          ),
+        ListGroup(
+          children: [
+            for (final o in written)
+              ListRow(
+                leading: const Icon(
+                  Icons.check,
+                  color: AppColors.correct,
+                  size: 28,
+                ),
+                title: o.activity.title,
+                subtitle: '${o.columnLabel} · ${o.scoresWritten} scores',
+              ),
+            for (final o in skipped)
+              ListRow(
+                leading: const Icon(
+                  Icons.block,
+                  color: AppColors.wrong,
+                  size: 28,
+                ),
+                title: o.activity.title,
+                subtitle: skipText(o.skipReason!, viewModel.periodName),
+              ),
+          ],
+        ),
         const SizedBox(height: Gap.m),
         Text(
           'Next time, choose this new file so your newest scores are kept. '
@@ -451,51 +438,6 @@ class _DoneStep extends StatelessWidget {
           child: const Text('Fill another file'),
         ),
       ],
-    );
-  }
-}
-
-class _OutcomeTile extends StatelessWidget {
-  const _OutcomeTile({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.detail,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String detail;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Gap.xs),
-      child: SurfaceCard(
-        padding: const EdgeInsets.all(Gap.s),
-        child: Row(
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(width: Gap.s),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.titleMedium),
-                  Text(
-                    detail,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      color: AppColors.inkMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -2,12 +2,14 @@ import 'package:egrado/ui/account/account_view.dart';
 import 'package:egrado/ui/home/home_view.dart';
 import 'package:egrado/ui/shell/shell_view_model.dart';
 import 'package:egrado/ui/tests_tab/all_tests_view.dart';
+import 'package:egrado/ui/theme/app_theme.dart';
+import 'package:egrado/ui/widgets/brand_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// The signed-in app: Tests · Classes · Account tabs along the bottom.
-/// Each tab keeps its own history, so the tab bar stays visible while
-/// moving around inside a tab.
+/// The signed-in app: Tests · Classes · Account. A bottom tab bar on a
+/// phone; a side rail on a tablet or in the browser. Each tab keeps its own
+/// history, so the tabs stay visible while moving around inside one.
 class ShellPage extends StatelessWidget {
   const ShellPage({super.key});
 
@@ -19,6 +21,18 @@ class ShellPage extends StatelessWidget {
     );
   }
 }
+
+typedef _Destination = ({IconData icon, IconData selectedIcon, String label});
+
+const List<_Destination> _destinations = [
+  (
+    icon: Icons.assignment_outlined,
+    selectedIcon: Icons.assignment,
+    label: 'Tests',
+  ),
+  (icon: Icons.groups_outlined, selectedIcon: Icons.groups, label: 'Classes'),
+  (icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Account'),
+];
 
 class _ShellView extends StatefulWidget {
   const _ShellView();
@@ -51,7 +65,8 @@ class _ShellViewState extends State<_ShellView> {
     });
   }
 
-  void _select(ShellViewModel viewModel, AppTab tab) {
+  void _select(ShellViewModel viewModel, int index) {
+    final tab = AppTab.values[index];
     if (viewModel.select(tab)) {
       _navigators[tab]?.currentState?.popUntil((route) => route.isFirst);
     }
@@ -62,39 +77,89 @@ class _ShellViewState extends State<_ShellView> {
     final viewModel = context.watch<ShellViewModel>();
     _closeEverythingIfReset(viewModel);
     final current = viewModel.tab;
+    final wide = MediaQuery.sizeOf(context).width >= Breakpoints.medium;
+
+    // The navigators keep their GlobalKeys, so turning a tablet or resizing
+    // a browser window moves them between layouts without losing history.
+    // Their own messenger puts snack bars inside the tab's page, where they
+    // move up out of the way of its floating button instead of covering it.
+    final tabs = ScaffoldMessenger(
+      child: IndexedStack(
+        index: current.index,
+        children: [
+          for (final tab in AppTab.values)
+            Navigator(
+              key: _navigators[tab],
+              onGenerateRoute: (_) =>
+                  MaterialPageRoute<void>(builder: (_) => _roots[tab]!),
+            ),
+        ],
+      ),
+    );
+
     return NavigatorPopHandler<Object?>(
       onPopWithResult: (_) => _navigators[current]?.currentState?.maybePop(),
       child: Scaffold(
-        body: IndexedStack(
-          index: current.index,
-          children: [
-            for (final tab in AppTab.values)
-              Navigator(
-                key: _navigators[tab],
-                onGenerateRoute: (_) =>
-                    MaterialPageRoute<void>(builder: (_) => _roots[tab]!),
+        body: wide
+            ? Row(
+                children: [
+                  _SideRail(
+                    selectedIndex: current.index,
+                    onSelected: (i) => _select(viewModel, i),
+                  ),
+                  Expanded(child: tabs),
+                ],
+              )
+            : tabs,
+        bottomNavigationBar: wide
+            ? null
+            : NavigationBar(
+                selectedIndex: current.index,
+                onDestinationSelected: (i) => _select(viewModel, i),
+                destinations: [
+                  for (final d in _destinations)
+                    NavigationDestination(
+                      icon: Icon(d.icon),
+                      selectedIcon: Icon(d.selectedIcon),
+                      label: d.label,
+                    ),
+                ],
               ),
-          ],
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: current.index,
-          onDestinationSelected: (i) => _select(viewModel, AppTab.values[i]),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.assignment_outlined),
-              selectedIcon: Icon(Icons.assignment),
-              label: 'Tests',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.groups_outlined),
-              selectedIcon: Icon(Icons.groups),
-              label: 'Classes',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
-              label: 'Account',
-            ),
+      ),
+    );
+  }
+}
+
+class _SideRail extends StatelessWidget {
+  const _SideRail({required this.selectedIndex, required this.onSelected});
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(right: BorderSide(color: AppColors.line, width: 1.5)),
+      ),
+      child: SafeArea(
+        right: false,
+        child: NavigationRail(
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onSelected,
+          leading: const Padding(
+            padding: EdgeInsets.only(top: Gap.m, bottom: Gap.l),
+            child: BrandMark(size: 44, showName: false),
+          ),
+          destinations: [
+            for (final d in _destinations)
+              NavigationRailDestination(
+                icon: Icon(d.icon),
+                selectedIcon: Icon(d.selectedIcon),
+                label: Text(d.label),
+                padding: const EdgeInsets.only(bottom: Gap.s),
+              ),
           ],
         ),
       ),

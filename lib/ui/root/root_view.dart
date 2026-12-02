@@ -1,9 +1,13 @@
 import 'package:egrado/app_providers.dart';
+import 'package:egrado/data/accounts/account_repository.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/preferences/onboarding_repository.dart';
+import 'package:egrado/dev/sample_seeder.dart';
+import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/ui/auth/sign_in_view.dart';
 import 'package:egrado/ui/onboarding/onboarding_view.dart';
+import 'package:egrado/ui/root/account_disabled_view.dart';
 import 'package:egrado/ui/root/root_view_model.dart';
 import 'package:egrado/ui/shell/shell_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
@@ -23,11 +27,13 @@ class EgradoApp extends StatelessWidget {
     super.key,
     required this.auth,
     required this.onboarding,
+    required this.accounts,
     this.openDatabase = AppDatabase.forUser,
   });
 
   final AuthRepository auth;
   final OnboardingRepository onboarding;
+  final AccountRepository accounts;
   final AppDatabase Function(String uid) openDatabase;
 
   @override
@@ -36,7 +42,10 @@ class EgradoApp extends StatelessWidget {
       providers: [
         Provider<AuthRepository>.value(value: auth),
         Provider<OnboardingRepository>.value(value: onboarding),
-        ChangeNotifierProvider(create: (_) => RootViewModel(auth, onboarding)),
+        Provider<AccountRepository>.value(value: accounts),
+        ChangeNotifierProvider(
+          create: (_) => RootViewModel(auth, onboarding, accounts),
+        ),
       ],
       child: Builder(
         builder: (context) {
@@ -50,11 +59,25 @@ class EgradoApp extends StatelessWidget {
               'onboarding',
             ),
             RootSignedOut() => _app(const SignInPage(), 'signed-out'),
-            RootSignedIn(:final user) => AppProviders(
-              key: ValueKey(user.uid),
-              database: openDatabase(user.uid),
-              child: _app(const ShellPage(), 'signed-in-${user.uid}'),
+            RootAccountDisabled(:final user) => _app(
+              AccountDisabledPage(
+                email: user.email,
+                onSignOut: context.read<RootViewModel>().signOut,
+              ),
+              'disabled-${user.uid}',
             ),
+            RootSignedIn(:final user, :final profile) =>
+              Provider<AccountProfile>.value(
+                value: profile,
+                child: AppProviders(
+                  key: ValueKey(user.uid),
+                  database: openDatabase(user.uid),
+                  child: SampleSeeder(
+                    email: user.email,
+                    child: _app(const ShellPage(), 'signed-in-${user.uid}'),
+                  ),
+                ),
+              ),
           };
           return AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),

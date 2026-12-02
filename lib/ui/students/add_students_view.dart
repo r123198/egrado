@@ -7,6 +7,7 @@ import 'package:egrado/ui/scan/photo_source_sheet.dart';
 import 'package:egrado/ui/students/add_students_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -103,26 +104,13 @@ class _AddStudentsViewState extends State<_AddStudentsView> {
     final added = viewModel.preview;
     final dropped = viewModel.droppedCount;
     return Scaffold(
-      appBar: AppBar(title: const Text('Add students')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+      appBar: PageAppBar(title: const Text('Add students')),
+      body: PageList(
         children: [
           Text(
-            'Take a photo of your class list, or write one name per line. '
-            'Numbers are given in order.',
+            'One name per line. Numbers are given in order.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
-          const SizedBox(height: Gap.m),
-          if (viewModel.isReadingPhoto)
-            const _ReadingNames()
-          else
-            BigActionButton(
-              icon: Icons.document_scanner_outlined,
-              label: 'Read names from a photo',
-              detail: 'Camera, or a saved photo or screenshot',
-              primary: false,
-              onPressed: () => _readPhoto(context),
-            ),
           const SizedBox(height: Gap.m),
           TextField(
             controller: _names,
@@ -135,6 +123,15 @@ class _AddStudentsViewState extends State<_AddStudentsView> {
               hintText: 'Dela Cruz, Juan\nSantos, Maria\n…',
             ),
           ),
+          const SizedBox(height: Gap.s),
+          if (viewModel.isReadingPhoto)
+            const _ReadingNames()
+          else
+            OutlinedButton.icon(
+              icon: const Icon(Icons.document_scanner_outlined),
+              label: const Text('Read names from a photo'),
+              onPressed: () => _readPhoto(context),
+            ),
           if (added.isNotEmpty) ...[
             SectionTitle('Will be added (${added.length})'),
             for (final s in added)
@@ -165,17 +162,14 @@ class _AddStudentsViewState extends State<_AddStudentsView> {
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Gap.m),
-          child: FilledButton(
-            onPressed: added.isEmpty ? null : () => _save(context),
-            child: Text(
-              added.isEmpty
-                  ? 'Add names above'
-                  : 'Add ${added.length} '
-                        '${added.length == 1 ? 'student' : 'students'}',
-            ),
+      bottomNavigationBar: PinnedFooter(
+        child: FilledButton(
+          onPressed: added.isEmpty ? null : () => _save(context),
+          child: Text(
+            added.isEmpty
+                ? 'Add names above'
+                : 'Add ${added.length} '
+                      '${added.length == 1 ? 'student' : 'students'}',
           ),
         ),
       ),

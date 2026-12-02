@@ -104,7 +104,11 @@ void main() {
 
   testAppWidgets('class list shows students and is editable', (tester) async {
     await pumpPage(tester, const StudentsPage('c1'), seed: seedSchool);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
     expect(find.text('Print code cards'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10)); // close the menu
+    await tester.pumpAndSettle();
     expect(find.text('Santos, María'), findsOneWidget);
     // Each student's results code, split in two for reading aloud.
     expect(find.text('Code  B3X-H9R'), findsOneWidget);

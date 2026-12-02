@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:egrado/class_record/class_record_fill.dart';
 import 'package:egrado/class_record/class_record_layout.dart';
 import 'package:egrado/class_record/xlsx_workbook.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:meta/meta.dart';
 
 /// Why a chosen file can't be used.
@@ -66,7 +67,7 @@ class IsolateClassRecordEngine implements ClassRecordEngine {
 
   @override
   Future<RecordSummary> inspect(Uint8List bytes) =>
-      Isolate.run(() => inspectRecord(bytes));
+      _run(() => inspectRecord(bytes));
 
   @override
   Future<FilledRecord> fill(
@@ -74,7 +75,7 @@ class IsolateClassRecordEngine implements ClassRecordEngine {
     required List<RecordActivity> activities,
     required Map<int, String> recordNames,
     required Map<String, ColumnPlacement> previous,
-  }) => Isolate.run(
+  }) => _run(
     () => fillRecord(
       bytes,
       activities: activities,
@@ -83,6 +84,10 @@ class IsolateClassRecordEngine implements ClassRecordEngine {
     ),
   );
 }
+
+/// Browsers have no isolates, so on web the work runs on the main thread.
+Future<T> _run<T>(T Function() work) =>
+    kIsWeb ? Future(work) : Isolate.run(work);
 
 (XlsxWorkbook, ClassRecordLayout) _open(Uint8List bytes) {
   try {

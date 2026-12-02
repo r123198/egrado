@@ -10,6 +10,7 @@ import 'package:egrado/ui/students/add_students_view.dart';
 import 'package:egrado/ui/students/students_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -97,84 +98,58 @@ class _StudentsView extends StatelessWidget {
     if (viewModel.loadFailed) return const LoadErrorScaffold();
     if (viewModel.isLoading) return const LoadingScaffold();
     final students = viewModel.students;
+    final canAdd = !viewModel.isFull;
     return Scaffold(
-      appBar: AppBar(title: const Text('Students')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
-        children: [
-          Text(
-            'Each student shades their number on the answer sheet, '
-            'so their score is saved under their name automatically.',
-            style: Theme.of(context).textTheme.bodyLarge
-                ?.copyWith(color: AppColors.inkMuted),
-          ),
-          const SizedBox(height: Gap.m),
-          BigActionButton(
-            icon: Icons.person_add_alt_1_outlined,
-            label: 'Add students',
-            detail: 'Type or paste names, one per line',
-            primary: students.isEmpty,
-            onPressed: viewModel.isFull
-                ? null
-                : () => openInTab<void>(
-                    context,
-                    AddStudentsPage(viewModel.classId),
-                  ),
-          ),
-          if (students.isNotEmpty) ...[
-            const SizedBox(height: Gap.s),
-            BigActionButton(
-              icon: Icons.key_outlined,
-              label: 'Print code cards',
-              detail: 'Each student gets a code to see their results',
-              primary: false,
-              onPressed: () => _printCards(context),
+      appBar: PageAppBar(
+        title: const Text('Students'),
+        actions: [
+          if (students.isNotEmpty)
+            MoreMenu(
+              items: [
+                MoreMenuItem(
+                  icon: Icons.key_outlined,
+                  label: 'Print code cards',
+                  onTap: () => _printCards(context),
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: Gap.m),
+        ],
+      ),
+      floatingActionButtonLocation: kContentFabLocation,
+      floatingActionButton: canAdd
+          ? MainActionButton(
+              icon: Icons.person_add_alt_1_outlined,
+              label: 'Add students',
+              onPressed: () =>
+                  openInTab<void>(context, AddStudentsPage(viewModel.classId)),
+            )
+          : null,
+      body: PageList(
+        clearFab: canAdd,
+        children: [
           if (students.isEmpty)
             const EmptyState(
               icon: Icons.groups_outlined,
               title: 'No students yet',
-              message: 'Add your class list. You only need to do this once.',
-            ),
-          for (final s in students)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Gap.s),
-              child: SurfaceCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Gap.m,
-                  vertical: Gap.s,
-                ),
-                onTap: () => _edit(context, s),
-                child: Row(
-                  children: [
-                    NumberBadge(s.number),
-                    const SizedBox(width: Gap.m),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.name,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          if (s.accessCode case final code?)
-                            Text(
-                              'Code  ${formatAccessCode(code)}',
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: AppColors.inkMuted,
-                                    letterSpacing: 1.2,
-                                  ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.edit_outlined, color: AppColors.inkMuted),
-                  ],
-                ),
-              ),
+              message:
+                  'Add your class list once. Each student shades their '
+                  'number on the answer sheet, so scores land under their '
+                  'name by themselves.',
+            )
+          else
+            ListGroup(
+              children: [
+                for (final s in students)
+                  ListRow(
+                    leading: NumberBadge(s.number),
+                    title: s.name,
+                    subtitle: switch (s.accessCode) {
+                      final code? => 'Code  ${formatAccessCode(code)}',
+                      null => null,
+                    },
+                    onTap: () => _edit(context, s),
+                  ),
+              ],
             ),
         ],
       ),

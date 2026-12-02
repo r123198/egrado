@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:meta/meta.dart';
 import 'package:path_provider/path_provider.dart';
@@ -81,6 +82,7 @@ class DeviceClassRecordFileService implements ClassRecordFileService {
     Uint8List bytes, {
     Rect? origin,
   }) async {
+    if (kIsWeb) return _shareFromMemory(fileName, bytes, origin);
     try {
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/$fileName');
@@ -99,6 +101,27 @@ class DeviceClassRecordFileService implements ClassRecordFileService {
       }
     } on FileSystemException {
       throw const ClassRecordFileException();
+    } on PlatformException {
+      throw const ClassRecordFileException();
+    }
+  }
+
+  /// Browsers have no file system, so the file is shared (or downloaded)
+  /// straight from memory.
+  static Future<void> _shareFromMemory(
+    String fileName,
+    Uint8List bytes,
+    Rect? origin,
+  ) async {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, name: fileName, mimeType: _xlsxMime)],
+          fileNameOverrides: [fileName],
+          subject: fileName,
+          sharePositionOrigin: origin,
+        ),
+      );
     } on PlatformException {
       throw const ClassRecordFileException();
     }

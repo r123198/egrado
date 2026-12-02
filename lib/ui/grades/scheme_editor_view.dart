@@ -2,6 +2,7 @@ import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/ui/grades/scheme_editor_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -32,9 +33,8 @@ class _SchemeEditorView extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final problem = viewModel.problem;
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories and weights')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+      appBar: PageAppBar(title: const Text('Categories and weights')),
+      body: PageList(
         children: [
           Text(
             'Match your syllabus. Weights are shares: 70 and 30, or 2 and 1 '
@@ -57,32 +57,29 @@ class _SchemeEditorView extends StatelessWidget {
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Gap.m),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (problem != null) ...[
-                Text(
-                  problem,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.wrong,
-                  ),
+      bottomNavigationBar: PinnedFooter(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (problem != null) ...[
+              Text(
+                problem,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.wrong,
                 ),
-                const SizedBox(height: Gap.s),
-              ],
-              FilledButton(
-                onPressed: problem == null
-                    ? () => Navigator.pop(context, scheme)
-                    : null,
-                child: const Text('Save'),
               ),
+              const SizedBox(height: Gap.s),
             ],
-          ),
+            FilledButton(
+              onPressed: problem == null
+                  ? () => Navigator.pop(context, scheme)
+                  : null,
+              child: const Text('Save'),
+            ),
+          ],
         ),
       ),
     );

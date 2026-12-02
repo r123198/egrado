@@ -1,4 +1,5 @@
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 
 /// Shown for the moment it takes a screen's data to load.
@@ -8,7 +9,7 @@ class LoadingScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: PageAppBar(),
       body: const Center(child: CircularProgressIndicator()),
     );
   }
@@ -21,7 +22,7 @@ class LoadErrorScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: PageAppBar(),
       body: const EmptyState(
         icon: Icons.sd_card_alert_outlined,
         title: 'Your saved grades could not be opened',

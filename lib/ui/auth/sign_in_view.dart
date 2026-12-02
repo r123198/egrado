@@ -3,8 +3,12 @@ import 'package:egrado/ui/auth/sign_in_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/brand_mark.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+/// A sign-in form reads best as a narrow column, even in a wide browser.
+const double _formMaxWidth = 480;
 
 class SignInPage extends StatelessWidget {
   const SignInPage({super.key});
@@ -40,8 +44,9 @@ class _SignInViewState extends State<_SignInView> {
     return Scaffold(
       body: SafeArea(
         child: AutofillGroup(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(Gap.m, Gap.l, Gap.m, Gap.xl),
+          child: PageList(
+            top: Gap.l,
+            maxWidth: _formMaxWidth,
             children: [
               const Align(
                 alignment: Alignment.centerLeft,
@@ -159,15 +164,13 @@ class _SignInViewState extends State<_SignInView> {
                   onPressed: busy ? null : viewModel.sendPasswordReset,
                   child: const Text('Forgot password?'),
                 ),
-              const SizedBox(height: Gap.m),
-              const Divider(),
-              const SizedBox(height: Gap.s),
+              const SizedBox(height: Gap.l),
               Text(
                 creating ? 'Already have an account?' : 'New to eGrado?',
                 textAlign: TextAlign.center,
-                style: text.bodyLarge,
+                style: text.bodyLarge?.copyWith(color: AppColors.inkMuted),
               ),
-              OutlinedButton(
+              TextButton(
                 onPressed: busy ? null : viewModel.toggleMode,
                 child: Text(creating ? 'Sign in instead' : 'Create an account'),
               ),

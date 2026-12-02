@@ -8,6 +8,7 @@ import 'package:egrado/ui/scan/photo_source_sheet.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/choice_bubbles.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -88,9 +89,8 @@ class _AnswerKeyView extends StatelessWidget {
         if (leave) navigator.pop();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Answer key')),
-        body: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+        appBar: PageAppBar(title: Text('Key · ${exam.title}')),
+        body: PageList.builder(
           itemCount: draft.length + 1,
           itemBuilder: (context, i) {
             if (i == 0) {
@@ -110,26 +110,24 @@ class _AnswerKeyView extends StatelessWidget {
             );
           },
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(Gap.m),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${viewModel.setCount} of ${draft.length} answers set',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: Gap.s),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => _save(context),
-                    child: const Text('Save answer key'),
-                  ),
-                ),
-              ],
-            ),
+        bottomNavigationBar: PinnedFooter(
+          divider: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '${viewModel.setCount} of ${draft.length} answers set',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: AppColors.inkMuted),
+              ),
+              const SizedBox(height: Gap.xs),
+              FilledButton(
+                onPressed: () => _save(context),
+                child: const Text('Save answer key'),
+              ),
+            ],
           ),
         ),
       ),
@@ -155,11 +153,9 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: Gap.s),
           Text(
-            'Tap the correct letter for each question — or shade one answer '
-            'sheet with the right answers and scan it.',
+            'Tap the correct letter for each question, or scan an answer '
+            'sheet you shaded with the right answers.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           const SizedBox(height: Gap.m),
@@ -178,10 +174,9 @@ class _Header extends StatelessWidget {
               ),
             )
           else
-            BigActionButton(
-              icon: Icons.document_scanner_outlined,
-              label: 'Scan a filled answer key',
-              primary: false,
+            OutlinedButton.icon(
+              icon: const Icon(Icons.document_scanner_outlined),
+              label: const Text('Scan a filled answer key'),
               onPressed: onScan,
             ),
         ],

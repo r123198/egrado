@@ -8,6 +8,7 @@ import 'package:egrado/ui/scan/result_review_view.dart';
 import 'package:egrado/ui/scan/scan_session_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -85,25 +86,18 @@ class _ScanSessionViewState extends State<_ScanSessionView> {
     final savedNow = viewModel.savedThisSession;
 
     return Scaffold(
-      appBar: AppBar(title: Text(exam.title)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, Gap.m, Gap.m, Gap.xl),
+      appBar: PageAppBar(title: Text(exam.title)),
+      body: PageList(
+        top: Gap.m,
         children: [
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  classSize > 0 ? '$checked of $classSize' : '$checked',
-                  style: Theme.of(context).textTheme.displayMedium,
-                ),
-                Text(
-                  'papers checked${savedNow > 0 ? '  ·  $savedNow just now' : ''}',
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: AppColors.inkMuted),
-                ),
-              ],
-            ),
+          Text(
+            classSize > 0 ? '$checked of $classSize' : '$checked',
+            style: Theme.of(context).textTheme.displayMedium,
+          ),
+          Text(
+            'papers checked${savedNow > 0 ? '  ·  $savedNow just now' : ''}',
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: Gap.l),
           ...switch (step) {
@@ -124,27 +118,24 @@ class _ScanSessionViewState extends State<_ScanSessionView> {
       ),
       bottomNavigationBar: step is ScanReading
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(Gap.m),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton.icon(
-                      icon: const Icon(Icons.photo_camera_outlined, size: 28),
-                      label: Text(
-                        step is ScanFailed ? 'Try again' : 'Check next paper',
-                      ),
-                      onPressed: viewModel.isBusy ? null : _nextPaper,
+          : PinnedFooter(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    icon: const Icon(Icons.photo_camera_outlined, size: 28),
+                    label: Text(
+                      step is ScanFailed ? 'Try again' : 'Check next paper',
                     ),
-                    const SizedBox(height: Gap.s),
-                    OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text("I'm finished"),
-                    ),
-                  ],
-                ),
+                    onPressed: viewModel.isBusy ? null : _nextPaper,
+                  ),
+                  const SizedBox(height: Gap.s),
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text("I'm finished"),
+                  ),
+                ],
               ),
             ),
     );

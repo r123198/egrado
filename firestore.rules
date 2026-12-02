@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// eGrado access control. Roles live in users/{uid}.roles and map to
+// permissions here, mirroring lib/domain/access_control.dart. Keep both in
+// step when a role gains or loses an ability.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    // The caller's own profile, only when it exists and is turned on.
+    function activeProfile() {
+      return signedIn()
+        && exists(userDoc(request.auth.uid))
+        && get(userDoc(request.auth.uid)).data.disabled != true;
+    }
+
+    function hasRole(role) {
+      return activeProfile()
+        && role in get(userDoc(request.auth.uid)).data.roles;
+    }
+
+    // Role -> permission mapping (see Role.permissions in the app).
+    function can(permission) {
+      return (permission == 'useTeacherTools' && hasRole('teacher'))
+        || (permission in ['manageAccounts', 'manageRoles', 'viewUsage',
+                           'manageResultLinks'] && hasRole('admin'));
+    }
+
+    function knownRoles() {
+      return ['teacher', 'admin'];
+    }
+
+    // The email on a profile must be the signed-in account's own.
+    function ownEmail(data) {
+      return !('email' in data)
+        || data.email == null
+        || data.email == request.auth.token.email;
+    }
+
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn()
+        && (request.auth.uid == uid || can('manageAccounts'));
+
+      // First sign-in: a plain, turned-on teacher, nothing else.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+             ['email', 'displayName', 'roles', 'disabled', 'createdAt',
+              'lastActiveAt'])
+        && request.resource.data.roles == ['teacher']
+        && request.resource.data.disabled == false
+        && request.resource.data.createdAt == request.time
+        && ownEmail(request.resource.data);
+
+      // Owners keep their name, email and last-active date current.
+      // Admins change roles and on/off on OTHER accounts only, so no admin
+      // can lock themselves out.
+      allow update: if signedIn() && (
+        (request.auth.uid == uid
+          && changed().hasOnly(['email', 'displayName', 'lastActiveAt'])
+          && ownEmail(request.resource.data))
+        || (request.auth.uid != uid
+          && changed().hasOnly(['roles', 'disabled', 'updatedBy', 'updatedAt'])
+          && request.resource.data.updatedBy == request.auth.uid
+          && request.resource.data.updatedAt == request.time
+          && (!('roles' in changed()) || (
+                can('manageRoles')
+                && request.resource.data.roles is list
+                && request.resource.data.roles.size() > 0
+                && request.resource.data.roles.hasOnly(knownRoles())))
+          && (!('disabled' in changed()) || (
+                can('manageAccounts')
+                && request.resource.data.disabled is bool)))
+      );
+
+      allow delete: if false;
+    }
+
+    // Everything else is closed until a feature opens it on purpose.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

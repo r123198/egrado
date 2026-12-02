@@ -4,6 +4,9 @@ import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+/// Widest the tour grows, so art and text stay together in a browser.
+const double _tourMaxWidth = 560;
+
 /// The welcome tour. [onDone] runs after the last page or "Skip".
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key, required this.onDone});
@@ -54,62 +57,67 @@ class _OnboardingViewState extends State<_OnboardingView> {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.all(Gap.s),
-                child: viewModel.isLast
-                    ? const SizedBox(height: 56)
-                    : TextButton(
-                        onPressed: widget.onDone,
-                        child: const Text('Skip'),
-                      ),
-              ),
-            ),
-            Expanded(
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: OnboardingViewModel.steps.length,
-                onPageChanged: viewModel.goTo,
-                itemBuilder: (context, i) {
-                  final step = OnboardingViewModel.steps[i];
-                  return ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-                    children: [
-                      const SizedBox(height: Gap.m),
-                      OnboardingArt(i),
-                      const SizedBox(height: Gap.xl),
-                      Text(step.title, style: text.headlineMedium),
-                      const SizedBox(height: Gap.m),
-                      Text(
-                        step.body,
-                        style: text.bodyLarge?.copyWith(
-                          fontSize: 21,
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-            _Dots(
-              count: OnboardingViewModel.steps.length,
-              index: viewModel.index,
-            ),
-            Padding(
-              padding: const EdgeInsets.all(Gap.m),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => _next(viewModel),
-                  child: Text(viewModel.isLast ? 'Get started' : 'Next'),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _tourMaxWidth),
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(Gap.s),
+                    child: viewModel.isLast
+                        ? const SizedBox(height: 56)
+                        : TextButton(
+                            onPressed: widget.onDone,
+                            child: const Text('Skip'),
+                          ),
+                  ),
                 ),
-              ),
+                Expanded(
+                  child: PageView.builder(
+                    controller: _pages,
+                    itemCount: OnboardingViewModel.steps.length,
+                    onPageChanged: viewModel.goTo,
+                    itemBuilder: (context, i) {
+                      final step = OnboardingViewModel.steps[i];
+                      return ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+                        children: [
+                          const SizedBox(height: Gap.m),
+                          OnboardingArt(i),
+                          const SizedBox(height: Gap.xl),
+                          Text(step.title, style: text.headlineMedium),
+                          const SizedBox(height: Gap.m),
+                          Text(
+                            step.body,
+                            style: text.bodyLarge?.copyWith(
+                              fontSize: 21,
+                              color: AppColors.inkMuted,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                _Dots(
+                  count: OnboardingViewModel.steps.length,
+                  index: viewModel.index,
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(Gap.m),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => _next(viewModel),
+                      child: Text(viewModel.isLast ? 'Get started' : 'Next'),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

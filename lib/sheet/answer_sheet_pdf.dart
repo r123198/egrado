@@ -14,23 +14,36 @@ const _guide = PdfColor.fromInt(0xFF555555);
 /// Each entry of [students] becomes one page. A [Student] gets a page with
 /// their name printed and their number already shaded, so they can't bubble
 /// the wrong number; a `null` entry gives a blank sheet.
+///
+/// [shaded], when given, holds one entry per page: the choice already
+/// shaded for each question (null = left blank). Used for a ready-made
+/// answer-key sheet and for sample papers to test scanning with.
 Future<Uint8List> buildAnswerSheetPdf({
   required Exam exam,
   required String className,
   required List<Student?> students,
   required pw.Font regular,
   required pw.Font bold,
+  List<List<int?>?>? shaded,
 }) {
+  if (shaded != null && shaded.length != students.length) {
+    throw ArgumentError.value(
+      shaded.length,
+      'shaded',
+      'needs one entry per page (${students.length})',
+    );
+  }
   final doc = pw.Document(
     title: '${exam.title} – answer sheets',
     theme: pw.ThemeData.withFont(base: regular, bold: bold),
   );
-  for (final student in students) {
+  for (var i = 0; i < students.length; i++) {
+    final page = _SheetPage(exam, className, students[i], shaded?[i]);
     doc.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
         margin: pw.EdgeInsets.zero,
-        build: (_) => _SheetPage(exam, className, student).build(),
+        build: (_) => page.build(),
       ),
     );
   }
@@ -40,11 +53,14 @@ Future<Uint8List> buildAnswerSheetPdf({
 double _pt(double mm) => mm * PdfPageFormat.mm;
 
 class _SheetPage {
-  const _SheetPage(this.exam, this.className, this.student);
+  const _SheetPage(this.exam, this.className, this.student, this.shaded);
 
   final Exam exam;
   final String className;
   final Student? student;
+
+  /// Choice shaded per question, or null for a page left for the student.
+  final List<int?>? shaded;
 
   pw.Widget build() {
     return pw.Stack(
@@ -222,12 +238,19 @@ class _SheetPage {
     }
     canvas.strokePath();
 
+    canvas.setFillColor(_ink);
     final number = student?.number;
     if (number != null) {
-      canvas.setFillColor(_ink);
       circle(SheetLayout.idBubble(0, number ~/ 10));
       circle(SheetLayout.idBubble(1, number % 10));
-      canvas.fillPath();
     }
+    final answers = shaded ?? const <int?>[];
+    for (var q = 0; q < answers.length && q < exam.questionCount; q++) {
+      final choice = answers[q];
+      if (choice != null && choice >= 0 && choice < exam.choiceCount) {
+        circle(SheetLayout.questionBubble(q, choice));
+      }
+    }
+    canvas.fillPath();
   }
 }

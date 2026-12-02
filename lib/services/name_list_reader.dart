@@ -32,6 +32,10 @@ class OnDeviceNameListReader implements NameListReader {
 
   @override
   Future<List<String>> readNames(Uint8List photo) async {
+    // Text recognition is built into the phone apps only.
+    if (kIsWeb) {
+      throw const NameReadException('Text recognition is not available.');
+    }
     // Both engines read from a file, which also lets them honour the
     // photo's rotation (EXIF).
     final dir = await getTemporaryDirectory();

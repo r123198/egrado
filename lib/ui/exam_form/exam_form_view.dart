@@ -7,6 +7,7 @@ import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/exam_form/exam_form_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -60,11 +61,10 @@ class _ExamFormView extends StatelessWidget {
     final viewModel = context.watch<ExamFormViewModel>();
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageAppBar(
         title: Text(viewModel.isNew ? 'New test' : 'Test settings'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.xl),
+      body: PageList(
         children: [
           TextFormField(
             initialValue: viewModel.initialTitle,
@@ -116,13 +116,10 @@ class _ExamFormView extends StatelessWidget {
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Gap.m),
-          child: FilledButton(
-            onPressed: () => _save(context),
-            child: Text(viewModel.isNew ? 'Next: answer key' : 'Save changes'),
-          ),
+      bottomNavigationBar: PinnedFooter(
+        child: FilledButton(
+          onPressed: () => _save(context),
+          child: Text(viewModel.isNew ? 'Next: answer key' : 'Save changes'),
         ),
       ),
     );

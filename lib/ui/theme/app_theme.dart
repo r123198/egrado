@@ -32,6 +32,36 @@ abstract final class Gap {
 /// Tallest comfortable touch target for older hands.
 const double kTouchHeight = 64;
 
+/// Window widths where the layout changes shape. Below [medium] is a phone
+/// (bottom tab bar); from [medium] up, tablets and browsers get a side rail.
+abstract final class Breakpoints {
+  static const medium = 600.0;
+  static const expanded = 840.0;
+}
+
+/// Widest a column of reading or form content grows on tablets and the
+/// web; past this, lines get too long to scan.
+const double kContentMaxWidth = 720;
+
+/// Widest a bottom sheet grows, so it never stretches across a desktop.
+const double kSheetMaxWidth = 640;
+
+TextStyle _navLabel(Set<WidgetState> states) => TextStyle(
+  fontFamily: kFontFamily,
+  fontSize: 17,
+  fontWeight: FontWeight.w700,
+  color: states.contains(WidgetState.selected)
+      ? AppColors.primary
+      : AppColors.inkMuted,
+);
+
+IconThemeData _navIcon(Set<WidgetState> states) => IconThemeData(
+  size: 30,
+  color: states.contains(WidgetState.selected)
+      ? AppColors.primary
+      : AppColors.inkMuted,
+);
+
 /// Atkinson Hyperlegible was designed with the Braille Institute for
 /// low-vision readers: letters like I/l/1 and O/0 never look alike.
 const String kFontFamily = 'AtkinsonHyperlegible';
@@ -181,6 +211,25 @@ ThemeData buildAppTheme() {
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
+      constraints: BoxConstraints(maxWidth: kSheetMaxWidth),
+    ),
+    // The one main action of a screen ("New test", "Add a class"): always
+    // labelled, as tall as every other button.
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
+      elevation: 3,
+      focusElevation: 4,
+      hoverElevation: 4,
+      highlightElevation: 2,
+      shape: buttonShape,
+      iconSize: 28,
+      extendedSizeConstraints: const BoxConstraints.tightFor(
+        height: kTouchHeight,
+      ),
+      extendedPadding: const EdgeInsets.symmetric(horizontal: 24),
+      extendedIconLabelSpacing: Gap.s,
+      extendedTextStyle: text.labelLarge?.copyWith(color: Colors.white),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -200,24 +249,20 @@ ThemeData buildAppTheme() {
       surfaceTintColor: Colors.transparent,
       indicatorColor: AppColors.primarySoft,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      iconTheme: WidgetStateProperty.resolveWith(
-        (states) => IconThemeData(
-          size: 30,
-          color: states.contains(WidgetState.selected)
-              ? AppColors.primary
-              : AppColors.inkMuted,
-        ),
-      ),
-      labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => TextStyle(
-          fontFamily: kFontFamily,
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          color: states.contains(WidgetState.selected)
-              ? AppColors.primary
-              : AppColors.inkMuted,
-        ),
-      ),
+      iconTheme: WidgetStateProperty.resolveWith(_navIcon),
+      labelTextStyle: WidgetStateProperty.resolveWith(_navLabel),
+    ),
+    // The same tabs down the side on tablets and in the browser.
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: AppColors.surface,
+      indicatorColor: AppColors.primarySoft,
+      labelType: NavigationRailLabelType.all,
+      minWidth: 104,
+      groupAlignment: -1,
+      selectedIconTheme: _navIcon({WidgetState.selected}),
+      unselectedIconTheme: _navIcon({}),
+      selectedLabelTextStyle: _navLabel({WidgetState.selected}),
+      unselectedLabelTextStyle: _navLabel({}),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.primary,

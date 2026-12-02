@@ -94,7 +94,7 @@ class AddStudentsViewModel extends ViewModel {
       );
     } on NameReadException {
       return const NamePhotoFailed(
-        'The names could not be read on this phone. '
+        'The names could not be read on this device. '
         'Please type them instead.',
       );
     } finally {
