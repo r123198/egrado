@@ -1,0 +1,13 @@
+// CI-only placeholder for lib/firebase_options.dart, which is gitignored.
+// It lets the app compile for analysis, tests and web builds. The values
+// are not real, so a build made from it cannot sign in or sync.
+import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
+
+class DefaultFirebaseOptions {
+  static FirebaseOptions get currentPlatform => const FirebaseOptions(
+    apiKey: 'ci-placeholder',
+    appId: '1:0:web:0',
+    messagingSenderId: '0',
+    projectId: 'ci-placeholder',
+  );
+}

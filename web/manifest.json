@@ -1,12 +1,12 @@
 {
-    "name": "egrado",
-    "short_name": "egrado",
+    "name": "eGrado",
+    "short_name": "eGrado",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F6F4EE",
+    "theme_color": "#F6F4EE",
+    "description": "Check bubble answer sheets with a phone camera, and keep class grades in one place.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

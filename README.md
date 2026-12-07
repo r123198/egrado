@@ -206,7 +206,7 @@ The Firebase config files hold API keys and are not in the repo
 ```bash
 dart pub global activate flutterfire_cli
 firebase login
-flutterfire configure --project=egrado-dddb4 --platforms=android,ios \
+flutterfire configure --project=egrado-dddb4 --platforms=android,ios,web \
   --android-package-name=com.maalam.egrado --ios-bundle-id=com.maalam.egrado
 ```
 
@@ -228,6 +228,54 @@ fvm flutter run
   and checks that the class is still there when the app reopens.
 - `test/fixtures/` holds simulated phone photos of sheets printed from the
   real PDF generator.
+
+CI (`.github/workflows/ci.yml`) runs analyze, the tests, and a web build on
+every pull request. It compiles against a placeholder
+`lib/firebase_options.dart` (`.github/ci/`), so CI builds cannot sign in.
+
+## Releasing
+
+Raise the build number (the part after `+` in `pubspec.yaml`'s `version`)
+for every store upload.
+
+**Android (Google Play).** Create an upload keystore once and keep it backed
+up outside the repo. Losing it means you can no longer update the app.
+
+```bash
+keytool -genkey -v -keystore ~/egrado-upload.jks -keyalg RSA \
+  -keysize 2048 -validity 10000 -alias upload
+```
+
+Then create `android/key.properties` (gitignored):
+
+```properties
+storeFile=/Users/<you>/egrado-upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+Without that file, release builds are signed with the debug key (Gradle
+prints a warning), and Play rejects them. Add the upload key's and Play
+App Signing key's fingerprints to Firebase (see *Firebase setup*), then:
+
+```bash
+fvm flutter build appbundle --obfuscate --split-debug-info=debug-info/
+```
+
+**iOS (TestFlight).** `fvm flutter build ipa`, then upload
+`build/ios/ipa/*.ipa` with Transporter or Xcode. `Info.plist` declares no
+non-exempt encryption, so uploads skip the export-compliance question.
+
+**Web (Firebase Hosting).** `firebase.json` serves `build/web` as a
+single-page app. `Cross-Origin-Opener-Policy: same-origin-allow-popups`
+keeps the Google sign-in popup working. Add the hosting domain under
+Firebase → Authentication → Settings → Authorized domains.
+
+```bash
+fvm flutter build web --release
+firebase deploy --only hosting,firestore   # also publishes firestore.rules
+```
 
 ## Accounts, roles and admin
 
