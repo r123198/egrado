@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/id_generator.dart';
 import 'package:egrado/domain/access_code.dart';
+import 'package:egrado/domain/class_identity.dart';
 import 'package:egrado/domain/overviews.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/grading/grading_scheme.dart';
@@ -16,10 +17,20 @@ abstract interface class ClassRepository {
   /// One class with its students, or null once deleted; updates live.
   Stream<SchoolClass?> watchClass(String classId);
 
-  /// Returns the new class's id. A class created with [customScheme]
-  /// (college) is graded by it from the start.
-  Future<String> createClass(String name, {GradingScheme? customScheme});
-  Future<void> renameClass(String classId, String name);
+  /// Returns the new class's id. Its name is built from [identity]. A
+  /// class created with [customScheme] (college) is graded by it from the
+  /// start; a DepEd class can start with its [policyId] and
+  /// [subjectGroupId] already chosen.
+  Future<String> createClass(
+    ClassIdentity identity, {
+    GradingScheme? customScheme,
+    String? policyId,
+    String? subjectGroupId,
+  });
+
+  /// Changes the class's subject, section or block, and so its name.
+  /// Grading is left as it is.
+  Future<void> updateIdentity(String classId, ClassIdentity identity);
 
   /// Saves the class's DepEd grading policy and subject group, or the
   /// teacher's own [customScheme], which replaces them while set.
@@ -99,6 +110,7 @@ class DriftClassRepository implements ClassRepository {
           return SchoolClass(
             id: row.id,
             name: row.name,
+            identity: _readIdentity(row),
             gradingPolicyId: row.gradingPolicy,
             subjectGroupId: row.subjectGroup,
             customScheme: _readScheme(row.customScheme),
@@ -117,15 +129,26 @@ class DriftClassRepository implements ClassRepository {
   }
 
   @override
-  Future<String> createClass(String name, {GradingScheme? customScheme}) async {
+  Future<String> createClass(
+    ClassIdentity identity, {
+    GradingScheme? customScheme,
+    String? policyId,
+    String? subjectGroupId,
+  }) async {
     final id = _ids.next();
+    final parts = identity.trimmed();
     await _db
         .into(_db.schoolClasses)
         .insert(
           SchoolClassesCompanion.insert(
             id: id,
-            name: name,
+            name: parts.name,
             createdAt: DateTime.now(),
+            subject: Value(parts.subject),
+            section: Value(parts.section),
+            gradeLevel: Value(parts.gradeLevel?.name),
+            gradingPolicy: Value(policyId),
+            subjectGroup: Value(subjectGroupId),
             customScheme: Value(_writeScheme(customScheme)),
           ),
         );
@@ -133,10 +156,32 @@ class DriftClassRepository implements ClassRepository {
   }
 
   @override
-  Future<void> renameClass(String classId, String name) =>
-      (_db.update(_db.schoolClasses)..where((c) => c.id.equals(classId))).write(
-        SchoolClassesCompanion(name: Value(name)),
-      );
+  Future<void> updateIdentity(String classId, ClassIdentity identity) {
+    final parts = identity.trimmed();
+    return (_db.update(
+      _db.schoolClasses,
+    )..where((c) => c.id.equals(classId))).write(
+      SchoolClassesCompanion(
+        name: Value(parts.name),
+        subject: Value(parts.subject),
+        section: Value(parts.section),
+        gradeLevel: Value(parts.gradeLevel?.name),
+      ),
+    );
+  }
+
+  /// Null for a class saved before classes had parts. A grade level this
+  /// version doesn't know reads as college, never as a wrong grade.
+  static ClassIdentity? _readIdentity(ClassRow row) {
+    final subject = row.subject;
+    final section = row.section;
+    if (subject == null || section == null) return null;
+    return ClassIdentity(
+      subject: subject,
+      section: section,
+      gradeLevel: GradeLevel.values.asNameMap()[row.gradeLevel],
+    );
+  }
 
   @override
   Future<void> setGrading(

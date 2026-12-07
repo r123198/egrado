@@ -1,5 +1,6 @@
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/workspace_repository.dart';
+import 'package:egrado/domain/class_identity.dart';
 import 'package:egrado/domain/overviews.dart';
 import 'package:egrado/domain/teaching_level.dart';
 import 'package:egrado/grading/scheme_presets.dart';
@@ -37,19 +38,31 @@ class HomeViewModel extends ViewModel {
   TeachingLevel get level => _level ?? TeachingLevel.depEd;
 
   /// Adds a class set up for [chosenLevel] (the answer just given, which
-  /// is then remembered) or the workspace's level. Returns the new
-  /// class's id, or null if it could not be saved.
-  Future<String?> addClass(String name, {TeachingLevel? chosenLevel}) async {
+  /// is then remembered) or the workspace's level: college grading for a
+  /// block, or the DepEd order and weights its grade level and subject
+  /// call for. Returns the new class's id, or null if it wasn't saved.
+  Future<String?> addClass(
+    ClassIdentity identity, {
+    TeachingLevel? chosenLevel,
+  }) async {
     String? id;
     final ok = await runCommand(() async {
       if (chosenLevel != null) await _workspace.setLevel(chosenLevel);
-      id = await _classes.createClass(
-        name.trim(),
-        customScheme: (chosenLevel ?? level) == TeachingLevel.college
-            ? collegeScheme
-            : null,
-      );
+      id = switch (identity.gradeLevel) {
+        final grade? when (chosenLevel ?? level) == TeachingLevel.depEd =>
+          await _createDepEd(identity, grade),
+        _ => await _classes.createClass(identity, customScheme: collegeScheme),
+      };
     });
     return ok ? id : null;
+  }
+
+  Future<String> _createDepEd(ClassIdentity identity, GradeLevel grade) {
+    final start = depEdStartFor(grade, identity.subject);
+    return _classes.createClass(
+      identity,
+      policyId: start.policyId,
+      subjectGroupId: start.subjectGroupId,
+    );
   }
 }

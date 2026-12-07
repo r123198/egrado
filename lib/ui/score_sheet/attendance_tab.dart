@@ -51,17 +51,8 @@ class AttendanceTab extends StatelessWidget {
                   icon: Icons.event_available_outlined,
                   title: 'No class days yet',
                   message:
-                      'Add a day for each meeting. Tap a student to mark '
-                      'them late, absent or excused, then mark the rest '
-                      'present in one step. Present counts 100, late 50, '
-                      'absent 0.',
-                ),
-                Center(
-                  child: FilledButton.icon(
-                    onPressed: () => addClassDay(context),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add class day'),
-                  ),
+                      'Tap Add class day below for each meeting, mark who '
+                      'was late or absent, then the rest present in one tap.',
                 ),
               ],
             ),

@@ -6,6 +6,7 @@ import 'package:egrado/ui/core/loading_scaffold.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
 import 'package:egrado/ui/home/home_view_model.dart';
+import 'package:egrado/ui/widgets/class_details_dialog.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
 import 'package:egrado/ui/widgets/teaching_level_dialog.dart';
@@ -41,14 +42,14 @@ class _HomeView extends StatelessWidget {
     if (!context.mounted) return;
     if (viewModel.needsLevel && chosenLevel == null) return;
     final level = chosenLevel ?? viewModel.level;
-    final name = await askForText(
+    final identity = await askClassIdentity(
       context,
+      level: level,
       title: 'New class',
-      label: 'Class name, ${level.classNameHint}',
       confirmLabel: 'Add class',
     );
-    if (name == null || !context.mounted) return;
-    final id = await viewModel.addClass(name, chosenLevel: chosenLevel);
+    if (identity == null || !context.mounted) return;
+    final id = await viewModel.addClass(identity, chosenLevel: chosenLevel);
     if (!context.mounted) return;
     if (id == null) {
       showMessage(context, Messages.saveFailed);

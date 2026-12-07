@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:egrado/data/repositories/attendance_repository.dart';
 import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
+import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/attendance.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/exam_result.dart';
@@ -35,12 +38,20 @@ class ScoreSheetViewModel extends ViewModel {
     required ClassRecordRepository records,
     required GradedTaskRepository tasks,
     required AttendanceRepository attendance,
+    WorkspaceRepository? workspace,
     int initialPeriod = 1,
     SheetMode initialMode = SheetMode.scores,
-  }) : _classes = classes,
+  }) : _workspace = workspace,
+       _classes = classes,
        _tasksRepo = tasks,
        _period = initialPeriod,
        _mode = initialMode {
+    if (workspace != null) {
+      listen(workspace.watchSheetView(), (saved) {
+        _layout = SheetLayout.values.asNameMap()[saved] ?? _layout;
+        notifyListeners();
+      });
+    }
     listen(classes.watchClass(classId), (c) {
       _schoolClass = c;
       _isClassLoaded = true;
@@ -84,6 +95,7 @@ class ScoreSheetViewModel extends ViewModel {
   }
 
   final String classId;
+  final WorkspaceRepository? _workspace;
   final ClassRepository _classes;
   final GradedTaskRepository _tasksRepo;
 
@@ -98,7 +110,7 @@ class ScoreSheetViewModel extends ViewModel {
   List<AttendanceMark>? _attendanceMarks;
   int _period;
   SheetMode _mode;
-  SheetLayout _layout = SheetLayout.table;
+  SheetLayout _layout = SheetLayout.list;
   String? _categoryFilter;
 
   /// Marks typed in but not yet back from storage, so a cell never
@@ -125,12 +137,18 @@ class ScoreSheetViewModel extends ViewModel {
     notifyListeners();
   }
 
-  /// Null after the class was deleted.
+  /// The simple list until the teacher picks the table; remembered.
   SheetLayout get layout => _layout;
 
   void selectLayout(SheetLayout value) {
+    if (_layout == value) return;
     _layout = value;
     notifyListeners();
+    final workspace = _workspace;
+    if (workspace != null) {
+      // Only a convenience: the sheet works the same if it isn't saved.
+      unawaited(runCommand(() => workspace.setSheetView(value.name)));
+    }
   }
 
   SchoolClass? get schoolClass => _schoolClass;

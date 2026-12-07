@@ -47,7 +47,14 @@ void main() {
     // First class ever: say where you teach.
     await tester.tap(find.text('DepEd · Kinder to Grade 12'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Grade 8 – Mabini');
+    // DepEd: grade level, section and the subject taught.
+    await tester.tap(find.byKey(const Key('class-grade-level')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Grade 8').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('class-section')), 'Mabini');
+    await tester.enterText(find.byKey(const Key('class-subject')), 'Science');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add class'));
     await tester.pumpAndSettle();
 
@@ -55,7 +62,7 @@ void main() {
       tester,
       () => DriftClassRepository(db).watchOverviews().first,
     );
-    expect(classes.single.name, 'Grade 8 – Mabini');
+    expect(classes.single.name, 'Grade 8 – Mabini · Science');
     expect(find.byType(ClassPage), findsOneWidget);
     expect(find.text('Add your class list first'), findsOneWidget);
   });

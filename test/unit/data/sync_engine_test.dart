@@ -126,6 +126,9 @@ void main() {
         'subject_group': null,
         'custom_scheme': null,
         'open_periods': 1,
+        'subject': null,
+        'section': null,
+        'grade_level': null,
       });
       expect(await store.pendingCount(), 0);
       expect(engine.status.value, const SyncStatus.upToDate());

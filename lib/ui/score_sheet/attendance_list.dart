@@ -76,6 +76,7 @@ class _AttendanceListState extends State<AttendanceList> {
       top: widget.top,
       children: [
         ChoiceStrip<AttendanceSession>(
+          label: 'Pick a class day',
           values: widget.sessions,
           labelOf: (s) =>
               'Day ${widget.sessions.indexOf(s) + 1} · '
@@ -95,8 +96,8 @@ class _AttendanceListState extends State<AttendanceList> {
               ),
             OutlinedButton.icon(
               onPressed: () => widget.onDayTap(session, dayNumber),
-              icon: const Icon(Icons.more_horiz),
-              label: const Text('More options'),
+              icon: const Icon(Icons.edit_calendar_outlined),
+              label: const Text('Change or delete day'),
             ),
           ],
         ),

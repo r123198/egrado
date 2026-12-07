@@ -36,9 +36,15 @@ Future<void> _withProject(AppDatabase db) async {
   );
 }
 
-Future<void> _showAsList(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Show as list'));
-  await tester.pumpAndSettle();
+/// The list is what a teacher sees first; the switch says so.
+void _expectList() {
+  expect(
+    find.descendant(
+      of: find.byType(SegmentedButton<SheetLayout>),
+      matching: find.text('List'),
+    ),
+    findsOneWidget,
+  );
 }
 
 Future<void> _tapTooltip(WidgetTester tester, String message) =>
@@ -60,8 +66,8 @@ void main() {
       const ScoreSheetPage('c1'),
       seed: _withProject,
     );
-    await _showAsList(tester);
-    expect(find.text('Out of 50'), findsOneWidget);
+    _expectList();
+    expect(find.textContaining('Out of 50'), findsOneWidget);
     expect(find.text('Dela Cruz, Juan'), findsOneWidget);
 
     // Too high is caught, not saved.
@@ -91,7 +97,7 @@ void main() {
     );
 
     // Back to the table, same scores.
-    await tester.tap(find.byTooltip('Show as table'));
+    await _tapOnScreen(tester, find.text('Table'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Project: 45 of 50'), findsOneWidget);
   });
@@ -106,8 +112,8 @@ void main() {
       textScale: 1.5,
       seed: _withProject,
     );
-    await _showAsList(tester);
-    expect(find.text('Out of 50'), findsOneWidget);
+    _expectList();
+    expect(find.textContaining('Out of 50'), findsOneWidget);
     // Layout overflow would have failed the test already.
   });
 
@@ -121,7 +127,7 @@ void main() {
             .addSession(classId: 'c1', period: 1, date: DateTime(2026, 6, 18));
       },
     );
-    await _showAsList(tester);
+    _expectList();
     expect(find.text('3 to mark'), findsOneWidget);
 
     await _tapTooltip(tester, 'Late: Dela Cruz, Juan');
@@ -151,7 +157,7 @@ void main() {
     );
     await tester.tap(find.text('Start attitude rubric').last);
     await tester.pumpAndSettle();
-    await _showAsList(tester);
+    _expectList();
     expect(find.text('Dela Cruz, Juan'), findsOneWidget);
 
     final first = attitudeCriteria.first;

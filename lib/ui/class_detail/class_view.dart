@@ -10,6 +10,7 @@ import 'package:egrado/ui/exam_form/exam_form_view.dart';
 import 'package:egrado/ui/grades/grades_view.dart';
 import 'package:egrado/ui/students/students_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
+import 'package:egrado/ui/widgets/class_details_dialog.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
@@ -36,16 +37,17 @@ class ClassPage extends StatelessWidget {
 class _ClassView extends StatelessWidget {
   const _ClassView();
 
-  Future<void> _rename(BuildContext context, SchoolClass c) async {
+  Future<void> _edit(BuildContext context, SchoolClass c) async {
     final viewModel = context.read<ClassViewModel>();
-    final name = await askForText(
+    final identity = await askClassIdentity(
       context,
-      title: 'Rename class',
-      label: 'Class name',
-      initial: c.name,
+      level: c.level,
+      title: 'Edit class',
+      confirmLabel: 'Save',
+      initial: c.identity,
     );
-    if (name == null || !context.mounted) return;
-    if (!await viewModel.rename(name) && context.mounted) {
+    if (identity == null || !context.mounted) return;
+    if (!await viewModel.updateIdentity(identity) && context.mounted) {
       showMessage(context, Messages.saveFailed);
     }
   }
@@ -87,8 +89,8 @@ class _ClassView extends StatelessWidget {
             items: [
               MoreMenuItem(
                 icon: Icons.edit_outlined,
-                label: 'Rename class',
-                onTap: () => _rename(context, schoolClass),
+                label: 'Edit class',
+                onTap: () => _edit(context, schoolClass),
               ),
               MoreMenuItem(
                 icon: Icons.delete_outline,

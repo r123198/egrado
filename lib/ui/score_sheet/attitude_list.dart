@@ -159,10 +159,22 @@ class _StudentHeader extends StatelessWidget {
               ],
               child: Column(
                 children: [
-                  Text(
-                    student.name,
-                    textAlign: TextAlign.center,
-                    style: text.titleLarge,
+                  // The arrow says the name opens a list of students.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          student.name,
+                          textAlign: TextAlign.center,
+                          style: text.titleLarge,
+                        ),
+                      ),
+                      const Icon(
+                        Icons.arrow_drop_down,
+                        color: AppColors.primary,
+                      ),
+                    ],
                   ),
                   Text(
                     'Student $position of $count · $score',

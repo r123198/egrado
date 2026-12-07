@@ -221,7 +221,11 @@ void main() {
       (await attendance.watchMarks('c1').first).single.status,
       AttendanceStatus.late,
     );
-    expect(db.schemaVersion, 8);
+    expect(db.schemaVersion, 9);
+    // Classes from before have no parts: they keep their name.
+    final old = await DriftClassRepository(db).watchClass('c1').first;
+    expect(old?.name, 'Grade 7 – Rizal');
+    expect(old?.identity, isNull);
   });
 
   test('upgrading queues everything already here for upload', () async {

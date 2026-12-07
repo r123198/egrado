@@ -1,3 +1,5 @@
+import 'package:egrado/domain/class_identity.dart';
+import 'package:egrado/domain/teaching_level.dart';
 import 'package:egrado/grading/grading_policy.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/omr/sheet_layout.dart';
@@ -22,6 +24,7 @@ class SchoolClass {
   SchoolClass({
     required this.id,
     required this.name,
+    this.identity,
     List<Student> students = const [],
     this.gradingPolicyId,
     this.subjectGroupId,
@@ -32,7 +35,13 @@ class SchoolClass {
        );
 
   final String id;
+
+  /// How the class is listed: built from [identity] when it has one.
   final String name;
+
+  /// The subject and the section or block; null on a class saved before
+  /// classes had parts, which only has its [name].
+  final ClassIdentity? identity;
 
   /// Saved DepEd policy id; null means the current DepEd policy.
   final String? gradingPolicyId;
@@ -75,6 +84,24 @@ class SchoolClass {
       final custom? => custom,
       null => deped,
     };
+  }
+
+  /// Whether this is a DepEd or a college class. A class saved before
+  /// classes had parts is college when it follows its own rules.
+  TeachingLevel get level => switch (identity) {
+    final i? => i.isCollege ? TeachingLevel.college : TeachingLevel.depEd,
+    null => hasOwnRules ? TeachingLevel.college : TeachingLevel.depEd,
+  };
+
+  /// Whether the class's DepEd grading is still what [depEdStartFor] gave
+  /// it, i.e. the teacher hasn't chosen anything else in Grades since.
+  bool get hasStartingDepEdGrading {
+    if (customScheme != null) return false;
+    final grade = identity?.gradeLevel;
+    if (grade == null) return identity == null && subjectGroupId == null;
+    final start = depEdStartFor(grade, identity?.subject ?? '');
+    return gradingPolicy.id == start.policyId &&
+        subjectGroupId == start.subjectGroupId;
   }
 
   /// True when the class follows its own rules rather than DepEd's

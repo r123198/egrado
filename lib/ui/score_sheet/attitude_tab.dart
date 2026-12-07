@@ -56,9 +56,7 @@ class AttitudeTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           top,
-          Expanded(
-            child: _StartRubric(onStart: () => startAttitudeRubric(context)),
-          ),
+          Expanded(child: const _StartRubric()),
         ],
       );
     }
@@ -199,9 +197,7 @@ class AttitudeTab extends StatelessWidget {
 }
 
 class _StartRubric extends StatelessWidget {
-  const _StartRubric({required this.onStart});
-
-  final VoidCallback onStart;
+  const _StartRubric();
 
   @override
   Widget build(BuildContext context) {
@@ -211,17 +207,9 @@ class _StartRubric extends StatelessWidget {
           icon: Icons.emoji_people_outlined,
           title: 'No attitude rubric this term yet',
           message:
-              'Rate each student on ten criteria (respect, punctuality, '
-              'participation, honesty and more), each out of 10. Their '
-              'average becomes the attitude score and counts in the grade. '
-              'You can rename the criteria.',
-        ),
-        Center(
-          child: FilledButton.icon(
-            onPressed: onStart,
-            icon: const Icon(Icons.checklist),
-            label: const Text('Start attitude rubric'),
-          ),
+              'Rate each student from 1 to 10 on respect, punctuality and '
+              'more. The average counts in the grade. Tap Start attitude '
+              'rubric below to begin.',
         ),
       ],
     );

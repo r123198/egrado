@@ -111,8 +111,13 @@ void main() {
     expect(find.text('Where do you teach?'), findsOneWidget);
     await tester.tap(find.text('College'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('NCM 107'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'NCM 107 – BSN 2G');
+    // College: a subject and a block, no grade level.
+    expect(find.byKey(const Key('class-grade-level')), findsNothing);
+    expect(find.text('Block'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('class-subject')), 'NCM 107');
+    await tester.enterText(find.byKey(const Key('class-section')), 'BSN 2G');
+    await tester.pumpAndSettle();
+    expect(find.text('Listed as: NCM 107 · BSN 2G'), findsOneWidget);
     await tester.tap(find.text('Add class'));
     await tester.pumpAndSettle();
 

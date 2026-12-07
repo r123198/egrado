@@ -34,6 +34,16 @@ class SchoolClasses extends Table {
   /// Term 2 once they add it). Periods with work in them show anyway.
   IntColumn get openPeriods => integer().withDefault(const Constant(1))();
 
+  /// The learning area or college course ("Mathematics", "NCM 107");
+  /// null on a class saved before classes had parts ([name] says it all).
+  TextColumn get subject => text().nullable()();
+
+  /// The DepEd section or college block ("Sampaguita", "BSN 2G").
+  TextColumn get section => text().nullable()();
+
+  /// The DepEd grade level (`GradeLevel.name`); null for college.
+  TextColumn get gradeLevel => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

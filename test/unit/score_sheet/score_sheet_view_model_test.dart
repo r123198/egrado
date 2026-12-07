@@ -4,6 +4,7 @@ import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
+import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/attendance.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/graded_task.dart';
@@ -94,6 +95,7 @@ void main() {
       records: DriftClassRecordRepository(db),
       tasks: repo ?? tasks,
       attendance: DriftAttendanceRepository(db),
+      workspace: DriftWorkspaceRepository(db),
     );
     viewModels.add(vm);
     return vm;
@@ -147,13 +149,21 @@ void main() {
     expect(vm.leafShares['term_exam'], closeTo(50, 0.001));
   });
 
-  test('shows the table first and switches to the list and back', () {
+  test('shows the simple list first and remembers the table', () async {
     final vm = make();
-    expect(vm.layout, SheetLayout.table);
-    vm.selectLayout(SheetLayout.list);
+    await _settle();
     expect(vm.layout, SheetLayout.list);
     vm.selectLayout(SheetLayout.table);
     expect(vm.layout, SheetLayout.table);
+    await _settle();
+
+    // Next time the sheet opens the way the teacher left it.
+    final again = make();
+    await _settle();
+    expect(again.layout, SheetLayout.table);
+    again.selectLayout(SheetLayout.list);
+    await _settle();
+    expect(make().layout, SheetLayout.list);
   });
 
   test('loads, then shows scanned tests and tasks of the period', () async {

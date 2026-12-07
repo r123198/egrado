@@ -37,6 +37,12 @@ Future<Map<int, TaskMark>> _marks(WidgetTester tester, AppDatabase db) async {
   };
 }
 
+/// The sheet opens as a list; these tests work in the table.
+Future<void> _showAsTable(WidgetTester tester) async {
+  await tester.tap(find.text('Table'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testAppWidgets('the Grades screen opens the score sheet', (tester) async {
     await pumpPage(tester, const GradesPage('c1'), seed: _college);
@@ -55,7 +61,7 @@ void main() {
       seed: _college,
     );
     // Category tabs say what each part is worth.
-    expect(find.text('0 · 46.7% of grade'), findsOneWidget);
+    expect(find.text('0 activities · 46.7% of grade'), findsOneWidget);
 
     await tester.tap(find.text('Add activity').first);
     await tester.pumpAndSettle();
@@ -70,6 +76,7 @@ void main() {
     await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();
+    await _showAsTable(tester);
 
     expect(find.text('Oral recitation 1'), findsOneWidget);
     expect(find.text('3 blank'), findsOneWidget);
@@ -121,6 +128,7 @@ void main() {
         await tasks.setMarks(id, {2: const ScoredMark(30)});
       },
     );
+    await _showAsTable(tester);
     await tester.tap(find.text('Project'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Give full marks to the blanks'));
@@ -156,6 +164,7 @@ void main() {
         }
       },
     );
+    await _showAsTable(tester);
     // CS 86, exam 80 → 84 → 2.25.
     expect(find.bySemanticsLabel('Grade 2.25, 84'), findsOneWidget);
     expect(find.textContaining('aren’t final'), findsNothing);
@@ -181,6 +190,7 @@ void main() {
         }
       },
     );
+    await _showAsTable(tester);
     final cells = find.bySemanticsLabel(
       'Contraceptive Simulation Activity 1: blank',
     );
@@ -213,6 +223,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
+    await _showAsTable(tester);
     expect(find.text('Day 1'), findsOneWidget);
     expect(find.text('3 to mark'), findsOneWidget);
 
@@ -251,6 +262,7 @@ void main() {
     );
     await tester.tap(find.text('Start attitude rubric').last);
     await tester.pumpAndSettle();
+    await _showAsTable(tester);
     expect(find.text(attitudeCriteria.first), findsOneWidget);
     expect(find.text('Auto'), findsOneWidget);
 
@@ -310,8 +322,8 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester, const ScoreSheetPage('c1'), seed: _college);
-    expect(find.text('0 · 46.7% of grade'), findsOneWidget);
-    await tester.tap(find.byTooltip('Change the weights'));
+    expect(find.text('0 activities · 46.7% of grade'), findsOneWidget);
+    await tester.tap(find.text('Edit weights'));
     await tester.pumpAndSettle();
     final exam = find.byKey(const ValueKey('weight-term_exam'));
     await tester.scrollUntilVisible(
@@ -328,7 +340,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     // Class standing and exam now half each: quizzes 70% of 50%.
-    expect(find.text('0 · 35% of grade'), findsOneWidget);
+    expect(find.text('0 activities · 35% of grade'), findsOneWidget);
   });
 
   testAppWidgets('DepEd weights can be changed, but not the categories', (
@@ -346,7 +358,7 @@ void main() {
         );
       },
     );
-    await tester.tap(find.byTooltip('Change the weights'));
+    await tester.tap(find.text('Edit weights'));
     await tester.pumpAndSettle();
     expect(find.text('Add a category'), findsNothing);
     expect(find.byTooltip('Remove Written Work'), findsNothing);
@@ -367,5 +379,45 @@ void main() {
     );
     expect(saved?.scheme.isDepEd, isTrue);
     expect(saved?.scheme.categories.first.weight, 25);
+  });
+
+  testAppWidgets('the list is the first view, and the switch says so', (
+    tester,
+  ) async {
+    await pumpPage(tester, const ScoreSheetPage('c1'), seed: _college);
+    // Empty: one way to add an activity, not two.
+    expect(find.text('Add activity'), findsOneWidget);
+    // Nothing to show yet, so no view to pick.
+    expect(find.text('Table'), findsNothing);
+  });
+
+  testAppWidgets('the view switch is labelled and shows the current view', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      const ScoreSheetPage('c1'),
+      seed: (db) async {
+        await _college(db);
+        await DriftGradedTaskRepository(db).createTask(
+          classId: 'c1',
+          title: 'Project',
+          highestScore: 50,
+          tag: const GradeTag(period: 1, categoryId: 'quizzes'),
+        );
+      },
+    );
+    final list = find.widgetWithText(SegmentedButton<SheetLayout>, 'List');
+    expect(list, findsOneWidget);
+    expect(find.text('Table'), findsOneWidget);
+    // List view: a box to type each student's score.
+    expect(
+      find.bySemanticsLabel(RegExp('^Project score for Dela Cruz, Juan')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Table'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Project: blank'), findsWidgets);
   });
 }

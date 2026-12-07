@@ -2,11 +2,18 @@ import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/result_repository.dart';
+import 'package:egrado/domain/class_identity.dart';
 import 'package:egrado/domain/access_code.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fixtures.dart';
+
+const _rizal = ClassIdentity.depEd(
+  gradeLevel: GradeLevel.grade7,
+  section: 'Rizal',
+  subject: 'Mathematics',
+);
 
 void main() {
   late AppDatabase db;
@@ -23,7 +30,7 @@ void main() {
   tearDown(() => db.close());
 
   Future<(String, String)> seed() async {
-    final classId = await classes.createClass('Grade 7 – Rizal');
+    final classId = await classes.createClass(_rizal);
     await classes.addStudents(classId, testClass.students);
     final examId = await exams.createExam(
       classId: classId,
@@ -45,11 +52,43 @@ void main() {
       },
     );
 
+    test('a class keeps its grade level, section and subject', () async {
+      final (classId, _) = await seed();
+      final saved = await classes.watchClass(classId).first;
+      expect(saved?.identity, _rizal);
+      expect(saved?.name, 'Grade 7 – Rizal · Mathematics');
+
+      const moved = ClassIdentity.depEd(
+        gradeLevel: GradeLevel.grade8,
+        section: ' Rizal ',
+        subject: 'Science',
+      );
+      await classes.updateIdentity(classId, moved);
+      final updated = await classes.watchClass(classId).first;
+      expect(updated?.identity, moved.trimmed());
+      expect(updated?.name, 'Grade 8 – Rizal · Science');
+    });
+
+    test('a college class is a subject and a block', () async {
+      final id = await classes.createClass(
+        const ClassIdentity.college(subject: 'NCM 107', block: 'BSN 2G'),
+      );
+      final saved = await classes.watchClass(id).first;
+      expect(saved?.name, 'NCM 107 · BSN 2G');
+      expect(saved?.identity?.isCollege, isTrue);
+      expect(saved?.identity?.gradeLevel, isNull);
+    });
+
     test('overview counts students and tests, sorted by name', () async {
       await seed();
-      await classes.createClass('aardvark section');
+      await classes.createClass(
+        const ClassIdentity.college(subject: 'Anatomy', block: 'BSN 1A'),
+      );
       final list = await classes.watchOverviews().first;
-      expect(list.map((c) => c.name), ['aardvark section', 'Grade 7 – Rizal']);
+      expect(list.map((c) => c.name), [
+        'Anatomy · BSN 1A',
+        'Grade 7 – Rizal · Mathematics',
+      ]);
       expect(list[1].studentCount, 3);
       expect(list[1].testCount, 1);
     });
@@ -150,7 +189,13 @@ void main() {
 
     test('all tests across classes come with their class name', () async {
       await seed();
-      final other = await classes.createClass('Grade 8');
+      final other = await classes.createClass(
+        const ClassIdentity.depEd(
+          gradeLevel: GradeLevel.grade8,
+          section: 'Mabini',
+          subject: 'Science',
+        ),
+      );
       await exams.createExam(
         classId: other,
         title: 'Math',
@@ -159,8 +204,8 @@ void main() {
       );
       final all = await exams.watchAllOverviews().first;
       expect(all.map((o) => '${o.exam.title} · ${o.className}'), [
-        'Math · Grade 8',
-        'Quiz · Grade 7 – Rizal',
+        'Math · Grade 8 – Mabini · Science',
+        'Quiz · Grade 7 – Rizal · Mathematics',
       ]);
     });
 

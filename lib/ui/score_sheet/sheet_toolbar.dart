@@ -1,6 +1,7 @@
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/grades/scheme_editor_view.dart';
+import 'package:egrado/ui/score_sheet/attendance_view_model.dart';
 import 'package:egrado/ui/score_sheet/score_sheet_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
@@ -54,10 +55,8 @@ class _Toolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ScoreSheetViewModel>();
-    final counts = vm.columnCounts;
-    final shares = vm.leafShares;
-    final total = vm.allColumns.length;
-    final canEditWeights = showCategories && vm.hasGradingSetup;
+    final hasPeriodPicker = vm.shownPeriods > 1 || vm.nextPeriodLabel != null;
+    final hasViewSwitch = _hasSomethingToShow(context, vm);
     return Material(
       color: AppColors.paper,
       child: Padding(
@@ -65,15 +64,17 @@ class _Toolbar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (vm.shownPeriods > 1 ||
-                vm.nextPeriodLabel != null ||
-                canEditWeights)
+            if (hasPeriodPicker || hasViewSwitch)
               Padding(
                 padding: const EdgeInsets.only(right: Gap.m, bottom: Gap.s),
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: Gap.s,
+                  runSpacing: Gap.s,
                   children: [
-                    Expanded(
-                      child: PeriodPicker(
+                    if (hasPeriodPicker)
+                      PeriodPicker(
                         scheme: scheme,
                         shown: vm.shownPeriods,
                         selected: vm.period,
@@ -81,49 +82,143 @@ class _Toolbar extends StatelessWidget {
                         nextLabel: vm.nextPeriodLabel,
                         onAdd: () => _addPeriod(context, vm),
                       ),
-                    ),
-                    if (canEditWeights)
-                      Tooltip(
-                        message: 'Change the weights',
-                        child: TextButton.icon(
-                          onPressed: () => _editWeights(context, vm, scheme),
-                          icon: const Icon(Icons.tune),
-                          label: const Text('Weights'),
-                        ),
-                      ),
+                    if (hasViewSwitch) ViewSwitch(layout: vm.layout),
                   ],
                 ),
               ),
-            if (showCategories)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _CategoryTab(
-                      label: 'All',
-                      detail: '$total',
-                      selected: vm.categoryFilter == null,
-                      onTap: () => vm.selectCategory(null),
-                    ),
-                    for (final leaf in scheme.leaves)
-                      if ((shares[leaf.id] ?? 0) > 0 || counts[leaf.id] != null)
-                        _CategoryTab(
-                          label: leaf.label,
-                          detail:
-                              '${counts[leaf.id] ?? 0} · '
-                              '${formatGradeShare(shares[leaf.id] ?? 0)} of grade',
-                          selected: vm.categoryFilter == leaf.id,
-                          onTap: () => vm.selectCategory(leaf.id),
-                        ),
-                    const SizedBox(width: Gap.m),
-                  ],
-                ),
-              ),
+            if (showCategories) _Categories(scheme: scheme),
           ],
         ),
       ),
     );
   }
+
+  /// The view only matters once the tab has rows to show.
+  bool _hasSomethingToShow(BuildContext context, ScoreSheetViewModel vm) =>
+      switch (vm.mode) {
+        SheetMode.scores => vm.allColumns.isNotEmpty,
+        SheetMode.attendance =>
+          context.watch<AttendanceViewModel>().sessionsIn(vm.period).isNotEmpty,
+        SheetMode.attitude => vm.attitudeRubric != null,
+      };
+}
+
+/// "List" or "Table", with the one on screen highlighted, so the teacher
+/// can always see how the sheet is shown and change it.
+class ViewSwitch extends StatelessWidget {
+  const ViewSwitch({super.key, required this.layout});
+
+  final SheetLayout layout;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<SheetLayout>(
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: AppColors.primary,
+        selectedForegroundColor: Colors.white,
+        foregroundColor: AppColors.primary,
+        side: const BorderSide(color: AppColors.primary, width: 2),
+        textStyle: const TextStyle(
+          fontFamily: kFontFamily,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        ),
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        iconSize: 18,
+      ),
+      segments: const [
+        ButtonSegment(
+          value: SheetLayout.list,
+          icon: Icon(Icons.view_agenda_outlined),
+          label: Text('List'),
+          tooltip: 'One student at a time, with big buttons',
+        ),
+        ButtonSegment(
+          value: SheetLayout.table,
+          icon: Icon(Icons.grid_on),
+          label: Text('Table'),
+          tooltip: 'Everything side by side, like your Excel class record',
+        ),
+      ],
+      selected: {layout},
+      onSelectionChanged: (s) =>
+          context.read<ScoreSheetViewModel>().selectLayout(s.first),
+    );
+  }
+}
+
+/// The parts of the grade as tabs, each with how many activities it has
+/// and what it is worth, plus the way to change those weights.
+class _Categories extends StatelessWidget {
+  const _Categories({required this.scheme});
+
+  final GradingScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<ScoreSheetViewModel>();
+    final counts = vm.columnCounts;
+    final shares = vm.leafShares;
+    final total = vm.allColumns.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(right: Gap.s),
+          // Wraps rather than overflows with large text.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'Parts of the grade',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.inkMuted,
+                ),
+              ),
+              if (vm.hasGradingSetup)
+                TextButton.icon(
+                  onPressed: () => _editWeights(context, vm, scheme),
+                  icon: const Icon(Icons.tune),
+                  label: const Text('Edit weights'),
+                ),
+            ],
+          ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _CategoryTab(
+                label: 'All',
+                detail: _activities(total),
+                selected: vm.categoryFilter == null,
+                onTap: () => vm.selectCategory(null),
+              ),
+              for (final leaf in scheme.leaves)
+                if ((shares[leaf.id] ?? 0) > 0 || counts[leaf.id] != null)
+                  _CategoryTab(
+                    label: leaf.label,
+                    detail:
+                        '${_activities(counts[leaf.id] ?? 0)} · '
+                        '${formatGradeShare(shares[leaf.id] ?? 0)} of grade',
+                    selected: vm.categoryFilter == leaf.id,
+                    onTap: () => vm.selectCategory(leaf.id),
+                  ),
+              const SizedBox(width: Gap.m),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _activities(int n) =>
+      '$n ${n == 1 ? 'activity' : 'activities'}';
 }
 
 Future<void> _addPeriod(BuildContext context, ScoreSheetViewModel vm) async {

@@ -3,6 +3,7 @@ import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
+import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/graded_task.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/ui/core/loading_scaffold.dart';
@@ -18,6 +19,7 @@ import 'package:egrado/ui/score_sheet/score_sheet_view_model.dart';
 import 'package:egrado/ui/score_sheet/sheet_column.dart';
 import 'package:egrado/ui/score_sheet/sheet_toolbar.dart';
 import 'package:egrado/ui/score_sheet/task_form_sheet.dart';
+import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
@@ -51,6 +53,7 @@ class ScoreSheetPage extends StatelessWidget {
             records: context.read<ClassRecordRepository>(),
             tasks: context.read<GradedTaskRepository>(),
             attendance: context.read<AttendanceRepository>(),
+            workspace: context.read<WorkspaceRepository>(),
             initialPeriod: initialPeriod,
             initialMode: initialMode,
           ),
@@ -249,20 +252,26 @@ class _ScoreSheetViewState extends State<_ScoreSheetView>
     return Scaffold(
       appBar: PageAppBar(
         title: Text('Score sheet · $periodLabel'),
-        actions: canType ? [_LayoutToggle(layout: vm.layout)] : null,
         bottom: canType
             ? TabBar(
                 controller: _tabs,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 tabs: const [
-                  Tab(text: 'Scores'),
-                  Tab(text: 'Attendance'),
-                  Tab(text: 'Attitude'),
+                  _SheetTab(icon: Icons.edit_note, label: 'Scores'),
+                  _SheetTab(
+                    icon: Icons.event_available_outlined,
+                    label: 'Attendance',
+                  ),
+                  _SheetTab(
+                    icon: Icons.emoji_people_outlined,
+                    label: 'Attitude',
+                  ),
                 ],
               )
             : null,
       ),
+      // The one way to add to each tab, always in the same place.
       floatingActionButton: canType && !_isEditing
           ? switch (vm.mode) {
               SheetMode.scores => FloatingActionButton.extended(
@@ -332,12 +341,7 @@ class _ScoreSheetViewState extends State<_ScoreSheetView>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           top,
-          Expanded(
-            child: _NoColumns(
-              filtered: vm.categoryFilter != null,
-              onAdd: _addTask,
-            ),
-          ),
+          Expanded(child: _NoColumns(filtered: vm.categoryFilter != null)),
         ],
       );
     }
@@ -376,30 +380,37 @@ class _ScoreSheetViewState extends State<_ScoreSheetView>
   }
 }
 
-/// Switches between the table and the simple list.
-class _LayoutToggle extends StatelessWidget {
-  const _LayoutToggle({required this.layout});
+/// A sheet tab with an icon, so the three sheets are told apart at a
+/// glance.
+class _SheetTab extends StatelessWidget {
+  const _SheetTab({required this.icon, required this.label});
 
-  final SheetLayout layout;
+  final IconData icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final isTable = layout == SheetLayout.table;
-    return IconButton(
-      tooltip: isTable ? 'Show as list' : 'Show as table',
-      icon: Icon(isTable ? Icons.view_agenda_outlined : Icons.grid_on),
-      onPressed: () => context.read<ScoreSheetViewModel>().selectLayout(
-        isTable ? SheetLayout.list : SheetLayout.table,
+    return Tab(
+      height: 52,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 22),
+          const SizedBox(width: Gap.xs),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _NoColumns extends StatelessWidget {
-  const _NoColumns({required this.filtered, required this.onAdd});
+  const _NoColumns({required this.filtered});
 
   final bool filtered;
-  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -411,16 +422,9 @@ class _NoColumns extends StatelessWidget {
               ? 'Nothing in this category yet'
               : 'Nothing to score yet',
           message:
-              'Add a quiz, activity, oral recitation, project or attitude '
-              'rubric, then type each student’s score. Scanned tests that '
-              'count toward this term show up here too.',
-        ),
-        Center(
-          child: FilledButton.icon(
-            onPressed: onAdd,
-            icon: const Icon(Icons.add),
-            label: const Text('Add activity'),
-          ),
+              'Tap Add activity below for a quiz, project or oral '
+              'recitation, then type each student’s score. Scanned tests '
+              'show up here too.',
         ),
       ],
     );

@@ -47,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
       uid.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -114,6 +114,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 8) {
         // Terms are added one at a time instead of all shown at once.
         await m.addColumn(schoolClasses, schoolClasses.openPeriods);
+      }
+      if (from < 9) {
+        // A class is a subject taught to a section (DepEd) or block
+        // (college), not just a name.
+        await m.addColumn(schoolClasses, schoolClasses.subject);
+        await m.addColumn(schoolClasses, schoolClasses.section);
+        await m.addColumn(schoolClasses, schoolClasses.gradeLevel);
       }
     },
     // Deleting a class must also delete its students, tests and scores.

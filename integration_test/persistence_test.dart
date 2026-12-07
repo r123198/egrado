@@ -12,7 +12,8 @@ import '../test/support/fake_auth.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  final className = 'Persist ${DateTime.now().millisecondsSinceEpoch}';
+  final subject = 'Persist ${DateTime.now().millisecondsSinceEpoch}';
+  final className = '$subject · BSN 1A';
 
   Future<void> openApp(WidgetTester tester) async {
     await tester.pumpWidget(
@@ -37,7 +38,13 @@ void main() {
 
     await tester.tap(find.text('Add a class'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), className);
+    if (find.text('Where do you teach?').evaluate().isNotEmpty) {
+      await tester.tap(find.text('College'));
+      await tester.pumpAndSettle();
+    }
+    await tester.enterText(find.byKey(const Key('class-subject')), subject);
+    await tester.enterText(find.byKey(const Key('class-section')), 'BSN 1A');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add class'));
     await tester.pumpAndSettle();
 

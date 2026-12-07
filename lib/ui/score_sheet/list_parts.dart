@@ -53,15 +53,20 @@ class SheetListPage extends StatelessWidget {
 
 /// A row of choices that scrolls sideways: which activity, day or
 /// criterion the list is showing.
+///
+/// With only one choice there is nothing to pick, so nothing shows.
 class ChoiceStrip<T> extends StatelessWidget {
   const ChoiceStrip({
     super.key,
+    required this.label,
     required this.values,
     required this.labelOf,
     required this.selected,
     required this.onSelected,
   });
 
+  /// What is being picked: "Pick an activity".
+  final String label;
   final List<T> values;
   final String Function(T value) labelOf;
   final T? selected;
@@ -69,6 +74,25 @@ class ChoiceStrip<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (values.length < 2) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppColors.inkMuted,
+          ),
+        ),
+        const SizedBox(height: Gap.xs),
+        _strip(),
+      ],
+    );
+  }
+
+  Widget _strip() {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -113,7 +137,7 @@ class ListSummaryCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: Gap.s),
-      padding: const EdgeInsets.all(Gap.m),
+      padding: const EdgeInsets.fromLTRB(Gap.m, Gap.s, Gap.m, Gap.s),
       decoration: BoxDecoration(
         color: AppColors.primarySoft,
         borderRadius: BorderRadius.circular(16),
@@ -329,6 +353,8 @@ class _MarkFieldState extends State<MarkField> {
     super.initState();
     _focus.addListener(() {
       if (!_focus.hasFocus) _commit();
+      // The "/ 50" comes and goes with the cursor (see build).
+      if (mounted) setState(() {});
     });
   }
 
@@ -389,7 +415,7 @@ class _MarkFieldState extends State<MarkField> {
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
     return SizedBox(
-      width: 128 * scale.clamp(1.0, 1.6),
+      width: 112 * scale.clamp(1.0, 1.6),
       child: Semantics(
         label: widget.semanticLabel,
         child: TextField(
@@ -403,8 +429,17 @@ class _MarkFieldState extends State<MarkField> {
           // Moving on is decided in onSubmitted, after the score is checked.
           onEditingComplete: () {},
           decoration: InputDecoration(
-            hintText: '—',
-            suffixText: '/ ${formatScore(widget.highestScore)}',
+            hintText: 'Score',
+            hintStyle: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w400,
+              color: AppColors.inkMuted,
+            ),
+            // While empty and not being typed in, the box just says
+            // "Score"; the "/ 50" would squeeze it out.
+            suffixText: _focus.hasFocus || _controller.text.isNotEmpty
+                ? '/ ${formatScore(widget.highestScore)}'
+                : null,
             errorText: _error,
             errorMaxLines: 3,
             isDense: true,

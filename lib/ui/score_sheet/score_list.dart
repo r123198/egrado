@@ -70,6 +70,7 @@ class _ScoreListState extends State<ScoreList> {
       top: widget.top,
       children: [
         ChoiceStrip<SheetColumn>(
+          label: 'Pick an activity',
           values: widget.columns,
           labelOf: (c) => c.title,
           selected: column,
@@ -78,8 +79,8 @@ class _ScoreListState extends State<ScoreList> {
         ListSummaryCard(
           title: column.title,
           lines: [
-            'Out of ${formatScore(column.highestScore)}',
             [
+              'Out of ${formatScore(column.highestScore)}',
               widget.categoryLabel(column),
               if (blanks > 0) '$blanks to score',
               if (average != null) 'class average ${average.round()}%',
@@ -88,8 +89,8 @@ class _ScoreListState extends State<ScoreList> {
           actions: [
             OutlinedButton.icon(
               onPressed: () => widget.onColumnTap(column),
-              icon: const Icon(Icons.more_horiz),
-              label: const Text('More options'),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Edit or fill in'),
             ),
           ],
         ),
@@ -125,38 +126,46 @@ class _ScoreListState extends State<ScoreList> {
     final number = student.number;
     final outOf = formatScore(column.highestScore);
     return switch (column) {
-      TaskColumn(:final task, :final marks) => Wrap(
-        spacing: Gap.xs,
-        runSpacing: Gap.xs,
-        crossAxisAlignment: WrapCrossAlignment.start,
-        children: [
-          MarkField(
-            key: ValueKey('${task.id}/$number'),
-            mark: marks[number],
-            highestScore: task.highestScore,
-            semanticLabel: '${task.title} score for ${student.name}',
-            onSave: (mark) => widget.onSaveMark(task.id, number, mark),
-          ),
-          QuickMarkButton(
-            label: 'Full',
-            tooltip: 'Full marks: ${student.name}',
-            isSelected: marks[number] == ScoredMark(task.highestScore),
-            color: AppColors.correct,
-            fill: AppColors.correctSoft,
-            onPressed: () =>
-                _save(task.id, number, ScoredMark(task.highestScore)),
-          ),
-          QuickMarkButton(
-            label: 'Excused',
-            tooltip: 'Excused: ${student.name}',
-            isSelected: marks[number] is ExcusedMark,
-            onPressed: () => _save(
-              task.id,
-              number,
-              marks[number] is ExcusedMark ? null : const ExcusedMark(),
+      // One row: the box, then the two shortcuts sharing what is left.
+      TaskColumn(:final task, :final marks) => SizedBox(
+        width: _controlsWidth,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MarkField(
+              key: ValueKey('${task.id}/$number'),
+              mark: marks[number],
+              highestScore: task.highestScore,
+              semanticLabel: '${task.title} score for ${student.name}',
+              onSave: (mark) => widget.onSaveMark(task.id, number, mark),
             ),
-          ),
-        ],
+            const SizedBox(width: Gap.xs),
+            Expanded(
+              child: QuickMarkButton(
+                label: 'Full marks',
+                tooltip: 'Full marks: ${student.name}',
+                isSelected: marks[number] == ScoredMark(task.highestScore),
+                color: AppColors.correct,
+                fill: AppColors.correctSoft,
+                onPressed: () =>
+                    _save(task.id, number, ScoredMark(task.highestScore)),
+              ),
+            ),
+            const SizedBox(width: Gap.xs),
+            Expanded(
+              child: QuickMarkButton(
+                label: 'Excused',
+                tooltip: 'Excused: ${student.name}',
+                isSelected: marks[number] is ExcusedMark,
+                onPressed: () => _save(
+                  task.id,
+                  number,
+                  marks[number] is ExcusedMark ? null : const ExcusedMark(),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
       ScannedColumn() => _ReadOnlyScore(
         text: '${_scoreText(column, number)} / $outOf',
@@ -185,6 +194,9 @@ class _ScoreListState extends State<ScoreList> {
     return score == null ? '—' : formatScore(score);
   }
 }
+
+/// Widest a student's score box and buttons grow.
+const double _controlsWidth = 380;
 
 class _ReadOnlyScore extends StatelessWidget {
   const _ReadOnlyScore({required this.text, required this.note});

@@ -83,6 +83,39 @@ class $SchoolClassesTable extends SchoolClasses
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _subjectMeta = const VerificationMeta(
+    'subject',
+  );
+  @override
+  late final GeneratedColumn<String> subject = GeneratedColumn<String>(
+    'subject',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sectionMeta = const VerificationMeta(
+    'section',
+  );
+  @override
+  late final GeneratedColumn<String> section = GeneratedColumn<String>(
+    'section',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _gradeLevelMeta = const VerificationMeta(
+    'gradeLevel',
+  );
+  @override
+  late final GeneratedColumn<String> gradeLevel = GeneratedColumn<String>(
+    'grade_level',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -92,6 +125,9 @@ class $SchoolClassesTable extends SchoolClasses
     subjectGroup,
     customScheme,
     openPeriods,
+    subject,
+    section,
+    gradeLevel,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -162,6 +198,24 @@ class $SchoolClassesTable extends SchoolClasses
         ),
       );
     }
+    if (data.containsKey('subject')) {
+      context.handle(
+        _subjectMeta,
+        subject.isAcceptableOrUnknown(data['subject']!, _subjectMeta),
+      );
+    }
+    if (data.containsKey('section')) {
+      context.handle(
+        _sectionMeta,
+        section.isAcceptableOrUnknown(data['section']!, _sectionMeta),
+      );
+    }
+    if (data.containsKey('grade_level')) {
+      context.handle(
+        _gradeLevelMeta,
+        gradeLevel.isAcceptableOrUnknown(data['grade_level']!, _gradeLevelMeta),
+      );
+    }
     return context;
   }
 
@@ -199,6 +253,18 @@ class $SchoolClassesTable extends SchoolClasses
         DriftSqlType.int,
         data['${effectivePrefix}open_periods'],
       )!,
+      subject: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject'],
+      ),
+      section: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}section'],
+      ),
+      gradeLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}grade_level'],
+      ),
     );
   }
 
@@ -226,6 +292,16 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
   /// How many grading periods the teacher has started (Term 1, then
   /// Term 2 once they add it). Periods with work in them show anyway.
   final int openPeriods;
+
+  /// The learning area or college course ("Mathematics", "NCM 107");
+  /// null on a class saved before classes had parts ([name] says it all).
+  final String? subject;
+
+  /// The DepEd section or college block ("Sampaguita", "BSN 2G").
+  final String? section;
+
+  /// The DepEd grade level (`GradeLevel.name`); null for college.
+  final String? gradeLevel;
   const ClassRow({
     required this.id,
     required this.name,
@@ -234,6 +310,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     this.subjectGroup,
     this.customScheme,
     required this.openPeriods,
+    this.subject,
+    this.section,
+    this.gradeLevel,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -251,6 +330,15 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       map['custom_scheme'] = Variable<String>(customScheme);
     }
     map['open_periods'] = Variable<int>(openPeriods);
+    if (!nullToAbsent || subject != null) {
+      map['subject'] = Variable<String>(subject);
+    }
+    if (!nullToAbsent || section != null) {
+      map['section'] = Variable<String>(section);
+    }
+    if (!nullToAbsent || gradeLevel != null) {
+      map['grade_level'] = Variable<String>(gradeLevel);
+    }
     return map;
   }
 
@@ -269,6 +357,15 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
           ? const Value.absent()
           : Value(customScheme),
       openPeriods: Value(openPeriods),
+      subject: subject == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subject),
+      section: section == null && nullToAbsent
+          ? const Value.absent()
+          : Value(section),
+      gradeLevel: gradeLevel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gradeLevel),
     );
   }
 
@@ -285,6 +382,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       subjectGroup: serializer.fromJson<String?>(json['subjectGroup']),
       customScheme: serializer.fromJson<String?>(json['customScheme']),
       openPeriods: serializer.fromJson<int>(json['openPeriods']),
+      subject: serializer.fromJson<String?>(json['subject']),
+      section: serializer.fromJson<String?>(json['section']),
+      gradeLevel: serializer.fromJson<String?>(json['gradeLevel']),
     );
   }
   @override
@@ -298,6 +398,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       'subjectGroup': serializer.toJson<String?>(subjectGroup),
       'customScheme': serializer.toJson<String?>(customScheme),
       'openPeriods': serializer.toJson<int>(openPeriods),
+      'subject': serializer.toJson<String?>(subject),
+      'section': serializer.toJson<String?>(section),
+      'gradeLevel': serializer.toJson<String?>(gradeLevel),
     };
   }
 
@@ -309,6 +412,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     Value<String?> subjectGroup = const Value.absent(),
     Value<String?> customScheme = const Value.absent(),
     int? openPeriods,
+    Value<String?> subject = const Value.absent(),
+    Value<String?> section = const Value.absent(),
+    Value<String?> gradeLevel = const Value.absent(),
   }) => ClassRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -319,6 +425,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     subjectGroup: subjectGroup.present ? subjectGroup.value : this.subjectGroup,
     customScheme: customScheme.present ? customScheme.value : this.customScheme,
     openPeriods: openPeriods ?? this.openPeriods,
+    subject: subject.present ? subject.value : this.subject,
+    section: section.present ? section.value : this.section,
+    gradeLevel: gradeLevel.present ? gradeLevel.value : this.gradeLevel,
   );
   ClassRow copyWithCompanion(SchoolClassesCompanion data) {
     return ClassRow(
@@ -337,6 +446,11 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       openPeriods: data.openPeriods.present
           ? data.openPeriods.value
           : this.openPeriods,
+      subject: data.subject.present ? data.subject.value : this.subject,
+      section: data.section.present ? data.section.value : this.section,
+      gradeLevel: data.gradeLevel.present
+          ? data.gradeLevel.value
+          : this.gradeLevel,
     );
   }
 
@@ -349,7 +463,10 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
           ..write('gradingPolicy: $gradingPolicy, ')
           ..write('subjectGroup: $subjectGroup, ')
           ..write('customScheme: $customScheme, ')
-          ..write('openPeriods: $openPeriods')
+          ..write('openPeriods: $openPeriods, ')
+          ..write('subject: $subject, ')
+          ..write('section: $section, ')
+          ..write('gradeLevel: $gradeLevel')
           ..write(')'))
         .toString();
   }
@@ -363,6 +480,9 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     subjectGroup,
     customScheme,
     openPeriods,
+    subject,
+    section,
+    gradeLevel,
   );
   @override
   bool operator ==(Object other) =>
@@ -374,7 +494,10 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
           other.gradingPolicy == this.gradingPolicy &&
           other.subjectGroup == this.subjectGroup &&
           other.customScheme == this.customScheme &&
-          other.openPeriods == this.openPeriods);
+          other.openPeriods == this.openPeriods &&
+          other.subject == this.subject &&
+          other.section == this.section &&
+          other.gradeLevel == this.gradeLevel);
 }
 
 class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
@@ -385,6 +508,9 @@ class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
   final Value<String?> subjectGroup;
   final Value<String?> customScheme;
   final Value<int> openPeriods;
+  final Value<String?> subject;
+  final Value<String?> section;
+  final Value<String?> gradeLevel;
   final Value<int> rowid;
   const SchoolClassesCompanion({
     this.id = const Value.absent(),
@@ -394,6 +520,9 @@ class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
     this.subjectGroup = const Value.absent(),
     this.customScheme = const Value.absent(),
     this.openPeriods = const Value.absent(),
+    this.subject = const Value.absent(),
+    this.section = const Value.absent(),
+    this.gradeLevel = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SchoolClassesCompanion.insert({
@@ -404,6 +533,9 @@ class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
     this.subjectGroup = const Value.absent(),
     this.customScheme = const Value.absent(),
     this.openPeriods = const Value.absent(),
+    this.subject = const Value.absent(),
+    this.section = const Value.absent(),
+    this.gradeLevel = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -416,6 +548,9 @@ class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
     Expression<String>? subjectGroup,
     Expression<String>? customScheme,
     Expression<int>? openPeriods,
+    Expression<String>? subject,
+    Expression<String>? section,
+    Expression<String>? gradeLevel,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -426,6 +561,9 @@ class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
       if (subjectGroup != null) 'subject_group': subjectGroup,
       if (customScheme != null) 'custom_scheme': customScheme,
       if (openPeriods != null) 'open_periods': openPeriods,
+      if (subject != null) 'subject': subject,
+      if (section != null) 'section': section,
+      if (gradeLevel != null) 'grade_level': gradeLevel,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -438,6 +576,9 @@ class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
     Value<String?>? subjectGroup,
     Value<String?>? customScheme,
     Value<int>? openPeriods,
+    Value<String?>? subject,
+    Value<String?>? section,
+    Value<String?>? gradeLevel,
     Value<int>? rowid,
   }) {
     return SchoolClassesCompanion(
@@ -448,6 +589,9 @@ class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
       subjectGroup: subjectGroup ?? this.subjectGroup,
       customScheme: customScheme ?? this.customScheme,
       openPeriods: openPeriods ?? this.openPeriods,
+      subject: subject ?? this.subject,
+      section: section ?? this.section,
+      gradeLevel: gradeLevel ?? this.gradeLevel,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -476,6 +620,15 @@ class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
     if (openPeriods.present) {
       map['open_periods'] = Variable<int>(openPeriods.value);
     }
+    if (subject.present) {
+      map['subject'] = Variable<String>(subject.value);
+    }
+    if (section.present) {
+      map['section'] = Variable<String>(section.value);
+    }
+    if (gradeLevel.present) {
+      map['grade_level'] = Variable<String>(gradeLevel.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -492,6 +645,9 @@ class SchoolClassesCompanion extends UpdateCompanion<ClassRow> {
           ..write('subjectGroup: $subjectGroup, ')
           ..write('customScheme: $customScheme, ')
           ..write('openPeriods: $openPeriods, ')
+          ..write('subject: $subject, ')
+          ..write('section: $section, ')
+          ..write('gradeLevel: $gradeLevel, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4523,6 +4679,9 @@ typedef $$SchoolClassesTableCreateCompanionBuilder =
       Value<String?> subjectGroup,
       Value<String?> customScheme,
       Value<int> openPeriods,
+      Value<String?> subject,
+      Value<String?> section,
+      Value<String?> gradeLevel,
       Value<int> rowid,
     });
 typedef $$SchoolClassesTableUpdateCompanionBuilder =
@@ -4534,6 +4693,9 @@ typedef $$SchoolClassesTableUpdateCompanionBuilder =
       Value<String?> subjectGroup,
       Value<String?> customScheme,
       Value<int> openPeriods,
+      Value<String?> subject,
+      Value<String?> section,
+      Value<String?> gradeLevel,
       Value<int> rowid,
     });
 
@@ -4684,6 +4846,21 @@ class $$SchoolClassesTableFilterComposer
 
   ColumnFilters<int> get openPeriods => $composableBuilder(
     column: $table.openPeriods,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subject => $composableBuilder(
+    column: $table.subject,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get section => $composableBuilder(
+    column: $table.section,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gradeLevel => $composableBuilder(
+    column: $table.gradeLevel,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4856,6 +5033,21 @@ class $$SchoolClassesTableOrderingComposer
     column: $table.openPeriods,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get subject => $composableBuilder(
+    column: $table.subject,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get section => $composableBuilder(
+    column: $table.section,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gradeLevel => $composableBuilder(
+    column: $table.gradeLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SchoolClassesTableAnnotationComposer
@@ -4893,6 +5085,17 @@ class $$SchoolClassesTableAnnotationComposer
 
   GeneratedColumn<int> get openPeriods => $composableBuilder(
     column: $table.openPeriods,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subject =>
+      $composableBuilder(column: $table.subject, builder: (column) => column);
+
+  GeneratedColumn<String> get section =>
+      $composableBuilder(column: $table.section, builder: (column) => column);
+
+  GeneratedColumn<String> get gradeLevel => $composableBuilder(
+    column: $table.gradeLevel,
     builder: (column) => column,
   );
 
@@ -5064,6 +5267,9 @@ class $$SchoolClassesTableTableManager
                 Value<String?> subjectGroup = const Value.absent(),
                 Value<String?> customScheme = const Value.absent(),
                 Value<int> openPeriods = const Value.absent(),
+                Value<String?> subject = const Value.absent(),
+                Value<String?> section = const Value.absent(),
+                Value<String?> gradeLevel = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SchoolClassesCompanion(
                 id: id,
@@ -5073,6 +5279,9 @@ class $$SchoolClassesTableTableManager
                 subjectGroup: subjectGroup,
                 customScheme: customScheme,
                 openPeriods: openPeriods,
+                subject: subject,
+                section: section,
+                gradeLevel: gradeLevel,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5084,6 +5293,9 @@ class $$SchoolClassesTableTableManager
                 Value<String?> subjectGroup = const Value.absent(),
                 Value<String?> customScheme = const Value.absent(),
                 Value<int> openPeriods = const Value.absent(),
+                Value<String?> subject = const Value.absent(),
+                Value<String?> section = const Value.absent(),
+                Value<String?> gradeLevel = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SchoolClassesCompanion.insert(
                 id: id,
@@ -5093,6 +5305,9 @@ class $$SchoolClassesTableTableManager
                 subjectGroup: subjectGroup,
                 customScheme: customScheme,
                 openPeriods: openPeriods,
+                subject: subject,
+                section: section,
+                gradeLevel: gradeLevel,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

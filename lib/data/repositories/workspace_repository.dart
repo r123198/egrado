@@ -14,12 +14,18 @@ abstract interface class WorkspaceRepository {
   /// score and class-record pairing, all at once, then saves the level.
   /// A teacher is DepEd or college, never both, so nothing carries over.
   Future<void> resetTo(TeachingLevel level);
+
+  /// How the teacher last left the score sheet ("list" or "table"); null
+  /// until they choose. Updates live.
+  Stream<String?> watchSheetView();
+  Future<void> setSheetView(String view);
 }
 
 class DriftWorkspaceRepository implements WorkspaceRepository {
   DriftWorkspaceRepository(this._db);
 
   static const _levelKey = 'teaching_level';
+  static const _sheetViewKey = 'score_sheet_view';
 
   final AppDatabase _db;
 
@@ -37,11 +43,29 @@ class DriftWorkspaceRepository implements WorkspaceRepository {
         SettingsCompanion.insert(key: _levelKey, value: level.name),
       );
 
+  @override
+  Stream<String?> watchSheetView() =>
+      (_db.select(_db.settings)..where((s) => s.key.equals(_sheetViewKey)))
+          .watchSingleOrNull()
+          .map((row) => row?.value);
+
+  @override
+  Future<void> setSheetView(String view) => _db
+      .into(_db.settings)
+      .insertOnConflictUpdate(
+        SettingsCompanion.insert(key: _sheetViewKey, value: view),
+      );
+
   /// Every table is cleared by name rather than trusting cascades, so a
   /// table added later can't be left half-deleted by a missed foreign
   /// key. One transaction: either all of it goes, or none of it.
   @override
   Future<void> resetTo(TeachingLevel level) => _db.transaction(() async {
+    await _db.delete(_db.attendanceMarks).go();
+    await _db.delete(_db.attendanceSessions).go();
+    await _db.delete(_db.rubricRatings).go();
+    await _db.delete(_db.taskScores).go();
+    await _db.delete(_db.gradedTasks).go();
     await _db.delete(_db.recordPlacements).go();
     await _db.delete(_db.recordNames).go();
     await _db.delete(_db.examResults).go();

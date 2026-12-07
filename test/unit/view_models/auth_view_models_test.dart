@@ -1,3 +1,5 @@
+import 'package:egrado/grading/grading_policy.dart';
+import 'package:egrado/domain/class_identity.dart';
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
@@ -28,6 +30,12 @@ class _FailingWorkspace implements WorkspaceRepository {
   @override
   Future<void> resetTo(TeachingLevel level) async =>
       throw Exception('disk full');
+
+  @override
+  Stream<String?> watchSheetView() => Stream.value(null);
+
+  @override
+  Future<void> setSheetView(String view) async => throw Exception('disk full');
 }
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
@@ -314,7 +322,7 @@ void main() {
       expect(vm.needsLevel, isTrue);
 
       final collegeId = await vm.addClass(
-        'NCM 107',
+        const ClassIdentity.college(subject: 'NCM 107', block: 'BSN 2G'),
         chosenLevel: TeachingLevel.college,
       );
       await _settle();
@@ -326,10 +334,31 @@ void main() {
 
       await DriftWorkspaceRepository(db).setLevel(TeachingLevel.depEd);
       await _settle();
-      final depEdId = await vm.addClass('Grade 7');
+      final depEdId = await vm.addClass(
+        const ClassIdentity.depEd(
+          gradeLevel: GradeLevel.grade7,
+          section: 'Sampaguita',
+          subject: 'Mathematics',
+        ),
+      );
       final depEd = await classes.watchClass(depEdId!).first;
       expect(depEd?.customScheme, isNull);
       expect(depEd?.scheme.isDepEd, isTrue);
+      // Grade 7 Mathematics: DO 015's core weights, nothing left to pick.
+      expect(depEd?.gradingPolicyId, do015Sy2026.id);
+      expect(depEd?.subjectGroupId, 'core');
+
+      final grade12Id = await vm.addClass(
+        const ClassIdentity.depEd(
+          gradeLevel: GradeLevel.grade12,
+          section: 'Einstein',
+          subject: 'General Chemistry 2',
+        ),
+      );
+      final grade12 = await classes.watchClass(grade12Id!).first;
+      expect(grade12?.gradingPolicyId, grade12Sy2026.id);
+      // SHS weights depend on the strand: the teacher picks them.
+      expect(grade12?.hasGradingSetup, isFalse);
       vm.dispose();
     },
   );
