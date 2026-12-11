@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:egrado/data/links/results_link_repository.dart';
 import 'package:egrado/domain/results_link.dart';
@@ -56,11 +57,20 @@ class FakeResultsLinks implements ResultsLinkRepository {
     reports.remove(linkId);
     _changes.add(null);
   }
+
+  @override
+  Future<void> stopAll() async {
+    if (offline) throw const ResultsLinkException('unavailable');
+    links.clear();
+    reports.clear();
+    _changes.add(null);
+  }
 }
 
 class FakeLinkShare implements LinkShareService {
   String? copied;
   String? shared;
+  Uint8List? picture;
   List<String>? bcc;
   bool hasEmailApp = true;
 
@@ -69,6 +79,13 @@ class FakeLinkShare implements LinkShareService {
 
   @override
   Future<void> share(String text, {Rect? origin}) async => shared = text;
+
+  @override
+  Future<void> sharePicture(
+    Uint8List png, {
+    required String name,
+    Rect? origin,
+  }) async => picture = png;
 
   @override
   Future<bool> email({

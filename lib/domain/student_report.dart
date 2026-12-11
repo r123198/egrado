@@ -44,9 +44,26 @@ class StudentReports {
   /// (Period, leaf id) → student number → percentage.
   final _leafPercents = <(int, String), Map<int, double>>{};
 
+  /// A test's title with its term, since every term may have a "Quiz 1".
+  /// Null when it is gone or has no scores.
+  static String? testTitle(ClassResults results, String id) {
+    final scheme = results.scheme;
+    String name(String title, int? period) =>
+        period == null || period > scheme.periodCount
+        ? title
+        : '$title (${scheme.periodLabel(period)})';
+    for (final e in results.scoredExams) {
+      if (e.id == id) return name(e.title, e.gradeTag?.period);
+    }
+    for (final t in results.scoredTasks) {
+      if (t.id == id) return name(t.title, t.tag.period);
+    }
+    return null;
+  }
+
   /// What the scope is called, or null when it is gone (a deleted test).
   String? get title => switch (_scope) {
-    TestScope(:final id) => _exam(id)?.title ?? _task(id)?.title,
+    TestScope(:final id) => testTitle(_class, id),
     TermScope(:final period) when period <= _scheme.periodCount =>
       _scheme.periodLabel(period),
     TermScope() => null,

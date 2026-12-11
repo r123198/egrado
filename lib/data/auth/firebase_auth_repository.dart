@@ -163,13 +163,91 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  @override
+  Future<bool> confirmIdentity({String? password}) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthFailure('You are signed out. Please sign in again.');
+    }
+    try {
+      if (_signsInWithPassword(user)) {
+        final email = user.email;
+        if (email == null || password == null || password.isEmpty) {
+          throw const AuthFailure('Please type your password.');
+        }
+        await user.reauthenticateWithCredential(
+          EmailAuthProvider.credential(email: email, password: password),
+        );
+        return true;
+      }
+      if (kIsWeb) {
+        await user.reauthenticateWithPopup(
+          GoogleAuthProvider()
+            ..setCustomParameters({'prompt': 'select_account'}),
+        );
+        return true;
+      }
+      await (_googleReady ??= _google.initialize());
+      final account = await _google.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        throw const AuthFailure('Google did not confirm your account.');
+      }
+      await user.reauthenticateWithCredential(
+        GoogleAuthProvider.credential(idToken: idToken),
+      );
+      return true;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return false;
+      throw AuthFailure(_googleMessage(e));
+    } on FirebaseAuthException catch (e) {
+      if (_popupCancelledCodes.contains(e.code)) return false;
+      throw AuthFailure(_confirmMessage(e.code));
+    }
+  }
+
+  @override
+  Future<void> deleteSignIn() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    try {
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(_confirmMessage(e.code));
+    }
+    if (_googleReady != null) {
+      try {
+        await _google.signOut();
+      } on GoogleSignInException {
+        // Already signed out of Google: nothing to do.
+      }
+    }
+  }
+
+  static bool _signsInWithPassword(User user) {
+    final providers = {for (final p in user.providerData) p.providerId};
+    return providers.contains('password') && !providers.contains('google.com');
+  }
+
   static AppUser? _toAppUser(User? user) => user == null
       ? null
       : AppUser(
           uid: user.uid,
           displayName: user.displayName,
           email: user.email,
+          usesPassword: _signsInWithPassword(user),
         );
+
+  /// Errors while confirming who the teacher is, or deleting the sign-in.
+  static String _confirmMessage(String code) => switch (code) {
+    'wrong-password' || 'invalid-credential' => 'That password is not correct.',
+    'user-mismatch' =>
+      'That is a different Google account. Choose the one you signed in '
+          'with.',
+    'requires-recent-login' =>
+      'For your safety, please sign out, sign in again, and try once more.',
+    _ => _message(code),
+  };
 
   static AppUser _requireUser(User? user) =>
       _toAppUser(user) ??

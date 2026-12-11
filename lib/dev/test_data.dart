@@ -6,6 +6,7 @@ import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
 import 'package:egrado/data/repositories/result_repository.dart';
+import 'package:egrado/dev/scan_sheets.dart';
 import 'package:egrado/domain/attendance.dart';
 import 'package:egrado/domain/class_identity.dart';
 import 'package:egrado/domain/exam.dart';
@@ -57,18 +58,28 @@ class TestData {
   /// Adds the test classes, all or nothing. False when already added.
   Future<bool> add() => _db.transaction(() async {
     if (await _savedIds() != null) return false;
-    final ids = [
+    await _saveIds([
       await _finishedClass(),
       await _classInProgress(),
       await _classToScan(),
-    ];
-    await _db
-        .into(_db.settings)
-        .insertOnConflictUpdate(
-          SettingsCompanion.insert(key: settingKey, value: jsonEncode(ids)),
-        );
+    ]);
     return true;
   });
+
+  /// Adds the [ScanClass] with nothing scanned yet. False when it is
+  /// already there.
+  Future<bool> addScanClass() => _db.transaction(() async {
+    final all = await _classes.watchOverviews().first;
+    if (all.any((c) => c.name == ScanClass.name)) return false;
+    await _saveIds([...?await _savedIds(), await _scanClass()]);
+    return true;
+  });
+
+  Future<void> _saveIds(List<String> ids) => _db
+      .into(_db.settings)
+      .insertOnConflictUpdate(
+        SettingsCompanion.insert(key: settingKey, value: jsonEncode(ids)),
+      );
 
   /// Deletes the test classes with everything in them. False when there
   /// were none.
@@ -167,6 +178,48 @@ class TestData {
       questionCount: 10,
       choiceCount: _choices,
     );
+    return id;
+  }
+
+  /// Two tests with keys and pictures to scan. The assignment is already
+  /// scored, so scanning every picture finishes the Prelim grade.
+  Future<String> _scanClass() async {
+    final id = await _classes.createClass(
+      const ClassIdentity(
+        subject: ScanClass.subject,
+        section: ScanClass.section,
+      ),
+      customScheme: defaultScheme,
+    );
+    await _classes.addStudents(id, [
+      for (final (i, name) in ScanClass.students.indexed)
+        Student(number: i + 1, name: name),
+    ]);
+    await _classes.setContacts(id, {
+      for (var n = 1; n <= ScanClass.students.length; n++)
+        n: (studentId: ScanClass.studentId(n), email: null),
+    });
+    for (final test in ScanClass.tests) {
+      final examId = await _exams.createExam(
+        classId: id,
+        title: test.title,
+        questionCount: test.key.length,
+        choiceCount: ScanTest.choices,
+        gradeTag: GradeTag(period: 1, categoryId: test.categoryId),
+      );
+      final exam = await _exams.watchExam(examId).first;
+      if (exam == null) throw StateError('The test was not saved.');
+      await _exams.updateExam(exam.copyWith(answerKey: test.answerKey));
+    }
+    await _task(
+      id,
+      'Assignment 1',
+      20,
+      1,
+      'assignments',
+      students: ScanClass.students.length,
+    );
+    await _classDays(id, 1, ScanClass.students.length);
     return id;
   }
 

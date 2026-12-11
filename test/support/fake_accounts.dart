@@ -19,6 +19,12 @@ class FakeAccountRepository implements AccountRepository {
   /// When set, [watchProfile] never emits (an unreachable server).
   bool silent = false;
 
+  /// When set, [deleteOnlineData] fails as if offline.
+  bool offline = false;
+
+  /// Accounts whose online data was deleted.
+  final deleted = <String>[];
+
   AccountProfile? operator [](String uid) => _accounts[uid];
 
   void put(AccountProfile account) {
@@ -73,5 +79,13 @@ class FakeAccountRepository implements AccountRepository {
   }) async {
     checkAccessChange(actor: actor, target: target, disabled: disabled);
     put(target.copyWith(disabled: disabled));
+  }
+
+  @override
+  Future<void> deleteOnlineData(String uid) async {
+    if (offline) throw const AccountDataException('unavailable');
+    _accounts.remove(uid);
+    deleted.add(uid);
+    _changes.add(null);
   }
 }

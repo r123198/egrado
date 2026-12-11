@@ -4,6 +4,7 @@ plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
     // END: FlutterFire Configuration
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
@@ -83,5 +84,4 @@ dependencies {
     // On-device text recognition for reading class lists from photos.
     // The model is bundled, so it works offline from the first use.
     implementation("com.google.mlkit:text-recognition:16.0.1")
-    id("com.google.gms.google-services") version "4.6.0" apply false
 }

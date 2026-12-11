@@ -1,4 +1,5 @@
 import 'package:egrado/data/database/app_database.dart';
+import 'package:egrado/data/sync/sync_tables.dart';
 
 /// How the signed-in teacher's workspace is set up.
 abstract interface class WorkspaceRepository {
@@ -10,6 +11,14 @@ abstract interface class WorkspaceRepository {
   /// Deletes every class, student, test, scanned score and class-record
   /// pairing, and every setting, all at once.
   Future<void> clear();
+
+  /// Like [clear], and also forgets what was waiting to be uploaded, so
+  /// nothing of the account is left on this device. For account deletion.
+  Future<void> erase();
+
+  /// Queues every saved row to be uploaded again, for when the online
+  /// copy may have lost some of them. Sent the next time sync runs.
+  Future<void> uploadEverythingAgain();
 
   /// How the teacher last left the score sheet ("list" or "table"); null
   /// until they choose. Updates live.
@@ -68,5 +77,20 @@ class DriftWorkspaceRepository implements WorkspaceRepository {
     await _db.delete(_db.students).go();
     await _db.delete(_db.schoolClasses).go();
     await _db.delete(_db.settings).go();
+  });
+
+  @override
+  Future<void> erase() => _db.transaction(() async {
+    await clear();
+    // The deletions above were queued for upload; the account is going.
+    await _db.customStatement('DELETE FROM sync_outbox');
+    await _db.customStatement('DELETE FROM sync_cursor');
+  });
+
+  @override
+  Future<void> uploadEverythingAgain() => _db.transaction(() async {
+    for (final sql in syncQueueEverything()) {
+      await _db.customStatement(sql);
+    }
   });
 }

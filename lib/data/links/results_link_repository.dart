@@ -31,6 +31,10 @@ abstract interface class ResultsLinkRepository {
   /// Removes the link and every result under it, for good. Throws
   /// [ResultsLinkException].
   Future<void> stop(String linkId);
+
+  /// Stops every link this teacher made, in every class. For account
+  /// deletion. Throws [ResultsLinkException].
+  Future<void> stopAll();
 }
 
 /// For a session that keeps nothing online: there are no links.
@@ -55,4 +59,8 @@ class NoResultsLinks implements ResultsLinkRepository {
   @override
   Future<void> stop(String linkId) =>
       Future.error(const ResultsLinkException('not online'));
+
+  /// Nothing was ever put online.
+  @override
+  Future<void> stopAll() async {}
 }

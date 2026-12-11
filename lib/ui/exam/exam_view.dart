@@ -116,14 +116,6 @@ class _ExamView extends StatelessWidget {
             builder: (menuContext) => MoreMenu(
               items: [
                 MoreMenuItem(
-                  icon: Icons.send_outlined,
-                  label: 'Share results',
-                  onTap: () => _open(
-                    context,
-                    ShareResultsPage(exam.classId, scope: TestScope(exam.id)),
-                  ),
-                ),
-                MoreMenuItem(
                   icon: Icons.ios_share,
                   label: 'Export scores',
                   onTap: () => viewModel.hasResults
@@ -172,8 +164,18 @@ class _ExamView extends StatelessWidget {
               background: AppColors.primarySoft,
               text: 'Ready! Tap Scan below to check the first paper.',
             )
-          else
+          else ...[
             ScoreSummaryLine(summary: viewModel.summary),
+            const SizedBox(height: Gap.m),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.send_outlined),
+              label: const Text('Share results'),
+              onPressed: () => _open(
+                context,
+                ShareResultsPage(exam.classId, scope: TestScope(exam.id)),
+              ),
+            ),
+          ],
           const SizedBox(height: Gap.m),
           if (viewModel.scoreLines.isNotEmpty)
             ListGroup(

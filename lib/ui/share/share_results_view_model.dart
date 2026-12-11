@@ -2,8 +2,10 @@ import 'package:egrado/data/links/results_publisher.dart';
 import 'package:egrado/domain/class_results.dart';
 import 'package:egrado/domain/results_link.dart';
 import 'package:egrado/domain/school_class.dart';
+import 'package:egrado/domain/student_report.dart';
 import 'package:egrado/services/link_share_service.dart';
 import 'package:egrado/ui/core/view_model.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// Something a teacher can share: "Prelim", "Quiz 1", "Whole semester".
@@ -92,11 +94,19 @@ class ShareResultsViewModel extends ViewModel {
       for (var p = 1; p <= terms; p++)
         (scope: TermScope(p), label: '${scheme.periodLabel(p)} – one term'),
       for (final e in results.scoredExams)
-        (scope: TestScope(e.id), label: '${e.title} – one test'),
+        (scope: TestScope(e.id), label: '${_title(e.id, e.title)} – one test'),
       for (final t in results.scoredTasks)
-        (scope: TestScope(t.id), label: '${t.title} – one activity'),
+        (
+          scope: TestScope(t.id),
+          label: '${_title(t.id, t.title)} – one activity',
+        ),
     ];
   }
+
+  String _title(String id, String plain) => switch (_results) {
+    final results? => StudentReports.testTitle(results, id) ?? plain,
+    null => plain,
+  };
 
   /// The picked scope, or the first one. Null when nothing is scored yet.
   LinkScope? get scope {
@@ -184,6 +194,18 @@ class ShareResultsViewModel extends ViewModel {
 
   Future<void> share(ResultsLink link, {Rect? origin}) =>
       _sharer.share(messageFor(link), origin: origin);
+
+  /// Sends the QR code that [draw] makes. False when it couldn't.
+  Future<bool> shareQr(
+    ResultsLink link,
+    Future<Uint8List?> Function() draw, {
+    Rect? origin,
+  }) => runCommand(() async {
+    final png = await draw();
+    if (png == null) throw const FormatException('no QR picture');
+    final name = '${link.title} QR'.replaceAll(RegExp(r'[^\w \-]'), '');
+    await _sharer.sharePicture(png, name: name.trim(), origin: origin);
+  });
 
   Future<bool> email(ResultsLink link) => _sharer.email(
     bcc: emails,

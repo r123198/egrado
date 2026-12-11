@@ -46,7 +46,7 @@ Fixing the answer key later re-grades every saved paper automatically.
 
 ## Sharing results with students
 
-A class's **Share results** row (also in a test's ⋮ menu) makes a web link for
+A class's **Share results** row (also a button on each checked test) makes a web link for
 one test or activity, one term, or the whole semester. Students need no app:
 they open the link, type their Student ID (or class number) and the personal
 code from their code card, and see only their own breakdown of scores,
@@ -291,6 +291,41 @@ Firebase → Authentication → Settings → Authorized domains.
 fvm flutter build web --release
 firebase deploy --only hosting,firestore   # also publishes firestore.rules
 ```
+
+The privacy policy and account-deletion pages are drafts in `web/legal/`.
+Fill in every `[bracketed]` value before deploying. They're served at
+`/legal/privacy.html` (linked from Account → *Privacy policy*) and
+`/legal/delete-account.html` (Google Play asks for this one).
+
+**Feedback.** Account → *Send feedback* opens an email to the address
+given at build time, with the app version already written in:
+`--dart-define=FEEDBACK_EMAIL=you@example.com`. Without it, the share
+sheet opens instead.
+
+**Crash reports.** Release builds on Android and iOS send crashes, and
+errors the teacher only saw as a plain message, to Firebase Crashlytics
+(`lib/services/error_reporter.dart`). Debug runs and the web only print.
+For readable iOS stack traces, upload dSYMs: run `flutterfire configure`
+once and say yes to the Crashlytics symbol-upload build phase. For
+Android builds made with `--obfuscate`, upload the symbols:
+`firebase crashlytics:symbols:upload --app=<android app id> debug-info/`.
+
+**Database upgrades.** `drift_schemas/` holds a snapshot of every schema
+version that left the repo, and `test/drift/` checks that upgrading from
+each one gives the current tables. After raising `schemaVersion`:
+
+```bash
+fvm dart run drift_dev make-migrations
+fvm flutter test test/drift
+```
+
+**Deleting an account** (Account → *Delete my account*) asks the teacher
+to confirm who they are, stops sync, deletes their results links and
+synced rows, then their profile, then this device's data, and finally
+the sign-in (`lib/data/accounts/account_deletion.dart`). If it fails
+partway, everything on the device is queued to upload again, so nothing
+is lost. Deploy `firestore.rules` before releasing it: older rules
+refuse the deletes.
 
 ## Accounts, roles and admin
 

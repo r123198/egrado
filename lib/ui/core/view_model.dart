@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:egrado/services/error_reporter.dart';
 import 'package:flutter/foundation.dart';
 
 /// Base for every screen's ViewModel: owns its stream subscriptions and
@@ -21,7 +22,7 @@ abstract class ViewModel extends ChangeNotifier {
       stream.listen(
         onData,
         onError: (Object e, StackTrace s) {
-          debugPrint('$runtimeType stream error: $e');
+          ErrorReporter.report(e, s, reason: '$runtimeType stream error');
           onStreamError(e);
         },
       ),
@@ -42,8 +43,8 @@ abstract class ViewModel extends ChangeNotifier {
     try {
       await command();
       return true;
-    } on Exception catch (e) {
-      debugPrint('$runtimeType command failed: $e');
+    } on Exception catch (e, s) {
+      ErrorReporter.report(e, s, reason: '$runtimeType command failed');
       return false;
     }
   }

@@ -2,6 +2,7 @@ import 'package:egrado/data/links/results_link_repository.dart';
 import 'package:egrado/data/links/results_publisher.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/domain/school_class.dart';
+import 'package:egrado/domain/student_contacts.dart';
 import 'package:egrado/services/sheet_print_service.dart';
 import 'package:egrado/ui/core/view_model.dart';
 import 'package:egrado/ui/core/action_outcome.dart';
@@ -63,6 +64,12 @@ class StudentsViewModel extends ViewModel {
   /// The student's old code stops working.
   Future<bool> replaceCode(int number) =>
       _saveAndFollow(() => _classes.replaceAccessCode(classId, number));
+
+  /// Why student [number] can't have [id]; null when they can.
+  String? idProblem(int number, String id) => contactsProblem([
+    for (final s in students)
+      (studentId: s.number == number ? id : s.studentId ?? '', email: ''),
+  ]);
 
   /// Saves IDs and emails, by student number.
   Future<bool> saveContacts(Map<int, StudentContact> contacts) =>

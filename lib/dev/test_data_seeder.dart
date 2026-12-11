@@ -9,7 +9,7 @@ import 'package:provider/provider.dart';
 /// The account to change, given when launching so no email is kept here.
 const _email = String.fromEnvironment('TEST_DATA_EMAIL');
 
-/// "add" or "remove".
+/// "add", "scan" (adds the class for trying the scanner) or "remove".
 const _action = String.fromEnvironment('TEST_DATA');
 
 /// In debug builds launched with `--dart-define=TEST_DATA=add` (or
@@ -41,6 +41,7 @@ class _TestDataSeederState extends State<TestDataSeeder> {
     try {
       final done = switch (_action) {
         'add' => await data.add(),
+        'scan' => await data.addScanClass(),
         'remove' => await data.remove(),
         _ => false,
       };

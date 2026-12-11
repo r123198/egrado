@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web/legal/privacy.html"
+        ],
+        "createdAt": "2026-12-11T04:52:39.030Z",
+        "reason": "Claude: #F6F4EE is the app's brand background (pubspec.yaml splash color and adaptive_icon_background); legal pages match the app"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web/legal/delete-account.html"
+        ],
+        "createdAt": "2026-12-11T04:52:39.047Z",
+        "reason": "Claude: #F6F4EE is the app's brand background (pubspec.yaml splash color and adaptive_icon_background); legal pages match the app"
+      }
+    ]
+  }
+}

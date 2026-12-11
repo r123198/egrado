@@ -84,7 +84,10 @@ service cloud.firestore {
                 && request.resource.data.disabled is bool)))
       );
 
-      allow delete: if false;
+      // A teacher may delete their own account (Account → Delete my
+      // account). The app deletes this profile last, after the rows
+      // below, because those rules read it.
+      allow delete: if signedIn() && request.auth.uid == uid;
     }
 
     // A teacher's own classes, scores, attendance and settings, synced
@@ -118,7 +121,9 @@ service cloud.firestore {
 
       allow read: if isOwner();
       allow create, update: if isOwner() && validRow();
-      allow delete: if false;
+      // Only when the teacher deletes their whole account; day to day a
+      // deleted row stays as a `deleted: true` marker.
+      allow delete: if isOwner();
     }
 
     // A results link a teacher shared with a class (lib/data/links/).

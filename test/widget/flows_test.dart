@@ -113,9 +113,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Santos, María'), findsOneWidget);
     // Each student's results code, split in two for reading aloud.
-    expect(find.text('Code  B3X-H9R'), findsOneWidget);
+    expect(find.textContaining('Code  B3X-H9R'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Reyes, Ana'), 200);
-    expect(find.text('Code  TW5-N2E'), findsOneWidget);
+    expect(find.textContaining('Code  TW5-N2E'), findsOneWidget);
   });
 
   testAppWidgets('a clear scan is saved under the right student with one tap', (

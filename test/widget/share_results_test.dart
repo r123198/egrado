@@ -1,14 +1,20 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
+import 'package:egrado/data/repositories/graded_task_repository.dart';
+import 'package:egrado/domain/exam.dart';
+import 'package:egrado/domain/graded_task.dart';
 import 'package:egrado/domain/results_link.dart';
+import 'package:egrado/ui/exam/exam_view.dart';
 import 'package:egrado/ui/class_detail/class_view.dart';
 import 'package:egrado/ui/share/share_results_view.dart';
 import 'package:egrado/ui/students/student_contacts_view.dart';
 import 'package:egrado/ui/students/students_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../support/app_harness.dart';
 import '../support/fake_links.dart';
@@ -287,5 +293,108 @@ void main() {
     await _tap(tester, 'Remove from class');
     await _tap(tester, 'Remove');
     expect(links.reports[link.id]?.values, ['one']);
+  });
+
+  testAppWidgets('a link is shown and sent as a QR code', (tester) async {
+    await open(tester, size: const Size(360, 740), textScale: 1.6);
+    await tester.scrollUntilVisible(find.text('Create link'), 200);
+    await _tap(tester, 'Create link');
+    await _tap(tester, 'Show QR code');
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.text('Send QR picture'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Send QR picture'));
+      await Future<void>.delayed(const Duration(seconds: 1));
+    });
+    expect(share.picture?.sublist(1, 4), 'PNG'.codeUnits);
+    final out = Platform.environment['QR_OUT'];
+    if (out != null) {
+      File(out).writeAsBytesSync(share.picture ?? const []);
+      File('$out.txt').writeAsStringSync(links.links.values.single.url);
+    }
+  });
+
+  testAppWidgets("a test's own page shares that test", (tester) async {
+    await open(tester, page: const ExamPage('e1'));
+    await _tap(tester, 'Share results');
+    expect(find.text('Science Quiz – one test'), findsOneWidget);
+    await _tap(tester, 'Create link');
+    expect(links.links.values.single.scope, const TestScope('e1'));
+  });
+
+  testAppWidgets('a test without checked papers has nothing to share', (
+    tester,
+  ) async {
+    await open(tester, page: const ExamPage('e1'), seed: seedSchool);
+    expect(find.text('Share results'), findsNothing);
+  });
+
+  testAppWidgets('a student shows their ID, and it can be changed', (
+    tester,
+  ) async {
+    final db = await open(
+      tester,
+      page: const StudentsPage('c1'),
+      seed: (db) async {
+        await _seed(db);
+        await DriftClassRepository(
+          db,
+        ).setContacts('c1', {2: (studentId: '20-2', email: 'm@example.com')});
+      },
+      size: const Size(360, 740),
+      textScale: 1.6,
+    );
+    expect(find.textContaining('20-2'), findsOneWidget);
+    await _tap(tester, 'Santos, María');
+    expect(find.text('20-2'), findsOneWidget);
+    expect(find.text('m@example.com'), findsOneWidget);
+    await _tap(tester, 'Change student ID');
+    await tester.enterText(find.byType(TextField), '20-5');
+    await _tap(tester, 'Save');
+
+    // A classmate can't get the same one.
+    await _tap(tester, 'Dela Cruz, Juan');
+    await _tap(tester, 'Add student ID');
+    await tester.enterText(find.byType(TextField), '205');
+    await _tap(tester, 'Save');
+    expect(find.textContaining('Two students have the ID'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final saved = await tester.runAsync(
+      () => DriftClassRepository(db).watchClass('c1').first,
+    );
+    expect(saved?.students.map((s) => s.studentId), [null, '20-5', null]);
+    expect(saved?.studentByNumber(2)?.email, 'm@example.com');
+  });
+
+  testAppWidgets('a test that counts in a term says which', (tester) async {
+    await open(
+      tester,
+      seed: (db) async {
+        await _seed(db);
+        final tasks = DriftGradedTaskRepository(db);
+        for (final period in [1, 2]) {
+          final id = await tasks.createTask(
+            classId: 'c1',
+            title: 'Oral',
+            highestScore: 10,
+            tag: GradeTag(period: period, categoryId: 'ww'),
+          );
+          await tasks.setMarks(id, {1: const ScoredMark(9)});
+        }
+      },
+    );
+    await tester.tap(find.text('Science Quiz – one test'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(RegExp(r'^Oral \(.+\) – one')),
+      findsNWidgets(2),
+    );
   });
 }

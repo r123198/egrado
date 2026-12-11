@@ -107,6 +107,13 @@ class FirestoreResultsLinks implements ResultsLinkRepository {
     await _links.doc(linkId).delete();
   });
 
+  @override
+  Future<void> stopAll() async {
+    for (final linkId in await _online(_ownLinkIds)) {
+      await stop(linkId);
+    }
+  }
+
   /// Asked of the server, so being offline fails here at once instead of
   /// leaving a half-sent link waiting in the queue.
   Future<Set<String>> _ownLinkIds() async {

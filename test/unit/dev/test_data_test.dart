@@ -5,8 +5,10 @@ import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
+import 'package:egrado/dev/scan_sheets.dart';
 import 'package:egrado/dev/test_data.dart';
 import 'package:egrado/domain/class_identity.dart';
+import 'package:egrado/domain/exam_result.dart';
 import 'package:egrado/ui/grades/grades_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,5 +95,32 @@ void main() {
       expect(await db.select(table).get(), isEmpty);
     }
     expect(await data.remove(), isFalse);
+  });
+
+  test('the scan class is ready to scan, and goes with the rest', () async {
+    expect(await data.addScanClass(), isTrue);
+    expect(await data.addScanClass(), isFalse);
+    final classes = DriftClassRepository(db);
+    final added = (await classes.watchOverviews().first).single;
+    expect(added.name, ScanClass.name);
+    final exams = await DriftExamRepository(db).watchOverviews(added.id).first;
+    expect(exams, hasLength(2));
+    expect(exams.every((o) => o.exam.hasCompleteKey), isTrue);
+    expect(await db.select(db.examResults).get(), isEmpty);
+
+    await data.add();
+    expect(await data.remove(), isTrue);
+    expect(await classes.watchOverviews().first, isEmpty);
+  });
+
+  test('scan papers get the scores they are meant to', () {
+    for (final test in ScanClass.tests) {
+      for (var i = 0; i < ScanClass.students.length; i++) {
+        expect(
+          scoreAnswers(test.exam(), test.answersOf(i)),
+          test.key.length - test.wrong[i],
+        );
+      }
+    }
   });
 }

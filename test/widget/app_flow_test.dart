@@ -248,6 +248,8 @@ void main() {
     await _pumpApp(tester, auth: FakeAuthRepository(signedIn: teacher));
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sign out'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));

@@ -271,13 +271,17 @@ void showMessage(BuildContext context, String text) {
     ..showSnackBar(SnackBar(content: Text(text)));
 }
 
-/// Single-field text dialog (class name, student name…).
+/// Single-field text dialog (class name, student name…). A [secret]
+/// field hides what is typed and keeps it exactly as typed (passwords).
 Future<String?> askForText(
   BuildContext context, {
   required String title,
   required String label,
   String initial = '',
   String confirmLabel = 'Save',
+  String? message,
+  bool secret = false,
+  bool destructive = false,
 }) {
   return showDialog<String>(
     context: context,
@@ -286,6 +290,9 @@ Future<String?> askForText(
       label: label,
       initial: initial,
       confirmLabel: confirmLabel,
+      message: message,
+      secret: secret,
+      destructive: destructive,
     ),
   );
 }
@@ -296,12 +303,18 @@ class _TextDialog extends StatefulWidget {
     required this.label,
     required this.initial,
     required this.confirmLabel,
+    this.message,
+    this.secret = false,
+    this.destructive = false,
   });
 
   final String title;
   final String label;
   final String initial;
   final String confirmLabel;
+  final String? message;
+  final bool secret;
+  final bool destructive;
 
   @override
   State<_TextDialog> createState() => _TextDialogState();
@@ -317,7 +330,7 @@ class _TextDialogState extends State<_TextDialog> {
   }
 
   void _submit() {
-    final value = _controller.text.trim();
+    final value = widget.secret ? _controller.text : _controller.text.trim();
     if (value.isNotEmpty) Navigator.pop(context, value);
   }
 
@@ -325,13 +338,28 @@ class _TextDialogState extends State<_TextDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        style: const TextStyle(fontSize: 22),
-        textCapitalization: TextCapitalization.words,
-        decoration: InputDecoration(labelText: widget.label),
-        onSubmitted: (_) => _submit(),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.message case final message?) ...[
+            Text(message),
+            const SizedBox(height: Gap.m),
+          ],
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            style: const TextStyle(fontSize: 22),
+            obscureText: widget.secret,
+            autocorrect: !widget.secret,
+            enableSuggestions: !widget.secret,
+            textCapitalization: widget.secret
+                ? TextCapitalization.none
+                : TextCapitalization.words,
+            decoration: InputDecoration(labelText: widget.label),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
       ),
       actionsPadding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.m),
       actions: [
@@ -339,7 +367,13 @@ class _TextDialogState extends State<_TextDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
+        FilledButton(
+          style: widget.destructive
+              ? FilledButton.styleFrom(backgroundColor: AppColors.wrong)
+              : null,
+          onPressed: _submit,
+          child: Text(widget.confirmLabel),
+        ),
       ],
     );
   }

@@ -1,3 +1,12 @@
+import 'package:egrado/data/accounts/account_deletion.dart';
+import 'package:egrado/data/accounts/account_repository.dart';
+import 'package:egrado/data/links/results_link_repository.dart';
+import 'package:egrado/data/repositories/workspace_repository.dart';
+import 'package:egrado/data/sync/sync_engine.dart';
+import 'package:egrado/services/error_reporter.dart';
+import 'package:egrado/services/support_service.dart';
+import 'package:egrado/services/link_share_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:egrado/ui/shell/shell_view_model.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
 import 'package:egrado/domain/access_control.dart';
@@ -28,6 +37,14 @@ class AccountPage extends StatelessWidget {
           final info = await PackageInfo.fromPlatform();
           return '${info.version} (${info.buildNumber})';
         },
+        deletion: AccountDeletion(
+          auth: context.read<AuthRepository>(),
+          accounts: context.read<AccountRepository>(),
+          links: context.read<ResultsLinkRepository>(),
+          workspace: context.read<WorkspaceRepository>(),
+          stopSync: () => context.read<SyncEngine?>()?.stop(),
+        ),
+        platformName: kIsWeb ? 'web' : defaultTargetPlatform.name,
       ),
       child: const _AccountView(),
     );
@@ -50,6 +67,70 @@ class _AccountView extends StatelessWidget {
     if (!ok || !context.mounted) return;
     if (!await viewModel.signOut() && context.mounted) {
       showMessage(context, Messages.signOutFailed);
+    }
+  }
+
+  Future<void> _sendFeedback(BuildContext context) async {
+    final body = context.read<AccountViewModel>().feedbackBody;
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    try {
+      await _support(context).sendFeedback(body, origin: origin);
+    } on Exception catch (e, s) {
+      ErrorReporter.report(e, s, reason: 'Feedback could not open');
+      if (context.mounted) showMessage(context, Messages.feedbackFailed);
+    }
+  }
+
+  static SupportService _support(BuildContext context) =>
+      DeviceSupportService(context.read<LinkShareService>());
+
+  Future<void> _openPrivacyPolicy(BuildContext context) async {
+    if (!await _support(context).openPrivacyPolicy() && context.mounted) {
+      showMessage(context, Messages.privacyPolicyFailed);
+    }
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final viewModel = context.read<AccountViewModel>();
+    final ok = await confirmAction(
+      context,
+      title: 'Delete your account?',
+      message:
+          'This deletes every class, student, test and score, on this '
+          'phone and online, and stops every results link you shared. '
+          'You will not be able to sign in with this account again.\n\n'
+          'This cannot be undone.',
+      confirmLabel: 'Delete my account',
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+
+    String? password;
+    if (viewModel.deleteNeedsPassword) {
+      password = await askForText(
+        context,
+        title: 'Type your password',
+        message:
+            'To make sure it is you, type the password you sign in '
+            'with.',
+        label: 'Password',
+        confirmLabel: 'Delete my account',
+        secret: true,
+        destructive: true,
+      );
+      if (password == null || !context.mounted) return;
+    }
+
+    final outcome = await viewModel.deleteAccount(password: password);
+    if (!context.mounted) return;
+    switch (outcome) {
+      case DeleteFailed(:final message):
+        showMessage(context, message);
+      case DeleteDone() || DeleteCancelled():
+        break;
     }
   }
 
@@ -89,7 +170,15 @@ class _AccountView extends StatelessWidget {
     final isAdmin = profile?.can(Permission.manageAccounts) ?? false;
 
     return Scaffold(
-      appBar: PageAppBar(title: const Text('Account')),
+      appBar: PageAppBar(
+        title: const Text('Account'),
+        bottom: viewModel.isDeleting
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(4),
+                child: LinearProgressIndicator(),
+              )
+            : null,
+      ),
       body: PageList(
         children: [
           Row(
@@ -169,10 +258,44 @@ class _AccountView extends StatelessWidget {
                 onTap: () => _showTour(context),
               ),
               ListRow(
+                leading: const _RowIcon(Icons.chat_bubble_outline),
+                title: 'Send feedback',
+                subtitle: 'Tell us what went wrong or what would help',
+                chevron: true,
+                onTap: () => _sendFeedback(context),
+              ),
+              ListRow(
                 leading: const _RowIcon(Icons.logout),
                 title: 'Sign out',
                 onTap: () => _signOut(context),
               ),
+            ],
+          ),
+          const SectionTitle('Your account'),
+          ListGroup(
+            children: [
+              ListRow(
+                leading: const _RowIcon(Icons.privacy_tip_outlined),
+                title: 'Privacy policy',
+                subtitle: 'What eGrado keeps, and where',
+                chevron: true,
+                onTap: () => _openPrivacyPolicy(context),
+              ),
+              if (viewModel.canDeleteAccount)
+                ListRow(
+                  leading: const Icon(
+                    Icons.delete_forever_outlined,
+                    size: 30,
+                    color: AppColors.wrong,
+                  ),
+                  title: viewModel.isDeleting
+                      ? 'Deleting your account…'
+                      : 'Delete my account',
+                  subtitle: 'Removes your account and all its classes',
+                  onTap: viewModel.isDeleting
+                      ? null
+                      : () => _deleteAccount(context),
+                ),
             ],
           ),
           if (version != null) ...[

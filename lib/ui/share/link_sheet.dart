@@ -1,5 +1,7 @@
 import 'package:egrado/domain/results_link.dart';
 import 'package:egrado/ui/core/messages.dart';
+import 'package:egrado/ui/core/navigation.dart';
+import 'package:egrado/ui/share/link_qr.dart';
 import 'package:egrado/ui/share/share_results_view_model.dart';
 import 'package:egrado/ui/students/student_contacts_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
@@ -132,6 +134,15 @@ class _LinkSheet extends StatelessWidget {
                 icon: const Icon(Icons.copy),
                 label: const Text('Copy link'),
                 onPressed: () => _copy(context, link),
+              ),
+              const SizedBox(height: Gap.s),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.qr_code_2),
+                label: const Text('Show QR code'),
+                onPressed: () => openFullScreen<void>(
+                  context,
+                  LinkQrPage(link: link, viewModel: viewModel),
+                ),
               ),
               const SizedBox(height: Gap.s),
               Builder(

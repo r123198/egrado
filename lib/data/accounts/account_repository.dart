@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:egrado/data/sync/sync_tables.dart';
 import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/domain/app_user.dart';
 import 'package:flutter/foundation.dart';
@@ -32,6 +35,22 @@ abstract interface class AccountRepository {
     AccountProfile target, {
     required bool disabled,
   });
+
+  /// Deletes everything kept online for [uid]: the synced classes,
+  /// students, tests and scores, then the profile. Needs a connection.
+  /// Throws [AccountDataException].
+  Future<void> deleteOnlineData(String uid);
+}
+
+/// Online account data could not be deleted, usually for lack of a
+/// connection. Some of it may already be gone.
+class AccountDataException implements Exception {
+  const AccountDataException(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'AccountDataException: $reason';
 }
 
 /// Field names in `users/{uid}`; `firestore.rules` uses the same ones.
@@ -178,6 +197,44 @@ class FirestoreAccountRepository implements AccountRepository {
         'unavailable' => 'No internet connection. Please try again online.',
         _ => 'The change could not be saved. Please try again.',
       });
+    }
+  }
+
+  /// Under Firestore's limit of 500 writes at once.
+  static const _batchSize = 400;
+  static const _timeout = Duration(seconds: 30);
+
+  @override
+  Future<void> deleteOnlineData(String uid) async {
+    try {
+      for (final table in syncTables.reversed) {
+        await _deleteAll(_users.doc(uid).collection(table.name));
+      }
+      // Last: the rules check the profile to allow the deletes above.
+      await _users.doc(uid).delete().timeout(_timeout);
+    } on FirebaseException catch (e) {
+      throw AccountDataException(e.code);
+    } on TimeoutException {
+      throw const AccountDataException('timeout');
+    }
+  }
+
+  /// Asked of the server, so being offline fails at once instead of
+  /// queueing deletes that would run later.
+  Future<void> _deleteAll(
+    CollectionReference<Map<String, Object?>> rows,
+  ) async {
+    while (true) {
+      final page = await rows
+          .limit(_batchSize)
+          .get(const GetOptions(source: Source.server))
+          .timeout(_timeout);
+      if (page.docs.isEmpty) return;
+      final batch = _firestore.batch();
+      for (final doc in page.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit().timeout(_timeout);
     }
   }
 }

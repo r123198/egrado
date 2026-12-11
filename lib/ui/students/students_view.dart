@@ -9,8 +9,8 @@ import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
 import 'package:egrado/ui/students/add_students_view.dart';
 import 'package:egrado/ui/students/student_contacts_view.dart';
+import 'package:egrado/ui/students/student_sheet.dart';
 import 'package:egrado/ui/students/students_view_model.dart';
-import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
@@ -35,21 +35,21 @@ class StudentsPage extends StatelessWidget {
   }
 }
 
-enum _StudentAction { rename, newCode, remove }
-
 class _StudentsView extends StatelessWidget {
   const _StudentsView();
 
   Future<void> _edit(BuildContext context, Student s) async {
     final viewModel = context.read<StudentsViewModel>();
-    final action = await showModalBottomSheet<_StudentAction>(
+    final action = await showModalBottomSheet<StudentAction>(
       context: context,
-      builder: (_) => _StudentActions(student: s),
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => StudentSheet(student: s),
     );
     if (action == null || !context.mounted) return;
     final bool ok;
     switch (action) {
-      case _StudentAction.rename:
+      case StudentAction.rename:
         final name = await askForText(
           context,
           title: 'Student ${s.number}',
@@ -58,7 +58,23 @@ class _StudentsView extends StatelessWidget {
         );
         if (name == null) return;
         ok = await viewModel.rename(s.number, name);
-      case _StudentAction.newCode:
+      case StudentAction.changeId:
+        final id = await askForText(
+          context,
+          title: s.name,
+          label: 'Student ID',
+          initial: s.studentId ?? '',
+        );
+        if (id == null) return;
+        final problem = viewModel.idProblem(s.number, id);
+        if (problem != null) {
+          if (context.mounted) showMessage(context, problem);
+          return;
+        }
+        ok = await viewModel.saveContacts({
+          s.number: (studentId: id, email: s.email),
+        });
+      case StudentAction.newCode:
         final confirmed = await confirmAction(
           context,
           title: 'Give ${s.name} a new code?',
@@ -72,7 +88,7 @@ class _StudentsView extends StatelessWidget {
         );
         if (!confirmed) return;
         ok = await viewModel.replaceCode(s.number);
-      case _StudentAction.remove:
+      case StudentAction.remove:
         final confirmed = await confirmAction(
           context,
           title: 'Remove ${s.name}?',
@@ -88,7 +104,7 @@ class _StudentsView extends StatelessWidget {
     if (!context.mounted) return;
     if (!ok) {
       showMessage(context, Messages.saveFailed);
-    } else if (viewModel.linksOutOfDate && action != _StudentAction.rename) {
+    } else if (viewModel.linksOutOfDate && action != StudentAction.rename) {
       showMessage(context, Messages.linksOutOfDate);
     }
   }
@@ -156,62 +172,16 @@ class _StudentsView extends StatelessWidget {
                   ListRow(
                     leading: NumberBadge(s.number),
                     title: s.name,
-                    subtitle: switch (s.accessCode) {
-                      final code? => 'Code  ${formatAccessCode(code)}',
-                      null => null,
-                    },
+                    subtitle: [
+                      'ID  ${s.studentId ?? 'not added yet'}',
+                      if (s.accessCode case final code?)
+                        'Code  ${formatAccessCode(code)}',
+                    ].join('\n'),
                     onTap: () => _edit(context, s),
                   ),
               ],
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _StudentActions extends StatelessWidget {
-  const _StudentActions({required this.student});
-
-  final Student student;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.m),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '${student.number}.  ${student.name}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: Gap.m),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('Change name'),
-              onPressed: () => Navigator.pop(context, _StudentAction.rename),
-            ),
-            const SizedBox(height: Gap.s),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.key_outlined),
-              label: const Text('Give a new code'),
-              onPressed: () => Navigator.pop(context, _StudentAction.newCode),
-            ),
-            const SizedBox(height: Gap.s),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.person_remove_outlined),
-              label: const Text('Remove from class'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.wrong,
-                side: const BorderSide(color: AppColors.wrong, width: 2),
-              ),
-              onPressed: () => Navigator.pop(context, _StudentAction.remove),
-            ),
-          ],
-        ),
       ),
     );
   }

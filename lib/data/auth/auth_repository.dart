@@ -34,4 +34,14 @@ abstract interface class AuthRepository {
   Future<void> sendPasswordReset(String email);
 
   Future<void> signOut();
+
+  /// Asks the teacher to prove who they are again before something that
+  /// can't be undone: checks [password] for an email account, or opens
+  /// Google's window. Returns false if they closed the Google window.
+  /// Throws [AuthFailure].
+  Future<bool> confirmIdentity({String? password});
+
+  /// Deletes the sign-in itself, which also signs the teacher out. Call
+  /// right after [confirmIdentity]. Throws [AuthFailure].
+  Future<void> deleteSignIn();
 }

@@ -20,6 +20,9 @@ class FakeAuthRepository implements AuthRepository {
   bool googleCancels = false;
   String? lastResetEmail;
 
+  /// Accounts whose sign-in was deleted.
+  final deletedUids = <String>[];
+
   void _set(AppUser? user) {
     _user = user;
     _changes.add(user);
@@ -56,7 +59,11 @@ class FakeAuthRepository implements AuthRepository {
     if (password != 'secret1') {
       throw const AuthFailure('The email or password is not correct.');
     }
-    final user = AppUser(uid: 'u-$email', email: email.trim());
+    final user = AppUser(
+      uid: 'u-$email',
+      email: email.trim(),
+      usesPassword: true,
+    );
     _set(user);
     return user;
   }
@@ -68,7 +75,12 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
   }) async {
     _maybeFail();
-    final user = AppUser(uid: 'u-$email', displayName: name, email: email);
+    final user = AppUser(
+      uid: 'u-$email',
+      displayName: name,
+      email: email,
+      usesPassword: true,
+    );
     _set(user);
     return user;
   }
@@ -81,4 +93,28 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async => _set(null);
+
+  /// Password accounts must give "secret1"; Google ones honour
+  /// [googleCancels] and [nextFailure].
+  @override
+  Future<bool> confirmIdentity({String? password}) async {
+    _maybeFail();
+    final user = _user;
+    if (user == null) throw const AuthFailure('You are signed out.');
+    if (user.usesPassword) {
+      if (password != 'secret1') {
+        throw const AuthFailure('That password is not correct.');
+      }
+      return true;
+    }
+    return !googleCancels;
+  }
+
+  @override
+  Future<void> deleteSignIn() async {
+    _maybeFail();
+    final user = _user;
+    if (user != null) deletedUids.add(user.uid);
+    _set(null);
+  }
 }

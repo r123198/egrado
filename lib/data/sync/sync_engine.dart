@@ -152,13 +152,20 @@ class SyncEngine {
     if (!_disposed) status.value = value;
   }
 
-  void dispose() {
+  /// Stops uploading and downloading for good, e.g. while the account
+  /// is being deleted. [status] stays readable until [dispose].
+  void stop() {
+    if (_disposed) return;
     _disposed = true;
     _debounceTimer?.cancel();
     _retryTimer?.cancel();
     for (final s in _subscriptions) {
       unawaited(s.cancel());
     }
+  }
+
+  void dispose() {
+    stop();
     status.dispose();
   }
 }
