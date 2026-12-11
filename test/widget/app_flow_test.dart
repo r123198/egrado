@@ -1,4 +1,5 @@
 import 'package:egrado/data/database/app_database.dart';
+import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/ui/root/root_view.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +15,7 @@ Future<void> _pumpApp(
   WidgetTester tester, {
   required FakeAuthRepository auth,
   FakeAccountRepository? accounts,
-  bool toured = true,
+  bool guided = true,
   Future<void> Function(AppDatabase db)? seed,
   Size size = const Size(400, 860),
   double textScale = 1,
@@ -25,11 +26,13 @@ Future<void> _pumpApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final db = memoryDatabase();
-  if (seed != null) await tester.runAsync(() => seed(db));
+  await tester.runAsync(() async {
+    if (guided) await DriftWorkspaceRepository(db).setGuideDone();
+    await seed?.call(db);
+  });
   await tester.pumpWidget(
     EgradoApp(
       auth: auth,
-      onboarding: FakeOnboardingRepository(complete: toured),
       accounts: accounts ?? FakeAccountRepository(),
       openDatabase: (_) => db,
     ),
@@ -38,38 +41,128 @@ Future<void> _pumpApp(
 }
 
 void main() {
-  testAppWidgets('first launch: tour, then sign in, then the Tests tab', (
+  testAppWidgets('a new teacher is guided to a class, a step at a time', (
     tester,
   ) async {
-    await _pumpApp(tester, auth: FakeAuthRepository(), toured: false);
-    expect(find.text('Check papers in seconds'), findsOneWidget);
-
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-    }
-    expect(find.text('3. Your grades, ready'), findsOneWidget);
-    await tester.tap(find.text('Get started'));
+    await _pumpApp(tester, auth: FakeAuthRepository(), guided: false);
+    await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome'), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextField, 'Email'), 'a@b.ph');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Password'),
-      'secret1',
+    expect(find.text('Welcome to eGrado'), findsOneWidget);
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Mathematics');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Step 2 of 4'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Rizal');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // Going back keeps what was typed, and doesn't make a second class.
+    expect(find.text('Step 3 of 4'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Mabini');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Cruz, Ana\nReyes, Ben');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 2 students'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Step 4 of 4'), findsOneWidget);
+    await tester.ensureVisible(find.text('Upload Excel file'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Upload Excel file'));
+    await tester.pumpAndSettle();
+    expect(find.text('Feature coming soon'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your class is ready'), findsOneWidget);
+    await tester.tap(find.text('Go to my classes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mathematics · Mabini'), findsOneWidget);
+    expect(find.text('Mathematics · Rizal'), findsNothing);
+    expect(find.textContaining('2 students'), findsOneWidget);
+  });
+
+  testAppWidgets('a new teacher can explore on their own instead', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      auth: FakeAuthRepository(signedIn: teacher),
+      guided: false,
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.tap(find.text('Explore on my own'));
     await tester.pumpAndSettle();
-
-    expect(find.text('My tests'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  testAppWidgets('skip goes straight to sign-in', (tester) async {
-    await _pumpApp(tester, auth: FakeAuthRepository(), toured: false);
-    await tester.tap(find.text('Skip'));
+  testAppWidgets('the guide can be left part-way and opened again', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      auth: FakeAuthRepository(signedIn: teacher),
+      guided: false,
+    );
+    await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
-    expect(find.text('Continue with Google'), findsOneWidget);
+    await tester.tap(find.text('Set up later'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+
+    await tester.tap(find.text('Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Setup guide'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to eGrado'), findsOneWidget);
+    await tester.tap(find.text('Explore on my own'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maria Clara Santos'), findsOneWidget);
+  });
+
+  testAppWidgets('a teacher with classes is not shown the guide', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      auth: FakeAuthRepository(signedIn: teacher),
+      guided: false,
+      seed: seedSchool,
+    );
+    expect(find.text('Welcome to eGrado'), findsNothing);
+    expect(find.text('Science Quiz'), findsOneWidget);
+  });
+
+  testAppWidgets('Account holds the grading system upload, coming soon', (
+    tester,
+  ) async {
+    await _pumpApp(tester, auth: FakeAuthRepository(signedIn: teacher));
+    await tester.tap(find.text('Account'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('I teach'), findsNothing);
+    await tester.tap(find.text('Grading system'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Upload Excel file'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Upload Excel file'));
+    await tester.pumpAndSettle();
+    expect(find.text('Feature coming soon'), findsOneWidget);
   });
 
   testAppWidgets('bottom tabs switch, and the tab bar stays inside a class', (
@@ -93,46 +186,6 @@ void main() {
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
     expect(find.text('Maria Clara Santos'), findsOneWidget);
-  });
-
-  testAppWidgets('switching to college closes the deleted class everywhere', (
-    tester,
-  ) async {
-    await _pumpApp(
-      tester,
-      auth: FakeAuthRepository(signedIn: teacher),
-      seed: seedSchool,
-    );
-    // A class left open in the Classes tab.
-    await tester.tap(find.text('Classes'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Grade 7 – Rizal'));
-    await tester.pumpAndSettle();
-    expect(find.text('3 in this class'), findsOneWidget);
-
-    await tester.tap(find.text('Account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('I teach: DepEd · Kinder to Grade 12'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('College'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete all and switch'));
-    await tester.pumpAndSettle();
-
-    // Back on an empty Classes list, not a screen for a deleted class.
-    expect(find.text('No classes yet'), findsOneWidget);
-    expect(find.text('3 in this class'), findsNothing);
-    await tester.tap(find.text('Tests'));
-    await tester.pumpAndSettle();
-    expect(find.text('Science Quiz'), findsNothing);
-
-    // The next class is college, with no question asked.
-    await tester.tap(find.text('Classes'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add a class'));
-    await tester.pumpAndSettle();
-    expect(find.text('Where do you teach?'), findsNothing);
-    expect(find.textContaining('NCM 107'), findsOneWidget);
   });
 
   testAppWidgets(
@@ -203,22 +256,37 @@ void main() {
   });
 
   group('large text on a small phone', () {
-    testAppWidgets('tour, sign-in and tabs have no overflow at 1.6×', (
+    testAppWidgets('guide, sign-in and tabs have no overflow at 1.6×', (
       tester,
     ) async {
       const small = Size(360, 740);
       await _pumpApp(
         tester,
         auth: FakeAuthRepository(),
-        toured: false,
+        guided: false,
         size: small,
         textScale: 1.6,
       );
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Skip'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
       await tester.tap(find.text('Continue with Google'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'welcome');
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      for (final word in ['Mathematics', 'Grade 7 – Sampaguita']) {
+        expect(tester.takeException(), isNull, reason: word);
+        await tester.enterText(find.byType(TextField), word);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull, reason: 'students');
+      await tester.tap(find.text('Skip this step'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'grading');
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'done');
+      await tester.tap(find.text('Go to my classes'));
       await tester.pumpAndSettle();
       for (final tab in ['Classes', 'Account', 'Tests']) {
         await tester.tap(find.text(tab).last);

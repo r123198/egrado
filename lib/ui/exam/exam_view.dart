@@ -2,6 +2,7 @@ import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/result_repository.dart';
 import 'package:egrado/domain/exam.dart';
+import 'package:egrado/domain/results_link.dart';
 import 'package:egrado/services/results_export_service.dart';
 import 'package:egrado/services/sheet_print_service.dart';
 import 'package:egrado/ui/answer_key/answer_key_view.dart';
@@ -14,6 +15,7 @@ import 'package:egrado/ui/exam/test_action_bar.dart';
 import 'package:egrado/ui/exam_form/exam_form_view.dart';
 import 'package:egrado/ui/scan/result_review_view.dart';
 import 'package:egrado/ui/scan/scan_session_view.dart';
+import 'package:egrado/ui/share/share_results_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
@@ -113,6 +115,14 @@ class _ExamView extends StatelessWidget {
           Builder(
             builder: (menuContext) => MoreMenu(
               items: [
+                MoreMenuItem(
+                  icon: Icons.send_outlined,
+                  label: 'Share results',
+                  onTap: () => _open(
+                    context,
+                    ShareResultsPage(exam.classId, scope: TestScope(exam.id)),
+                  ),
+                ),
                 MoreMenuItem(
                   icon: Icons.ios_share,
                   label: 'Export scores',

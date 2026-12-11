@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/exam_result.dart';
 import 'package:egrado/domain/school_class.dart';
+import 'package:egrado/grading/grade_summary.dart';
+import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/omr/omr_reading.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
@@ -78,6 +80,16 @@ class FakeExportService implements ResultsExportService {
     required List<ExamResult> results,
     Rect? origin,
   }) async => exported = results;
+
+  List<StudentGrades>? exportedGrades;
+
+  @override
+  Future<void> exportGrades({
+    required SchoolClass schoolClass,
+    required GradingScheme scheme,
+    required List<StudentGrades> grades,
+    Rect? origin,
+  }) async => exportedGrades = grades;
 }
 
 OmrReading reading({

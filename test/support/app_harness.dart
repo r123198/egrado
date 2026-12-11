@@ -1,7 +1,9 @@
 import 'package:egrado/app_providers.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
 import 'package:egrado/data/database/app_database.dart';
+import 'package:egrado/data/links/results_link_repository.dart';
 import 'package:egrado/omr/omr_reading.dart';
+import 'package:egrado/services/link_share_service.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
 import 'package:egrado/services/sheet_reader.dart';
@@ -28,6 +30,8 @@ Future<AppDatabase> pumpPage(
   SheetReader? reader,
   NameListReader? nameReader,
   AuthRepository? auth,
+  ResultsLinkRepository? links,
+  LinkShareService? linkSharer,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -43,6 +47,8 @@ Future<AppDatabase> pumpPage(
         ChangeNotifierProvider(create: (_) => ShellViewModel()),
         ...appProviders(
           database: db,
+          links: links,
+          linkSharer: linkSharer,
           photos: photos ?? FakePhotoService(),
           reader:
               reader ??

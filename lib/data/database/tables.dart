@@ -62,6 +62,12 @@ class Students extends Table {
   /// the upgrade then gives every student a real code.
   TextColumn get accessCode => text().withDefault(const Constant(''))();
 
+  /// The school's ID for the student; null until the teacher saves it.
+  TextColumn get studentId => text().nullable()();
+
+  /// Where to email the student their results link.
+  TextColumn get email => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {classId, number};
 }

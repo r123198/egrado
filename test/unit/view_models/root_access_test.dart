@@ -12,7 +12,6 @@ void main() {
   }) async {
     final viewModel = RootViewModel(
       FakeAuthRepository(signedIn: teacher),
-      FakeOnboardingRepository(complete: true),
       accounts,
       profileWait: wait,
     );

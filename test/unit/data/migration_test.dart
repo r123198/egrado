@@ -131,10 +131,10 @@ void main() {
         'c1',
         policyId: do8s2015.id,
         subjectGroupId: null,
-        customScheme: collegeScheme,
+        customScheme: defaultScheme,
       );
       final custom = (await classes.watchClass('c1').first)?.customScheme;
-      expect(custom?.id, collegeScheme.id);
+      expect(custom?.id, defaultScheme.id);
       expect(custom?.leaves.map((l) => l.id), [
         'quizzes',
         'assignments',
@@ -221,7 +221,7 @@ void main() {
       (await attendance.watchMarks('c1').first).single.status,
       AttendanceStatus.late,
     );
-    expect(db.schemaVersion, 9);
+    expect(db.schemaVersion, 10);
     // Classes from before have no parts: they keep their name.
     final old = await DriftClassRepository(db).watchClass('c1').first;
     expect(old?.name, 'Grade 7 – Rizal');

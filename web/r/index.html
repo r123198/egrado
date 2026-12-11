@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1B4F8A">
+  <title>My results – eGrado</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/r/results.css">
+  <script type="module" src="/r/results.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <p class="class-name" id="class-name">eGrado</p>
+    <h1 id="title">My results</h1>
+    <p class="as-of" id="as-of"></p>
+  </header>
+  <main>
+    <p class="notice" id="status" role="status">Opening the link…</p>
+    <form id="sign-in" hidden novalidate>
+      <label for="student-id">Student ID</label>
+      <input id="student-id" name="student-id" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="id-help">
+      <p class="help" id="id-help">No Student ID? Type your class number.</p>
+      <label for="code">Personal code</label>
+      <input id="code" name="code" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-234" aria-describedby="code-help">
+      <p class="help" id="code-help">The 6 characters on the card from your teacher.</p>
+      <p class="error" id="error" role="alert" hidden></p>
+      <button type="submit" id="submit">See my results</button>
+    </form>
+    <div id="results" hidden></div>
+    <noscript><p class="notice">Turn on JavaScript to see your results.</p></noscript>
+  </main>
+  <footer>Only you and your teacher can see these results. Keep your code to yourself.</footer>
+</body>
+</html>

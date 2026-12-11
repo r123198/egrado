@@ -23,10 +23,10 @@ TermGrade _grade(
   List<TaskScore> scores, {
   int student = 1,
 }) => computePeriodGrades(
-  scheme: collegeScheme,
+  scheme: defaultScheme,
   period: 1,
   studentNumbers: [student],
-  activitiesByPeriod: taskActivities(collegeScheme, tasks, scores),
+  activitiesByPeriod: taskActivities(defaultScheme, tasks, scores),
 ).single;
 
 void main() {
@@ -49,7 +49,7 @@ void main() {
     expect(g.components['class_standing']!.percentage, closeTo(91.15, 1e-9));
     expect(g.initialGrade, closeTo(83.43333, 1e-4));
     expect(g.grade, 83);
-    expect(collegeScheme.scale.mark(g.grade!), '2.50');
+    expect(defaultScheme.scale.mark(g.grade!), '2.50');
   });
 
   test('an excused task is left out instead of counting as 0', () {
@@ -64,8 +64,22 @@ void main() {
     expect(g.missedActivities, 0);
   });
 
+  test('work nobody has a score for yet is not counted as 0', () {
+    final g = _grade(tasks, [
+      _score('quiz', 1, const ScoredMark(20)),
+      _score('attitude', 1, const ScoredMark(10)),
+      _score('assignment', 1, const ScoredMark(95)),
+    ]);
+    // The exam is on the sheet but not given yet.
+    expect(g.grade, isNull);
+    expect(g.missingComponents.single.id, 'term_exam');
+    expect(g.missedActivities, 0);
+  });
+
   test('a blank counts as 0 and is reported as missed', () {
     final g = _grade(tasks, [
+      // Someone else has a score, so the activity was given.
+      _score('attitude', 2, const ScoredMark(9)),
       _score('quiz', 1, const ScoredMark(20)),
       _score('assignment', 1, const ScoredMark(95)),
       _score('exam', 1, const ScoredMark(68)),
@@ -87,7 +101,7 @@ void main() {
   });
 
   test('a task under a category the rules lack is left out', () {
-    final byPeriod = taskActivities(collegeScheme, [
+    final byPeriod = taskActivities(defaultScheme, [
       _task('ww', 'writtenWork', 10),
     ], const []);
     expect(byPeriod, isEmpty);
@@ -95,7 +109,7 @@ void main() {
 
   test('scanned tests and tasks are merged per period', () {
     final merged = allGradedActivities(
-      collegeScheme,
+      defaultScheme,
       exams: const [],
       results: const [],
       tasks: [...tasks, _task('later', 'quizzes', 10, period: 2)],

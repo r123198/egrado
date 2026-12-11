@@ -11,12 +11,14 @@ import 'package:provider/provider.dart';
 /// phone; a side rail on a tablet or in the browser. Each tab keeps its own
 /// history, so the tabs stay visible while moving around inside one.
 class ShellPage extends StatelessWidget {
-  const ShellPage({super.key});
+  const ShellPage({super.key, this.initialTab = AppTab.tests});
+
+  final AppTab initialTab;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => ShellViewModel(),
+      create: (_) => ShellViewModel(initialTab: initialTab),
       child: const _ShellView(),
     );
   }
@@ -52,19 +54,6 @@ class _ShellViewState extends State<_ShellView> {
     AppTab.account: AccountPage(),
   };
 
-  int _seenResets = 0;
-
-  /// After the workspace was emptied, nothing open can still be shown.
-  void _closeEverythingIfReset(ShellViewModel viewModel) {
-    if (viewModel.resets == _seenResets) return;
-    _seenResets = viewModel.resets;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      for (final navigator in _navigators.values) {
-        navigator.currentState?.popUntil((route) => route.isFirst);
-      }
-    });
-  }
-
   void _select(ShellViewModel viewModel, int index) {
     final tab = AppTab.values[index];
     if (viewModel.select(tab)) {
@@ -75,7 +64,6 @@ class _ShellViewState extends State<_ShellView> {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<ShellViewModel>();
-    _closeEverythingIfReset(viewModel);
     final current = viewModel.tab;
     final wide = MediaQuery.sizeOf(context).width >= Breakpoints.medium;
 

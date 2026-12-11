@@ -1,7 +1,6 @@
 import 'package:egrado/domain/class_identity.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/school_class.dart';
-import 'package:egrado/domain/teaching_level.dart';
 
 /// One class of the sample workspace: a subject, a block, its students.
 typedef SampleClass = ({ClassIdentity identity, List<Student> students});
@@ -16,8 +15,6 @@ abstract final class SampleWorkspace {
   /// The test account that gets these classes (debug builds only).
   static const accountEmail = 'engpa@email.com';
 
-  static const level = TeachingLevel.college;
-
   /// Classes an earlier sample gave this account. A workspace holding
   /// only these is replaced by the current sample.
   static const retiredClassNames = {'Grade 7 – Sampaguita'};
@@ -28,10 +25,7 @@ abstract final class SampleWorkspace {
   ];
 
   /// The class the sample quiz and papers belong to.
-  static const quizClass = ClassIdentity.college(
-    subject: 'NCM 107',
-    block: 'BSN 2G',
-  );
+  static const quizClass = ClassIdentity(subject: 'NCM 107', section: 'BSN 2G');
 
   static const SampleClass _quizClass = (
     identity: quizClass,
@@ -41,14 +35,14 @@ abstract final class SampleWorkspace {
   static const List<SampleClass> classes = [
     _quizClass,
     (
-      identity: ClassIdentity.college(subject: 'NCM 107', block: 'BSN 2H'),
+      identity: ClassIdentity(subject: 'NCM 107', section: 'BSN 2H'),
       students: [
         Student(number: 1, name: 'Garcia, Jose'),
         Student(number: 2, name: 'Reyes, Ana'),
       ],
     ),
     (
-      identity: ClassIdentity.college(subject: 'NCM 109', block: 'BSN 3A'),
+      identity: ClassIdentity(subject: 'NCM 109', section: 'BSN 3A'),
       students: [
         Student(number: 1, name: 'Bautista, Carlo'),
         Student(number: 2, name: 'Mendoza, Liza'),
@@ -62,7 +56,7 @@ abstract final class SampleWorkspace {
   static const questionCount = 20;
   static const choiceCount = 4;
 
-  /// Prelim, Quizzes & Activities (see `collegeScheme`).
+  /// Prelim, Quizzes & Activities (see `defaultScheme`).
   static const gradeTag = GradeTag(period: 1, categoryId: 'quizzes');
 
   // A=0 B=1 C=2 D=3.

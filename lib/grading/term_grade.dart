@@ -21,8 +21,8 @@ class GradedActivity {
   /// by hand (a rubric out of 2.5).
   final num highestScore;
 
-  /// Raw score per student number. A student without an entry gets 0, the
-  /// same as a blank cell in a class record.
+  /// Raw score per student number. A student without an entry gets 0, but
+  /// while nobody has one the activity doesn't count at all.
   final Map<int, num> scores;
 
   /// Students this activity doesn't count for (excused, e.g. a valid
@@ -126,6 +126,9 @@ class _PeriodRun {
   }) {
     final leafIds = {for (final l in scheme.leaves) l.id};
     for (final a in activities) {
+      // Nobody has a score yet: not given, or not checked. Counting it
+      // would give the whole class a 0 for it.
+      if (a.scores.isEmpty) continue;
       if (a.highestScore > 0 && leafIds.contains(a.categoryId)) {
         (_byLeaf[a.categoryId] ??= []).add(a);
       }
@@ -274,7 +277,7 @@ class _PeriodRun {
       categories.fold<double>(0, (sum, c) => sum + c.weight);
 }
 
-/// Final grade: the average of the period grades, rounded to a whole
+/// Final grade when periods stand alone: the average of the period grades, rounded to a whole
 /// number (DO 015 s. 2026 para 52). Null until every period has a grade.
 int? finalGrade(List<int?> periodGrades) {
   if (periodGrades.isEmpty || periodGrades.any((g) => g == null)) return null;

@@ -22,7 +22,7 @@ Future<void> _college(AppDatabase db) async {
     'c1',
     policyId: do015Sy2026.id,
     subjectGroupId: null,
-    customScheme: collegeScheme,
+    customScheme: defaultScheme,
   );
 }
 

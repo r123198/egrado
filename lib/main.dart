@@ -1,6 +1,6 @@
 import 'package:egrado/data/accounts/account_repository.dart';
 import 'package:egrado/data/auth/firebase_auth_repository.dart';
-import 'package:egrado/data/preferences/onboarding_repository.dart';
+import 'package:egrado/data/links/firestore_results_links.dart';
 import 'package:egrado/data/sync/firestore_sync_remote.dart';
 import 'package:egrado/firebase_options.dart';
 import 'package:egrado/ui/root/root_view.dart';
@@ -13,9 +13,9 @@ Future<void> main() async {
   runApp(
     EgradoApp(
       auth: FirebaseAuthRepository(),
-      onboarding: PrefsOnboardingRepository(),
       accounts: FirestoreAccountRepository(),
       openSync: FirestoreSyncRemote.new,
+      openLinks: FirestoreResultsLinks.new,
     ),
   );
 }

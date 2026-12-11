@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:egrado/data/auth/auth_repository.dart';
-import 'package:egrado/data/preferences/onboarding_repository.dart';
 import 'package:egrado/domain/app_user.dart';
 
 const teacher = AppUser(
@@ -82,16 +81,4 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async => _set(null);
-}
-
-class FakeOnboardingRepository implements OnboardingRepository {
-  FakeOnboardingRepository({this.complete = false});
-
-  bool complete;
-
-  @override
-  Future<bool> isComplete() async => complete;
-
-  @override
-  Future<void> markComplete() async => complete = true;
 }

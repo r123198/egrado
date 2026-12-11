@@ -36,7 +36,7 @@ List<GradedActivity> _prelim({required int attitude}) => [
 
 TermGrade _college(int period, Map<int, List<GradedActivity>> activities) =>
     computePeriodGrades(
-      scheme: collegeScheme,
+      scheme: defaultScheme,
       period: period,
       studentNumbers: [1],
       activitiesByPeriod: activities,
@@ -55,8 +55,8 @@ void main() {
       );
       expect(g.components['term_exam']!.percentage, 68);
       expect(g.grade, 74);
-      expect(collegeScheme.scale.mark(74), '5.00');
-      expect(collegeScheme.scale.passes(74), isFalse);
+      expect(defaultScheme.scale.mark(74), '5.00');
+      expect(defaultScheme.scale.passes(74), isFalse);
     });
 
     test('averages each activity, whatever its length', () {
@@ -74,8 +74,8 @@ void main() {
       final g = _college(1, {1: _prelim(attitude: 100)});
       expect(g.initialGrade, closeTo(80.14722222, 1e-6));
       expect(g.grade, 80);
-      expect(collegeScheme.scale.mark(80), '2.75');
-      expect(collegeScheme.scale.passes(80), isTrue);
+      expect(defaultScheme.scale.mark(80), '2.75');
+      expect(defaultScheme.scale.passes(80), isTrue);
     });
 
     test('Midterm is ⅓ the Prelim grade + ⅔ its own score', () {
@@ -89,7 +89,7 @@ void main() {
       });
       expect(g.periodScore, closeTo(92.33333333, 1e-6));
       expect(g.initialGrade, closeTo(86.3462963, 1e-6));
-      expect(collegeScheme.scale.mark(g.grade!), '2.25');
+      expect(defaultScheme.scale.mark(g.grade!), '2.25');
     });
 
     test('no Midterm grade while Prelim is incomplete', () {
@@ -119,12 +119,12 @@ void main() {
 
     test('every mark on the scale is reachable', () {
       final marks = {
-        for (var g = 60; g <= 100; g++) collegeScheme.scale.mark(g),
+        for (var g = 60; g <= 100; g++) defaultScheme.scale.mark(g),
       };
       expect(marks, hasLength(10));
-      expect(collegeScheme.scale.mark(99), '1.00');
-      expect(collegeScheme.scale.mark(98), '1.25');
-      expect(collegeScheme.scale.mark(75), '3.00');
+      expect(defaultScheme.scale.mark(99), '1.00');
+      expect(defaultScheme.scale.mark(98), '1.25');
+      expect(defaultScheme.scale.mark(75), '3.00');
     });
   });
 
@@ -136,14 +136,14 @@ void main() {
       final back = GradingScheme.fromJson(json);
       expect(back?.isDepEd, isTrue);
       expect(back?.roundsSteps, isTrue);
-      expect(GradingScheme.fromJson(collegeScheme.toJson())?.isDepEd, isFalse);
+      expect(GradingScheme.fromJson(defaultScheme.toJson())?.isDepEd, isFalse);
     });
 
     test('survives a round trip through JSON', () {
-      final json = jsonDecode(jsonEncode(collegeScheme.toJson()));
+      final json = jsonDecode(jsonEncode(defaultScheme.toJson()));
       final back = GradingScheme.fromJson(json)!;
-      expect(back.id, collegeScheme.id);
-      expect(back.periodNames, collegeScheme.periodNames);
+      expect(back.id, defaultScheme.id);
+      expect(back.periodNames, defaultScheme.periodNames);
       expect(back.previousWeight, 1);
       expect(back.currentWeight, 2);
       expect(back.scale.marksFirst, isTrue);
@@ -160,7 +160,7 @@ void main() {
     });
 
     test('rejects anything that is not a usable scheme', () {
-      final good = collegeScheme.toJson();
+      final good = defaultScheme.toJson();
       expect(GradingScheme.fromJson(null), isNull);
       expect(GradingScheme.fromJson('scheme'), isNull);
       expect(
@@ -278,13 +278,13 @@ void main() {
 
     test('a category the scheme lacks does not count', () {
       expect(
-        effectiveTag(tag(DepEdCategory.writtenWork), collegeScheme),
+        effectiveTag(tag(DepEdCategory.writtenWork), defaultScheme),
         isNull,
       );
-      expect(effectiveTag(tag(DepEdCategory.termExam), collegeScheme), isNull);
+      expect(effectiveTag(tag(DepEdCategory.termExam), defaultScheme), isNull);
       expect(effectiveTag(tag('quizzes'), do015), isNull);
       expect(
-        effectiveTag(tag('quizzes'), collegeScheme)?.categoryId,
+        effectiveTag(tag('quizzes'), defaultScheme)?.categoryId,
         'quizzes',
       );
     });
@@ -292,7 +292,7 @@ void main() {
 
   group('SchemeEditorViewModel', () {
     test('changes weights and shows the shares', () {
-      final vm = SchemeEditorViewModel(collegeScheme)
+      final vm = SchemeEditorViewModel(defaultScheme)
         ..setWeight('class_standing', '60')
         ..setWeight('term_exam', '40');
       final [standing, exam] = vm.scheme.categories;
@@ -303,7 +303,7 @@ void main() {
     });
 
     test('adds, renames and removes categories without reusing ids', () {
-      final vm = SchemeEditorViewModel(collegeScheme)
+      final vm = SchemeEditorViewModel(defaultScheme)
         ..add()
         ..add(parentId: 'class_standing');
       final ids = vm.scheme.leaves.map((l) => l.id).toList();
@@ -318,11 +318,11 @@ void main() {
       vm.remove('quizzes');
       expect(vm.scheme.leaf('quizzes'), isNull);
       // The scheme it started from is untouched.
-      expect(collegeScheme.leaf('quizzes'), isNotNull);
+      expect(defaultScheme.leaf('quizzes'), isNotNull);
     });
 
     test('explains what is wrong instead of saving it', () {
-      final vm = SchemeEditorViewModel(collegeScheme)
+      final vm = SchemeEditorViewModel(defaultScheme)
         ..setWeight('class_standing', 'abc')
         ..setWeight('term_exam', '');
       expect(vm.problem, contains('weight above 0'));
@@ -333,7 +333,7 @@ void main() {
     });
 
     test('turning carry-over off and on keeps the ratio', () {
-      final vm = SchemeEditorViewModel(collegeScheme);
+      final vm = SchemeEditorViewModel(defaultScheme);
       expect(vm.previousShare, '33.3%');
       vm.setCarriesPrevious(false);
       expect(vm.scheme.carriesPrevious, isFalse);

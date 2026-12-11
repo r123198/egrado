@@ -3,13 +3,12 @@ import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
-import 'package:egrado/data/repositories/workspace_repository.dart';
-import 'package:egrado/domain/teaching_level.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/ui/core/loading_scaffold.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
 import 'package:egrado/ui/grades/fill_record_view.dart';
+import 'package:egrado/ui/grades/grade_summary_view.dart';
 import 'package:egrado/ui/grades/grades_view_model.dart';
 import 'package:egrado/ui/grades/grading_setup_sheet.dart';
 import 'package:egrado/ui/score_sheet/score_sheet_view.dart';
@@ -21,7 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 /// A class's grades per grading period under its grading scheme, and
-/// (for DepEd) the way into filling the teacher's E-Class Record.
+/// (for a class on DepEd's rules) the way into filling the teacher's E-Class Record.
 class GradesPage extends StatelessWidget {
   const GradesPage(this.classId, {super.key});
 
@@ -35,7 +34,6 @@ class GradesPage extends StatelessWidget {
         classes: context.read<ClassRepository>(),
         exams: context.read<ExamRepository>(),
         records: context.read<ClassRecordRepository>(),
-        workspace: context.read<WorkspaceRepository>(),
         tasks: context.read<GradedTaskRepository>(),
         attendance: context.read<AttendanceRepository>(),
       ),
@@ -49,25 +47,13 @@ class _GradesView extends StatelessWidget {
 
   Future<void> _setup(BuildContext context) async {
     final viewModel = context.read<GradesViewModel>();
-    final chosen = await showModalBottomSheet<GradingChoice>(
+    final chosen = await showModalBottomSheet<GradingScheme>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => GradingSetupSheet(
-        level: viewModel.level,
-        policy: viewModel.policy,
-        subject: viewModel.subject,
-        customScheme: viewModel.customScheme,
-        depEdWeights: viewModel.changedDepEdWeights,
-      ),
+      builder: (_) => GradingSetupSheet(viewModel.scheme),
     );
     if (chosen == null || !context.mounted) return;
-    final saved = await switch (chosen) {
-      DepEdChoice(:final policy, :final subject) => viewModel.setGrading(
-        policy,
-        subject,
-      ),
-      CustomChoice(:final scheme) => viewModel.setCustomScheme(scheme),
-    };
+    final saved = await viewModel.setCustomScheme(chosen);
     if (!saved && context.mounted) showMessage(context, Messages.saveFailed);
   }
 
@@ -97,9 +83,7 @@ class _GradesView extends StatelessWidget {
                   color: AppColors.primary,
                 ),
                 title: !isSetUp
-                    ? viewModel.level == TeachingLevel.college
-                          ? 'Choose the grading rules'
-                          : 'Choose the subject'
+                    ? 'Set the grading rules'
                     : viewModel.customScheme?.label ??
                           viewModel.subject?.label ??
                           scheme.label,
@@ -136,6 +120,21 @@ class _GradesView extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (isSetUp)
+                ListRow(
+                  leading: const Icon(
+                    Icons.summarize_outlined,
+                    size: 34,
+                    color: AppColors.primary,
+                  ),
+                  title: 'Grades summary',
+                  subtitle: 'Every period and the final grade',
+                  chevron: true,
+                  onTap: () => openInTab<void>(
+                    context,
+                    GradeSummaryPage(viewModel.classId),
+                  ),
+                ),
               if (scheme.isDepEd)
                 ListRow(
                   leading: const Icon(
@@ -170,7 +169,7 @@ class _GradesView extends StatelessWidget {
           if (!isSetUp)
             const EmptyState(
               icon: Icons.rule,
-              title: 'Choose the subject first',
+              title: 'Set the grading rules first',
               message: 'Tap the row above so the app knows the weights.',
             )
           else ...[

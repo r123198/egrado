@@ -21,23 +21,22 @@ void main() {
     await tester.tap(find.text('Grades'));
     await tester.pumpAndSettle();
     expect(find.byType(GradesPage), findsOneWidget);
-    expect(find.text('Choose the subject'), findsOneWidget);
+    expect(find.text('Set the grading rules'), findsOneWidget);
   });
 
-  testAppWidgets('teacher picks the subject, and the weights show', (
+  testAppWidgets('grading rules not set yet can be accepted as they are', (
     tester,
   ) async {
     await pumpPage(tester, const GradesPage('c1'), seed: seedSchool);
-    await tester.tap(find.text('Choose the subject'));
+    await tester.tap(find.text('Set the grading rules'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('subject-do015_2026')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('MAPEH, EPP/TLE').last);
-    await tester.pumpAndSettle();
+    // Nothing about which kind of school this is.
+    expect(find.text('DepEd order'), findsNothing);
+    expect(find.text('Written Work'), findsOneWidget);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('MAPEH, EPP/TLE'), findsOneWidget);
-    expect(find.textContaining('WW 20% · PT 60% · Exam 20%'), findsOneWidget);
+    expect(find.textContaining('WW 20% · PT 50% · Exam 30%'), findsOneWidget);
+    expect(find.text('Score sheet'), findsOneWidget);
   });
 
   testAppWidgets('untagged tests are pointed out on the Grades screen', (

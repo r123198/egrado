@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:egrado/data/repositories/attendance_repository.dart';
 import 'package:egrado/data/repositories/class_record_repository.dart';
@@ -596,6 +597,22 @@ class ScoreSheetViewModel extends ViewModel {
     };
     if (blanks.isEmpty) return 0;
     return await _save(taskId, blanks) ? blanks.length : null;
+  }
+
+  /// Adds [points] to every score on [taskId], up to the highest possible
+  /// score. Blanks and excused students are left as they are. Returns how
+  /// many scores went up, or null when saving failed.
+  Future<int?> addBonus(String taskId, double points) async {
+    final column = _taskColumn(taskId);
+    if (column == null || points <= 0) return 0;
+    final highest = column.task.highestScore;
+    final raised = <int, TaskMark?>{
+      for (final MapEntry(key: n, value: mark) in column.marks.entries)
+        if (mark case ScoredMark(:final score) when score < highest)
+          n: ScoredMark(min(score + points, highest)),
+    };
+    if (raised.isEmpty) return 0;
+    return await _save(taskId, raised) ? raised.length : null;
   }
 
   /// Removes every mark on [taskId].

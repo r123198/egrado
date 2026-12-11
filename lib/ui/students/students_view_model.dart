@@ -1,11 +1,19 @@
+import 'package:egrado/data/links/results_link_repository.dart';
+import 'package:egrado/data/links/results_publisher.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/services/sheet_print_service.dart';
 import 'package:egrado/ui/core/view_model.dart';
 import 'package:egrado/ui/core/action_outcome.dart';
+import 'package:flutter/foundation.dart';
 
 class StudentsViewModel extends ViewModel {
-  StudentsViewModel(this.classId, this._classes, this._printer) {
+  StudentsViewModel(
+    this.classId,
+    this._classes,
+    this._printer, {
+    this._publisher,
+  }) {
     listen(_classes.watchClass(classId), (c) {
       _schoolClass = c;
       _isLoaded = true;
@@ -16,6 +24,13 @@ class StudentsViewModel extends ViewModel {
   final String classId;
   final ClassRepository _classes;
   final SheetPrintService _printer;
+
+  /// Keeps results links in step with the class list.
+  final ResultsPublisher? _publisher;
+
+  /// The last change was saved here but didn't reach the results links.
+  bool get linksOutOfDate => _linksOutOfDate;
+  bool _linksOutOfDate = false;
 
   SchoolClass? _schoolClass;
   bool _isLoaded = false;
@@ -29,11 +44,29 @@ class StudentsViewModel extends ViewModel {
       runCommand(() => _classes.renameStudent(classId, number, name.trim()));
 
   Future<bool> remove(int number) =>
-      runCommand(() => _classes.removeStudent(classId, number));
+      _saveAndFollow(() => _classes.removeStudent(classId, number));
+
+  /// Saves a change to who students are, then makes links follow it.
+  Future<bool> _saveAndFollow(Future<void> Function() save) async {
+    final before = students;
+    _linksOutOfDate = false;
+    if (!await runCommand(save)) return false;
+    try {
+      await _publisher?.followStudents(classId, before);
+    } on ResultsLinkException catch (e) {
+      debugPrint('$runtimeType links: $e');
+      _linksOutOfDate = true;
+    }
+    return true;
+  }
 
   /// The student's old code stops working.
   Future<bool> replaceCode(int number) =>
-      runCommand(() => _classes.replaceAccessCode(classId, number));
+      _saveAndFollow(() => _classes.replaceAccessCode(classId, number));
+
+  /// Saves IDs and emails, by student number.
+  Future<bool> saveContacts(Map<int, StudentContact> contacts) =>
+      _saveAndFollow(() => _classes.setContacts(classId, contacts));
 
   Future<ActionOutcome> printCodeCards() async {
     final schoolClass = _schoolClass;

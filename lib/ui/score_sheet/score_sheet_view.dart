@@ -11,6 +11,7 @@ import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/score_sheet/attendance_tab.dart';
 import 'package:egrado/ui/score_sheet/attendance_view_model.dart';
 import 'package:egrado/ui/score_sheet/attitude_tab.dart';
+import 'package:egrado/ui/score_sheet/bonus_points_dialog.dart';
 import 'package:egrado/ui/score_sheet/column_actions_sheet.dart';
 import 'package:egrado/ui/score_sheet/score_cells.dart';
 import 'package:egrado/ui/score_sheet/score_grid.dart';
@@ -197,6 +198,17 @@ class _ScoreSheetViewState extends State<_ScoreSheetView>
         await _fill(task, ScoredMark(task.highestScore), 'full marks');
       case ColumnAction.fillExcused:
         await _fill(task, const ExcusedMark(), 'excused');
+      case ColumnAction.addPoints:
+        final points = await askBonusPoints(context, task);
+        if (points == null || !mounted) return;
+        final raised = await vm.addBonus(task.id, points);
+        if (!mounted) return;
+        showMessage(
+          context,
+          raised == null
+              ? Messages.saveFailed
+              : '$raised ${raised == 1 ? 'score' : 'scores'} went up.',
+        );
       case ColumnAction.clear:
         final ok = await confirmAction(
           context,

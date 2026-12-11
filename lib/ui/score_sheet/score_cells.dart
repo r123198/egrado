@@ -368,27 +368,31 @@ class GradeCell extends StatelessWidget {
             bottom: BorderSide(color: AppColors.line),
           ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              big,
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w700,
-                color: passes ? AppColors.ink : AppColors.wrong,
+        // Shrinks rather than overflows at large text sizes.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                big,
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w700,
+                  color: passes ? AppColors.ink : AppColors.wrong,
+                ),
               ),
-            ),
-            Text(
-              small,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                color: passes ? AppColors.inkMuted : AppColors.wrong,
+              Text(
+                small,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: passes ? AppColors.inkMuted : AppColors.wrong,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

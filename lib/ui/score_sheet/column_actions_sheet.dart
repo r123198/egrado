@@ -5,7 +5,15 @@ import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 
 /// What the teacher chose to do with a hand-scored column.
-enum ColumnAction { edit, fillFull, fillExcused, clear, delete, openRubric }
+enum ColumnAction {
+  edit,
+  fillFull,
+  fillExcused,
+  addPoints,
+  clear,
+  delete,
+  openRubric,
+}
 
 /// Actions for one column. A scanned test only explains where its scores
 /// come from. Pops a [ColumnAction], or null.
@@ -99,6 +107,14 @@ class ColumnActionsSheet extends StatelessWidget {
                           Navigator.pop(context, ColumnAction.fillExcused),
                     ),
                   ],
+                  if (column.marks.values.any((m) => m is ScoredMark))
+                    ListRow(
+                      leading: const Icon(Icons.exposure_plus_1),
+                      title: 'Add bonus points',
+                      subtitle: 'For every student with a score',
+                      onTap: () =>
+                          Navigator.pop(context, ColumnAction.addPoints),
+                    ),
                   ListRow(
                     leading: const Icon(Icons.backspace_outlined),
                     title: 'Clear all scores',

@@ -1,0 +1,193 @@
+{
+  "semester": {
+    "v": 1,
+    "name": "Dela Cruz, Juan",
+    "terms": [
+      {
+        "name": "Prelim",
+        "grade": {
+          "number": 84,
+          "mark": "2.25",
+          "marksFirst": true,
+          "passed": true
+        },
+        "parts": [
+          {
+            "label": "Quizzes & Activities",
+            "share": 46.7,
+            "percent": 84.0,
+            "items": [
+              {
+                "title": "Quizzes & Activities 1",
+                "total": 100.0,
+                "score": 84.0,
+                "status": "scored"
+              }
+            ]
+          },
+          {
+            "label": "Assignments",
+            "share": 20.0,
+            "percent": 84.0,
+            "items": [
+              {
+                "title": "Assignments 1",
+                "total": 100.0,
+                "score": 84.0,
+                "status": "scored"
+              }
+            ]
+          },
+          {
+            "label": "Exam",
+            "share": 33.3,
+            "percent": 84.0,
+            "items": [
+              {
+                "title": "Exam 1",
+                "total": 100.0,
+                "score": 84.0,
+                "status": "scored"
+              }
+            ]
+          }
+        ],
+        "attendance": {
+          "percent": 75.0,
+          "present": 1,
+          "late": 1,
+          "absent": 0,
+          "excused": 0,
+          "days": [
+            {
+              "date": "2026-09-01",
+              "status": "present"
+            },
+            {
+              "date": "2026-09-02",
+              "status": "late"
+            }
+          ]
+        }
+      },
+      {
+        "name": "Midterm",
+        "grade": null,
+        "note": "Not final yet: no scores for Class Standing and Exam.",
+        "parts": [
+          {
+            "label": "Quizzes & Activities",
+            "share": 46.7,
+            "percent": null,
+            "items": []
+          },
+          {
+            "label": "Assignments",
+            "share": 20.0,
+            "percent": null,
+            "items": []
+          },
+          {
+            "label": "Exam",
+            "share": 33.3,
+            "percent": null,
+            "items": []
+          }
+        ],
+        "attendance": null
+      }
+    ],
+    "final": null
+  },
+  "missed": {
+    "v": 1,
+    "name": "Santos, María",
+    "terms": [
+      {
+        "name": "Prelim",
+        "grade": {
+          "number": 32,
+          "mark": "5.00",
+          "marksFirst": true,
+          "passed": false
+        },
+        "parts": [
+          {
+            "label": "Quizzes & Activities",
+            "share": 46.7,
+            "percent": 0.0,
+            "items": [
+              {
+                "title": "Quizzes & Activities 1",
+                "total": 100.0,
+                "score": null,
+                "status": "missing"
+              }
+            ]
+          },
+          {
+            "label": "Assignments",
+            "share": 20.0,
+            "percent": 60.0,
+            "items": [
+              {
+                "title": "Assignments 1",
+                "total": 100.0,
+                "score": 60.0,
+                "status": "scored"
+              }
+            ]
+          },
+          {
+            "label": "Exam",
+            "share": 33.3,
+            "percent": 60.0,
+            "items": [
+              {
+                "title": "Exam 1",
+                "total": 100.0,
+                "score": 60.0,
+                "status": "scored"
+              }
+            ]
+          }
+        ],
+        "attendance": null
+      }
+    ]
+  },
+  "test": {
+    "v": 1,
+    "name": "Santos, María",
+    "test": {
+      "title": "Science Quiz",
+      "total": 5,
+      "score": 3.0,
+      "status": "scored",
+      "questions": [
+        {
+          "right": true,
+          "answer": "A"
+        },
+        {
+          "right": false,
+          "answer": "C",
+          "key": "B"
+        },
+        {
+          "right": false,
+          "answer": null,
+          "key": "C"
+        },
+        {
+          "right": true,
+          "answer": "D"
+        },
+        {
+          "right": true,
+          "answer": "A"
+        }
+      ]
+    }
+  }
+}

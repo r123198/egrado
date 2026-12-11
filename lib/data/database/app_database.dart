@@ -47,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
       uid.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +90,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         // Access codes for the results page, one per existing student.
         await m.addColumn(students, students.accessCode);
+        // Added here too (version 10): handing out codes reads whole rows.
+        await m.addColumn(students, students.studentId);
+        await m.addColumn(students, students.email);
         await _giveAccessCodes();
       }
       if (from < 5) {
@@ -121,6 +124,11 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schoolClasses, schoolClasses.subject);
         await m.addColumn(schoolClasses, schoolClasses.section);
         await m.addColumn(schoolClasses, schoolClasses.gradeLevel);
+      }
+      if (from >= 4 && from < 10) {
+        // Student IDs and emails, for sharing results.
+        await m.addColumn(students, students.studentId);
+        await m.addColumn(students, students.email);
       }
     },
     // Deleting a class must also delete its students, tests and scores.

@@ -64,16 +64,12 @@ Future<bool> seedSampleWorkspace({
       existing.every((c) => SampleWorkspace.retiredClassNames.contains(c.name));
   if (existing.isNotEmpty && !isOldSample) return false;
 
-  if (isOldSample) {
-    await workspace.resetTo(SampleWorkspace.level);
-  } else {
-    await workspace.setLevel(SampleWorkspace.level);
-  }
+  if (isOldSample) await workspace.clear();
   String? quizClassId;
   for (final sample in SampleWorkspace.classes) {
     final id = await classes.createClass(
       sample.identity,
-      customScheme: collegeScheme,
+      customScheme: defaultScheme,
     );
     await classes.addStudents(id, sample.students);
     if (sample.identity == SampleWorkspace.quizClass) quizClassId = id;

@@ -75,7 +75,7 @@ void main() {
       'c1',
       policyId: do015Sy2026.id,
       subjectGroupId: null,
-      customScheme: collegeScheme,
+      customScheme: defaultScheme,
     );
     tasks = DriftGradedTaskRepository(db);
   });
@@ -216,7 +216,7 @@ void main() {
       categoryId: 'term_exam',
     );
     await _settle();
-    expect(vm.grades[1]?.grade, 0); // blanks count as 0, like Excel
+    expect(vm.grades[1]?.grade, isNull); // nothing scored yet
     final saving = vm.setMark(quiz!, 1, const ScoredMark(8));
     // Before storage answers, the cell already has it.
     final column = vm.columns.whereType<TaskColumn>().first;
@@ -227,6 +227,43 @@ void main() {
     await _settle();
     // CS = 80×0.7 + 100×0.3 = 86; grade = 86×⅔ + 80×⅓ = 84.
     expect(vm.grades[1]?.grade, 84);
+  });
+
+  test('bonus points raise every score, up to the total', () async {
+    final vm = make();
+    await _settle();
+    final exam = await vm.addTask(
+      title: 'Exam',
+      highestScore: 100,
+      categoryId: 'term_exam',
+    );
+    await _settle();
+    if (exam == null) fail('not added');
+    await vm.setMark(exam, 1, const ScoredMark(68));
+    await vm.setMark(exam, 2, const ScoredMark(98));
+    await vm.setMark(exam, 3, const ExcusedMark());
+    await _settle();
+    expect(await vm.addBonus(exam, 5), 2);
+    await _settle();
+    final column = vm.columns.whereType<TaskColumn>().single;
+    expect(column.scoreOf(1), 73);
+    expect(column.scoreOf(2), 100);
+    expect(column.isExcused(3), isTrue);
+  });
+
+  test('bonus points leave a blank blank', () async {
+    final vm = make();
+    await _settle();
+    final exam = await vm.addTask(
+      title: 'Exam',
+      highestScore: 100,
+      categoryId: 'term_exam',
+    );
+    await _settle();
+    if (exam == null) fail('not added');
+    expect(await vm.addBonus(exam, 5), 0);
+    await _settle();
+    expect(vm.columns.whereType<TaskColumn>().single.marks, isEmpty);
   });
 
   test('fill blanks gives only students without a mark', () async {

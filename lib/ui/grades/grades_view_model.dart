@@ -3,7 +3,6 @@ import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
-import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/attendance.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/exam_result.dart';
@@ -11,7 +10,7 @@ import 'package:egrado/domain/grade_book.dart';
 import 'package:egrado/domain/graded_task.dart';
 import 'package:egrado/domain/rubric.dart';
 import 'package:egrado/domain/school_class.dart';
-import 'package:egrado/domain/teaching_level.dart';
+import 'package:egrado/grading/grade_summary.dart';
 import 'package:egrado/grading/grading_policy.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/grading/shown_periods.dart';
@@ -33,7 +32,6 @@ class GradesViewModel extends ViewModel {
     required this._classes,
     required ExamRepository exams,
     required ClassRecordRepository records,
-    required WorkspaceRepository workspace,
     required GradedTaskRepository tasks,
     required AttendanceRepository attendance,
   }) {
@@ -55,10 +53,6 @@ class GradesViewModel extends ViewModel {
     });
     listen(tasks.watchScores(classId), (list) {
       _taskScores = list;
-      notifyListeners();
-    });
-    listen(workspace.watchLevel(), (level) {
-      _workspaceLevel = level;
       notifyListeners();
     });
     listen(_classes.watchClass(classId), (c) {
@@ -89,15 +83,6 @@ class GradesViewModel extends ViewModel {
   List<AttendanceSession>? _sessions;
   List<AttendanceMark>? _attendanceMarks;
   int _period = 1;
-  TeachingLevel? _workspaceLevel;
-
-  /// Which kind of rules this class picks from: what it already follows,
-  /// or the teacher's workspace while nothing is chosen yet.
-  TeachingLevel get level {
-    if (_schoolClass?.hasOwnRules ?? false) return TeachingLevel.college;
-    if (subject != null) return TeachingLevel.depEd;
-    return _workspaceLevel ?? TeachingLevel.depEd;
-  }
 
   bool get isLoading =>
       !_isClassLoaded ||
@@ -132,10 +117,6 @@ class GradesViewModel extends ViewModel {
   /// The teacher's own scheme, when the class isn't on DepEd's rules.
   GradingScheme? get customScheme =>
       (_schoolClass?.hasOwnRules ?? false) ? _schoolClass?.customScheme : null;
-
-  /// DepEd's rules with weights the teacher changed, or null.
-  GradingScheme? get changedDepEdWeights =>
-      (_schoolClass?.customScheme?.isDepEd ?? false) ? scheme : null;
 
   /// False until the teacher picks a subject or their own scheme.
   bool get hasGradingSetup => _schoolClass?.hasGradingSetup ?? false;
@@ -188,13 +169,41 @@ class GradesViewModel extends ViewModel {
 
   /// Tests counted toward a period or category these rules don't have
   /// (Quarter 4 after switching to three terms, Written Work after
-  /// switching to college grading).
+  /// switching to other rules).
   int get outOfRangeCount => (_exams ?? const <Exam>[])
       .where((e) => isOutsideScheme(e, scheme))
       .length;
 
   /// Tests counted here whose answer key isn't finished.
   int get unkeyedCount => periodExams.where((e) => !e.hasCompleteKey).length;
+
+  /// Everything that counts toward a grade, by period.
+  Map<int, List<GradedActivity>> get _activities => allGradedActivities(
+    scheme,
+    exams: _exams ?? const [],
+    results: _results ?? const [],
+    tasks: _tasks ?? const [],
+    taskScores: withRubricScores(
+      tasks: _tasks ?? const [],
+      scores: _taskScores ?? const [],
+      ratings: _ratings ?? const [],
+      attendanceByPeriod: attendanceByPeriod(
+        _sessions ?? const [],
+        _attendanceMarks ?? const [],
+      ),
+    ),
+  );
+
+  /// Every student's grade in every period, and their final grade.
+  List<StudentGrades> get summary {
+    final schoolClass = _schoolClass;
+    if (schoolClass == null || !hasGradingSetup) return const [];
+    return summarizeGrades(
+      scheme: scheme,
+      studentNumbers: schoolClass.students.map((s) => s.number),
+      activitiesByPeriod: _activities,
+    );
+  }
 
   List<GradeLine> get lines {
     final schoolClass = _schoolClass;
@@ -203,21 +212,7 @@ class GradesViewModel extends ViewModel {
       scheme: scheme,
       period: period,
       studentNumbers: schoolClass.students.map((s) => s.number),
-      activitiesByPeriod: allGradedActivities(
-        scheme,
-        exams: _exams ?? const [],
-        results: _results ?? const [],
-        tasks: _tasks ?? const [],
-        taskScores: withRubricScores(
-          tasks: _tasks ?? const [],
-          scores: _taskScores ?? const [],
-          ratings: _ratings ?? const [],
-          attendanceByPeriod: attendanceByPeriod(
-            _sessions ?? const [],
-            _attendanceMarks ?? const [],
-          ),
-        ),
-      ),
+      activitiesByPeriod: _activities,
     );
     return [
       for (var i = 0; i < grades.length; i++)
@@ -234,18 +229,7 @@ class GradesViewModel extends ViewModel {
   bool get needsPreviousPeriod =>
       lines.firstOrNull?.grade.needsPreviousPeriod ?? false;
 
-  /// Follow a DepEd order. Clears the class's own scheme, if any.
-  Future<bool> setGrading(GradingPolicy policy, SubjectGroup? subject) =>
-      runCommand(
-        () => _classes.setGrading(
-          classId,
-          policyId: policy.id,
-          subjectGroupId: subject?.id,
-        ),
-      );
-
-  /// Follow the teacher's own [scheme] (college, or any edited rules).
-  /// The DepEd choice is kept underneath in case they switch back.
+  /// Follow the teacher's own [scheme].
   Future<bool> setCustomScheme(GradingScheme scheme) => runCommand(
     () => _classes.setGrading(
       classId,

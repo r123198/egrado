@@ -2,15 +2,15 @@ import 'package:egrado/app_providers.dart';
 import 'package:egrado/data/accounts/account_repository.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
 import 'package:egrado/data/database/app_database.dart';
-import 'package:egrado/data/preferences/onboarding_repository.dart';
+import 'package:egrado/data/links/results_link_repository.dart';
 import 'package:egrado/data/sync/sync_models.dart';
 import 'package:egrado/dev/sample_seeder.dart';
+import 'package:egrado/dev/test_data_seeder.dart';
 import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/ui/auth/sign_in_view.dart';
-import 'package:egrado/ui/onboarding/onboarding_view.dart';
 import 'package:egrado/ui/root/account_disabled_view.dart';
 import 'package:egrado/ui/root/root_view_model.dart';
-import 'package:egrado/ui/shell/shell_view.dart';
+import 'package:egrado/ui/setup_guide/setup_gate.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/brand_mark.dart';
 import 'package:flutter/material.dart';
@@ -20,21 +20,20 @@ import 'package:provider/provider.dart';
 /// to 1.6× — enough for low vision without breaking the layouts.
 const double _maxTextScale = 1.6;
 
-/// The whole app. Each stage (tour, sign-in, signed in) gets a fresh
+/// The whole app. Each stage (sign-in, signed in) gets a fresh
 /// navigator; a signed-in teacher's data providers sit above it so every
 /// screen can reach them.
 class EgradoApp extends StatelessWidget {
   const EgradoApp({
     super.key,
     required this.auth,
-    required this.onboarding,
     required this.accounts,
     this.openDatabase = AppDatabase.forUser,
     this.openSync = _noSync,
+    this.openLinks = _noLinks,
   });
 
   final AuthRepository auth;
-  final OnboardingRepository onboarding;
   final AccountRepository accounts;
   final AppDatabase Function(String uid) openDatabase;
 
@@ -42,30 +41,26 @@ class EgradoApp extends StatelessWidget {
   /// this device only (tests).
   final SyncRemote? Function(String uid) openSync;
 
+  /// Where a signed-in teacher's results links are kept.
+  final ResultsLinkRepository Function(String uid) openLinks;
+
   static SyncRemote? _noSync(String uid) => null;
+
+  static ResultsLinkRepository _noLinks(String uid) => const NoResultsLinks();
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         Provider<AuthRepository>.value(value: auth),
-        Provider<OnboardingRepository>.value(value: onboarding),
         Provider<AccountRepository>.value(value: accounts),
-        ChangeNotifierProvider(
-          create: (_) => RootViewModel(auth, onboarding, accounts),
-        ),
+        ChangeNotifierProvider(create: (_) => RootViewModel(auth, accounts)),
       ],
       child: Builder(
         builder: (context) {
           final state = context.watch<RootViewModel>().state;
           final app = switch (state) {
             RootLoading() => _app(const _LaunchView(), 'loading'),
-            RootOnboarding() => _app(
-              OnboardingPage(
-                onDone: context.read<RootViewModel>().finishOnboarding,
-              ),
-              'onboarding',
-            ),
             RootSignedOut() => _app(const SignInPage(), 'signed-out'),
             RootAccountDisabled(:final user) => _app(
               AccountDisabledPage(
@@ -81,9 +76,13 @@ class EgradoApp extends StatelessWidget {
                   key: ValueKey(user.uid),
                   database: openDatabase(user.uid),
                   syncRemote: openSync(user.uid),
+                  links: openLinks(user.uid),
                   child: SampleSeeder(
                     email: user.email,
-                    child: _app(const ShellPage(), 'signed-in-${user.uid}'),
+                    child: TestDataSeeder(
+                      email: user.email,
+                      child: _app(const SetupGate(), 'signed-in-${user.uid}'),
+                    ),
                   ),
                 ),
               ),

@@ -1,3 +1,4 @@
+import 'package:egrado/data/links/results_link_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/domain/school_class.dart';
@@ -8,6 +9,7 @@ import 'package:egrado/ui/core/navigation.dart';
 import 'package:egrado/ui/exam/test_row.dart';
 import 'package:egrado/ui/exam_form/exam_form_view.dart';
 import 'package:egrado/ui/grades/grades_view.dart';
+import 'package:egrado/ui/share/share_results_view.dart';
 import 'package:egrado/ui/students/students_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/class_details_dialog.dart';
@@ -28,6 +30,7 @@ class ClassPage extends StatelessWidget {
         classId,
         context.read<ClassRepository>(),
         context.read<ExamRepository>(),
+        linkRepository: context.read<ResultsLinkRepository>(),
       ),
       child: const _ClassView(),
     );
@@ -41,7 +44,6 @@ class _ClassView extends StatelessWidget {
     final viewModel = context.read<ClassViewModel>();
     final identity = await askClassIdentity(
       context,
-      level: c.level,
       title: 'Edit class',
       confirmLabel: 'Save',
       initial: c.identity,
@@ -59,6 +61,7 @@ class _ClassView extends StatelessWidget {
       title: 'Delete ${c.name}?',
       message:
           'This removes the class, its students, and all test scores. '
+          '${viewModel.hasLinks ? 'Its results links stop working. ' : ''}'
           'This cannot be undone.',
       confirmLabel: 'Delete class',
       destructive: true,
@@ -68,7 +71,10 @@ class _ClassView extends StatelessWidget {
     if (await viewModel.delete()) {
       navigator.pop();
     } else if (context.mounted) {
-      showMessage(context, Messages.saveFailed);
+      showMessage(
+        context,
+        viewModel.hasLinks ? Messages.linkFailed : Messages.saveFailed,
+      );
     }
   }
 
@@ -129,10 +135,20 @@ class _ClassView extends StatelessWidget {
               ListRow(
                 leading: const _RowIcon(Icons.table_view_outlined),
                 title: 'Grades',
-                subtitle: 'Term grades and your E-Class Record',
+                subtitle: 'Scores and grades for each period',
                 chevron: true,
                 onTap: () =>
                     openInTab<void>(context, GradesPage(viewModel.classId)),
+              ),
+              ListRow(
+                leading: const _RowIcon(Icons.send_outlined),
+                title: 'Share results',
+                subtitle: 'Send students a link to their scores',
+                chevron: true,
+                onTap: () => openInTab<void>(
+                  context,
+                  ShareResultsPage(viewModel.classId),
+                ),
               ),
             ],
           ),

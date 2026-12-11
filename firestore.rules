@@ -121,6 +121,59 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // A results link a teacher shared with a class (lib/data/links/).
+    // Anyone with the link may read it while it works; nobody can list
+    // other people's links.
+    match /shares/{link} {
+      function isLinkTeacher(data) {
+        return signedIn()
+          && data.teacher == request.auth.uid
+          && can('useTeacherTools');
+      }
+
+      function validLink() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['teacher', 'classId', 'className', 'scope',
+                                 'title', 'showsAnswers', 'updatedAt',
+                                 'expiresAt'])
+          && d.classId is string && d.classId.size() <= 100
+          && d.className is string && d.className.size() <= 300
+          && d.scope is string && d.scope.size() <= 100
+          && d.title is string && d.title.size() <= 300
+          && d.showsAnswers is bool
+          && d.updatedAt == request.time
+          && d.expiresAt is timestamp
+          && d.expiresAt < request.time + duration.value(92, 'd');
+      }
+
+      allow get: if resource.data.expiresAt > request.time
+        || isLinkTeacher(resource.data);
+      allow list: if isLinkTeacher(resource.data);
+      allow create: if link.matches('^[A-Za-z0-9]{24}$')
+        && isLinkTeacher(request.resource.data) && validLink();
+      allow update: if isLinkTeacher(resource.data)
+        && isLinkTeacher(request.resource.data) && validLink();
+      allow delete: if isLinkTeacher(resource.data);
+
+      // One student's results. The id is a hash of the link, the Student
+      // ID and the personal code, so opening it takes knowing all three;
+      // only the teacher can list them.
+      match /students/{student} {
+        function linkData() {
+          return get(/databases/$(database)/documents/shares/$(link)).data;
+        }
+
+        allow get: if linkData().expiresAt > request.time
+          || isLinkTeacher(linkData());
+        allow list, delete: if isLinkTeacher(linkData());
+        allow create, update: if isLinkTeacher(linkData())
+          && student.matches('^[0-9a-f]{64}$')
+          && request.resource.data.keys().hasOnly(['report'])
+          && request.resource.data.report is string
+          && request.resource.data.report.size() < 300000;
+      }
+    }
+
     // Everything else is closed until a feature opens it on purpose.
     match /{document=**} {
       allow read, write: if false;

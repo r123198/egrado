@@ -18,8 +18,8 @@ abstract interface class ClassRepository {
   Stream<SchoolClass?> watchClass(String classId);
 
   /// Returns the new class's id. Its name is built from [identity]. A
-  /// class created with [customScheme] (college) is graded by it from the
-  /// start; a DepEd class can start with its [policyId] and
+  /// class created with [customScheme] is graded by it from the start;
+  /// otherwise it can start with its [policyId] and
   /// [subjectGroupId] already chosen.
   Future<String> createClass(
     ClassIdentity identity, {
@@ -56,6 +56,10 @@ abstract interface class ClassRepository {
   /// someone else learned it. The old code stops working.
   Future<void> replaceAccessCode(String classId, int number);
   Future<void> removeStudent(String classId, int number);
+
+  /// Saves several students' IDs and emails in one step, by student
+  /// number. A null or blank value clears it.
+  Future<void> setContacts(String classId, Map<int, StudentContact> contacts);
 }
 
 class DriftClassRepository implements ClassRepository {
@@ -122,6 +126,8 @@ class DriftClassRepository implements ClassRepository {
                   name: s.name,
                   // Empty only on a row saved before codes existed.
                   accessCode: s.accessCode.isEmpty ? null : s.accessCode,
+                  studentId: s.studentId,
+                  email: s.email,
                 ),
             ],
           );
@@ -171,7 +177,7 @@ class DriftClassRepository implements ClassRepository {
   }
 
   /// Null for a class saved before classes had parts. A grade level this
-  /// version doesn't know reads as college, never as a wrong grade.
+  /// version doesn't know reads as none, never as a wrong grade.
   static ClassIdentity? _readIdentity(ClassRow row) {
     final subject = row.subject;
     final section = row.section;
@@ -275,4 +281,25 @@ class DriftClassRepository implements ClassRepository {
   Future<void> removeStudent(String classId, int number) => (_db.delete(
     _db.students,
   )..where((s) => s.classId.equals(classId) & s.number.equals(number))).go();
+
+  @override
+  Future<void> setContacts(String classId, Map<int, StudentContact> contacts) =>
+      _db.transaction(() async {
+        for (final MapEntry(key: number, value: c) in contacts.entries) {
+          await (_db.update(_db.students)..where(
+                (s) => s.classId.equals(classId) & s.number.equals(number),
+              ))
+              .write(
+                StudentsCompanion(
+                  studentId: Value(_orNull(c.studentId)),
+                  email: Value(_orNull(c.email)),
+                ),
+              );
+        }
+      });
+
+  static String? _orNull(String? text) {
+    final trimmed = text?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
+  }
 }

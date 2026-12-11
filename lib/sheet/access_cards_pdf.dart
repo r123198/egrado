@@ -122,8 +122,8 @@ pw.Widget _card(String className, Student student) {
         ),
         pw.Spacer(),
         pw.Text(
-          'Open the results link from your teacher, then type your name '
-          'and this code. Keep it to yourself.',
+          'Open the results link from your teacher, then type your '
+          'Student ID and this code. Keep it to yourself.',
           style: const pw.TextStyle(fontSize: 8, color: _muted),
         ),
       ],

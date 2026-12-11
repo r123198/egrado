@@ -9,7 +9,6 @@ import 'package:egrado/dev/sample_workspace.dart';
 import 'package:egrado/domain/class_identity.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/exam_result.dart';
-import 'package:egrado/domain/teaching_level.dart';
 import 'package:egrado/grading/scheme_presets.dart';
 import 'package:egrado/sheet/answer_sheet_pdf.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,7 +63,6 @@ void main() {
       () async {
         expect(await seed(), isTrue);
 
-        expect(await workspace.watchLevel().first, TeachingLevel.college);
         final overviews = await classes.watchOverviews().first;
         expect(overviews.map((c) => c.name), [
           'NCM 107 · BSN 2G',
@@ -73,8 +71,7 @@ void main() {
         ]);
         for (final o in overviews) {
           final c = await classes.watchClass(o.id).first;
-          expect(c?.identity?.isCollege, isTrue);
-          expect(c?.customScheme?.id, collegeScheme.id);
+          expect(c?.customScheme?.id, defaultScheme.id);
           expect(c?.students, hasLength(2));
           expect(c?.students.every((s) => s.accessCode != null), isTrue);
         }
@@ -102,7 +99,6 @@ void main() {
 
     test('replaces the old DepEd sample with the college one', () async {
       // The old sample: a DepEd class saved by name only.
-      await workspace.setLevel(TeachingLevel.depEd);
       await db
           .into(db.schoolClasses)
           .insert(
@@ -114,7 +110,6 @@ void main() {
           );
 
       expect(await seed(), isTrue);
-      expect(await workspace.watchLevel().first, TeachingLevel.college);
       final names = (await classes.watchOverviews().first).map((c) => c.name);
       expect(names, isNot(contains('Grade 7 – Sampaguita')));
       expect(names, hasLength(SampleWorkspace.classes.length));
@@ -122,7 +117,7 @@ void main() {
 
     test('leaves a workspace that already has a class alone', () async {
       await classes.createClass(
-        const ClassIdentity.college(subject: 'My real class', block: 'A'),
+        const ClassIdentity(subject: 'My real class', section: 'A'),
       );
 
       expect(await seed(), isFalse);

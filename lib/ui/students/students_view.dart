@@ -1,3 +1,4 @@
+import 'package:egrado/data/links/results_publisher.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/domain/access_code.dart';
 import 'package:egrado/domain/school_class.dart';
@@ -7,6 +8,7 @@ import 'package:egrado/ui/core/loading_scaffold.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
 import 'package:egrado/ui/students/add_students_view.dart';
+import 'package:egrado/ui/students/student_contacts_view.dart';
 import 'package:egrado/ui/students/students_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
@@ -26,6 +28,7 @@ class StudentsPage extends StatelessWidget {
         classId,
         context.read<ClassRepository>(),
         context.read<SheetPrintService>(),
+        publisher: context.read<ResultsPublisher>(),
       ),
       child: const _StudentsView(),
     );
@@ -82,7 +85,12 @@ class _StudentsView extends StatelessWidget {
         if (!confirmed) return;
         ok = await viewModel.remove(s.number);
     }
-    if (!ok && context.mounted) showMessage(context, Messages.saveFailed);
+    if (!context.mounted) return;
+    if (!ok) {
+      showMessage(context, Messages.saveFailed);
+    } else if (viewModel.linksOutOfDate && action != _StudentAction.rename) {
+      showMessage(context, Messages.linksOutOfDate);
+    }
   }
 
   Future<void> _printCards(BuildContext context) async {
@@ -110,6 +118,11 @@ class _StudentsView extends StatelessWidget {
                   icon: Icons.key_outlined,
                   label: 'Print code cards',
                   onTap: () => _printCards(context),
+                ),
+                MoreMenuItem(
+                  icon: Icons.badge_outlined,
+                  label: 'Student IDs and emails',
+                  onTap: () => openStudentContacts(context, viewModel.classId),
                 ),
               ],
             ),

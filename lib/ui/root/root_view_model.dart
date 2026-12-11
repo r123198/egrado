@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:egrado/data/accounts/account_repository.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
-import 'package:egrado/data/preferences/onboarding_repository.dart';
 import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/domain/app_user.dart';
 import 'package:egrado/ui/core/view_model.dart';
@@ -14,11 +13,6 @@ sealed class RootState {
 
 final class RootLoading extends RootState {
   const RootLoading();
-}
-
-/// First launch on this device: show the welcome tour.
-final class RootOnboarding extends RootState {
-  const RootOnboarding();
 }
 
 final class RootSignedOut extends RootState {
@@ -41,26 +35,28 @@ final class RootAccountDisabled extends RootState {
   final AppUser user;
 }
 
-/// Decides what the app shows: tour → sign-in → the teacher's classes.
+/// Decides what the app shows: sign-in → the teacher's classes.
 class RootViewModel extends ViewModel {
   RootViewModel(
     this._auth,
-    this._onboarding,
     this._accounts, {
     this.profileWait = const Duration(seconds: 4),
   }) {
-    _start();
+    listen(_auth.watchUser(), (user) {
+      if (user?.uid != _user?.uid) _followProfile(user);
+      _user = user;
+      _authKnown = true;
+      notifyListeners();
+    });
   }
 
   final AuthRepository _auth;
-  final OnboardingRepository _onboarding;
   final AccountRepository _accounts;
 
   /// How long to wait for the saved profile before going on as a plain
   /// teacher, so a slow or missing connection never blocks the classroom.
   final Duration profileWait;
 
-  bool? _onboardingDone;
   AppUser? _user;
   bool _authKnown = false;
   AccountProfile? _profile;
@@ -69,7 +65,7 @@ class RootViewModel extends ViewModel {
   Timer? _profileTimer;
 
   RootState get state {
-    if (_onboardingDone == null || !_authKnown) return const RootLoading();
+    if (!_authKnown) return const RootLoading();
     final user = _user;
     if (user != null) {
       if (!_profileKnown) return const RootLoading();
@@ -83,23 +79,7 @@ class RootViewModel extends ViewModel {
       if (profile.disabled) return RootAccountDisabled(user);
       return RootSignedIn(user, profile);
     }
-    if (_onboardingDone == false) return const RootOnboarding();
     return const RootSignedOut();
-  }
-
-  Future<void> _start() async {
-    listen(_auth.watchUser(), (user) {
-      if (user?.uid != _user?.uid) _followProfile(user);
-      _user = user;
-      _authKnown = true;
-      notifyListeners();
-    });
-    try {
-      _onboardingDone = await _onboarding.isComplete();
-    } on Exception {
-      _onboardingDone = false; // Unreadable flag: showing the tour is safe.
-    }
-    notifyListeners();
   }
 
   void _followProfile(AppUser? user) {
@@ -138,16 +118,6 @@ class RootViewModel extends ViewModel {
     } on Exception catch (e) {
       // Retried on the next sign-in; the app works without it.
       debugPrint('Sign-in could not be recorded: $e');
-    }
-  }
-
-  Future<void> finishOnboarding() async {
-    _onboardingDone = true;
-    notifyListeners();
-    try {
-      await _onboarding.markComplete();
-    } on Exception {
-      // Worst case the tour shows once more next launch.
     }
   }
 

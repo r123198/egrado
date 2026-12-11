@@ -1,10 +1,8 @@
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/exam_result.dart';
 import 'package:egrado/domain/school_class.dart';
+import 'package:egrado/export/csv.dart';
 import 'package:egrado/omr/sheet_layout.dart';
-
-/// Byte-order mark so Excel opens names with ñ, é, etc. correctly.
-const _utf8Bom = '﻿';
 
 /// Builds a spreadsheet of an exam's results that opens directly in Excel
 /// or Google Sheets. Every student in the class gets a row; students
@@ -44,7 +42,7 @@ String buildResultsCsv({
         letter: letter,
       ),
   ];
-  return _utf8Bom + rows.map((r) => r.map(_escape).join(',')).join('\r\n');
+  return buildCsv(rows);
 }
 
 List<String> _studentRow({
@@ -67,11 +65,4 @@ List<String> _studentRow({
     for (var q = 0; q < exam.questionCount; q++)
       letter(q < result.answers.length ? result.answers[q] : null),
   ];
-}
-
-String _escape(String field) {
-  // Leading = + - @ would run as a formula in Excel.
-  final safe = RegExp(r'^[=+\-@]').hasMatch(field) ? "'$field" : field;
-  if (!safe.contains(RegExp(r'[",\r\n]'))) return safe;
-  return '"${safe.replaceAll('"', '""')}"';
 }

@@ -44,6 +44,21 @@ teachers who share a tablet never see each other's classes.
 
 Fixing the answer key later re-grades every saved paper automatically.
 
+## Sharing results with students
+
+A class's **Share results** row (also in a test's ⋮ menu) makes a web link for
+one test or activity, one term, or the whole semester. Students need no app:
+they open the link, type their Student ID (or class number) and the personal
+code from their code card, and see only their own breakdown of scores,
+attendance and grades. Links can be copied, shared or emailed, show the scores
+as of the last **Update scores**, expire after 3 months, and can be stopped
+anytime.
+
+- The student page is plain HTML in `web/r/`; `flutter build web` includes it.
+- Results live in Firestore under `shares/` (see `firestore.rules`).
+- Page tests: `node --test test/web`. Rules tests need the Firestore emulator:
+  see `test/rules/`.
+
 ## Grades and the E-Class Record
 
 Each test can **count toward** a term (or quarter) as Written Work, a

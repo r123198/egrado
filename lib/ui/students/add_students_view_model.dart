@@ -109,6 +109,9 @@ class AddStudentsViewModel extends ViewModel {
   List<Student> get preview =>
       _schoolClass?.numberNewStudents(_names) ?? const [];
 
+  /// Students already in the class.
+  int get existingCount => _schoolClass?.students.length ?? 0;
+
   /// Names left out because the class has run out of numbers.
   int get droppedCount => _names.length - preview.length;
 

@@ -1,19 +1,15 @@
 import 'package:egrado/data/database/app_database.dart';
-import 'package:egrado/domain/teaching_level.dart';
 
 /// How the signed-in teacher's workspace is set up.
 abstract interface class WorkspaceRepository {
-  /// DepEd or college; null until the teacher has been asked. Updates live.
-  Stream<TeachingLevel?> watchLevel();
+  /// Whether the teacher has finished or skipped the setup guide. Saved
+  /// with their account, so another device doesn't ask again.
+  Stream<bool> watchGuideDone();
+  Future<void> setGuideDone();
 
-  /// Records the answer to "Where do you teach?" without touching data.
-  /// Only for a workspace that has nothing in it yet.
-  Future<void> setLevel(TeachingLevel level);
-
-  /// Starts over as [level]: deletes every class, student, test, scanned
-  /// score and class-record pairing, all at once, then saves the level.
-  /// A teacher is DepEd or college, never both, so nothing carries over.
-  Future<void> resetTo(TeachingLevel level);
+  /// Deletes every class, student, test, scanned score and class-record
+  /// pairing, and every setting, all at once.
+  Future<void> clear();
 
   /// How the teacher last left the score sheet ("list" or "table"); null
   /// until they choose. Updates live.
@@ -24,23 +20,22 @@ abstract interface class WorkspaceRepository {
 class DriftWorkspaceRepository implements WorkspaceRepository {
   DriftWorkspaceRepository(this._db);
 
-  static const _levelKey = 'teaching_level';
+  static const _guideKey = 'setup_guide';
   static const _sheetViewKey = 'score_sheet_view';
 
   final AppDatabase _db;
 
-  /// A value this version doesn't know reads as "not asked yet".
   @override
-  Stream<TeachingLevel?> watchLevel() =>
-      (_db.select(_db.settings)..where((s) => s.key.equals(_levelKey)))
+  Stream<bool> watchGuideDone() =>
+      (_db.select(_db.settings)..where((s) => s.key.equals(_guideKey)))
           .watchSingleOrNull()
-          .map((row) => TeachingLevel.values.asNameMap()[row?.value]);
+          .map((row) => row != null);
 
   @override
-  Future<void> setLevel(TeachingLevel level) => _db
+  Future<void> setGuideDone() => _db
       .into(_db.settings)
       .insertOnConflictUpdate(
-        SettingsCompanion.insert(key: _levelKey, value: level.name),
+        SettingsCompanion.insert(key: _guideKey, value: 'done'),
       );
 
   @override
@@ -60,7 +55,7 @@ class DriftWorkspaceRepository implements WorkspaceRepository {
   /// table added later can't be left half-deleted by a missed foreign
   /// key. One transaction: either all of it goes, or none of it.
   @override
-  Future<void> resetTo(TeachingLevel level) => _db.transaction(() async {
+  Future<void> clear() => _db.transaction(() async {
     await _db.delete(_db.attendanceMarks).go();
     await _db.delete(_db.attendanceSessions).go();
     await _db.delete(_db.rubricRatings).go();
@@ -73,6 +68,5 @@ class DriftWorkspaceRepository implements WorkspaceRepository {
     await _db.delete(_db.students).go();
     await _db.delete(_db.schoolClasses).go();
     await _db.delete(_db.settings).go();
-    await setLevel(level);
   });
 }

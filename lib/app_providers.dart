@@ -1,4 +1,6 @@
 import 'package:egrado/data/database/app_database.dart';
+import 'package:egrado/data/links/results_link_repository.dart';
+import 'package:egrado/data/links/results_publisher.dart';
 import 'package:egrado/data/repositories/attendance_repository.dart';
 import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
@@ -11,6 +13,7 @@ import 'package:egrado/data/sync/sync_models.dart';
 import 'package:egrado/data/sync/sync_store.dart';
 import 'package:egrado/services/class_record_engine.dart';
 import 'package:egrado/services/class_record_file_service.dart';
+import 'package:egrado/services/link_share_service.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
 import 'package:egrado/services/results_export_service.dart';
@@ -29,6 +32,8 @@ import 'package:provider/single_child_widget.dart';
 List<SingleChildWidget> appProviders({
   required AppDatabase database,
   SyncRemote? syncRemote,
+  ResultsLinkRepository? links,
+  LinkShareService? linkSharer,
   PhotoService? photos,
   SheetReader? reader,
   NameListReader? nameReader,
@@ -77,6 +82,22 @@ List<SingleChildWidget> appProviders({
   Provider<WorkspaceRepository>(
     create: (c) => DriftWorkspaceRepository(c.read<AppDatabase>()),
   ),
+  Provider<ResultsLinkRepository>(
+    create: (_) => links ?? const NoResultsLinks(),
+  ),
+  Provider<ResultsPublisher>(
+    create: (c) => ResultsPublisher(
+      links: c.read<ResultsLinkRepository>(),
+      classes: c.read<ClassRepository>(),
+      exams: c.read<ExamRepository>(),
+      records: c.read<ClassRecordRepository>(),
+      tasks: c.read<GradedTaskRepository>(),
+      attendance: c.read<AttendanceRepository>(),
+    ),
+  ),
+  Provider<LinkShareService>(
+    create: (_) => linkSharer ?? const DeviceLinkShareService(),
+  ),
   Provider<PhotoService>(create: (_) => photos ?? ImagePickerPhotoService()),
   Provider<SheetReader>(create: (_) => reader ?? const BackgroundSheetReader()),
   Provider<NameListReader>(
@@ -103,15 +124,21 @@ class AppProviders extends StatelessWidget {
     required this.database,
     required this.child,
     this.syncRemote,
+    this.links,
   });
 
   final AppDatabase database;
   final SyncRemote? syncRemote;
+  final ResultsLinkRepository? links;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => MultiProvider(
-    providers: appProviders(database: database, syncRemote: syncRemote),
+    providers: appProviders(
+      database: database,
+      syncRemote: syncRemote,
+      links: links,
+    ),
     child: child,
   );
 }

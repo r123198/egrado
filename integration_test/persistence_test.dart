@@ -19,7 +19,6 @@ void main() {
     await tester.pumpWidget(
       EgradoApp(
         auth: FakeAuthRepository(signedIn: teacher),
-        onboarding: FakeOnboardingRepository(complete: true),
         accounts: FakeAccountRepository(),
       ),
     );
@@ -33,15 +32,16 @@ void main() {
 
   testWidgets('class and students survive closing the app', (tester) async {
     await openApp(tester);
+    final skip = find.text('Explore on my own');
+    if (skip.evaluate().isNotEmpty) {
+      await tester.tap(skip);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('Classes'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Add a class'));
     await tester.pumpAndSettle();
-    if (find.text('Where do you teach?').evaluate().isNotEmpty) {
-      await tester.tap(find.text('College'));
-      await tester.pumpAndSettle();
-    }
     await tester.enterText(find.byKey(const Key('class-subject')), subject);
     await tester.enterText(find.byKey(const Key('class-section')), 'BSN 1A');
     await tester.pumpAndSettle();

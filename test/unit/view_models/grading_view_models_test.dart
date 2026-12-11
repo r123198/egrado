@@ -11,7 +11,6 @@ import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
 import 'package:egrado/data/repositories/result_repository.dart';
-import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/attendance.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/school_class.dart';
@@ -197,7 +196,6 @@ void main() {
         classes: classes,
         exams: exams,
         records: records,
-        workspace: DriftWorkspaceRepository(db),
         tasks: DriftGradedTaskRepository(db),
         attendance: DriftAttendanceRepository(db),
       ),
@@ -452,7 +450,7 @@ void main() {
       'c1',
       policyId: do015Sy2026.id,
       subjectGroupId: null,
-      customScheme: collegeScheme,
+      customScheme: defaultScheme,
     );
 
     GradesViewModel make() => track(
@@ -461,7 +459,6 @@ void main() {
         classes: classes,
         exams: exams,
         records: records,
-        workspace: DriftWorkspaceRepository(db),
         tasks: DriftGradedTaskRepository(db),
         attendance: DriftAttendanceRepository(db),
       ),
@@ -476,7 +473,7 @@ void main() {
         expect(vm.hasGradingSetup, isTrue);
         expect(vm.scheme.isDepEd, isFalse);
         expect(vm.scheme.periodNames, ['Prelim', 'Midterm', 'Finals']);
-        expect(vm.customScheme?.id, collegeScheme.id);
+        expect(vm.customScheme?.id, defaultScheme.id);
       },
     );
 
@@ -544,16 +541,6 @@ void main() {
       // Activities, the only part of Class Standing with work in it.
       final standing = vm.lines.first.grade.components['class_standing'];
       expect(standing?.percentage, 75);
-    });
-
-    test('going back to DepEd clears the custom scheme', () async {
-      await useCollege();
-      final vm = make();
-      await _settle();
-      await vm.setGrading(do015Sy2026, do015Sy2026.subject('core'));
-      await _settle();
-      expect(vm.customScheme, isNull);
-      expect(vm.scheme.isDepEd, isTrue);
     });
 
     test('a new test starts under the first college category', () async {

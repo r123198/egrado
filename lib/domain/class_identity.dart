@@ -1,7 +1,7 @@
-import 'package:egrado/grading/grading_policy.dart';
 import 'package:meta/meta.dart';
 
-/// The DepEd grade levels a class can be in.
+/// Grade levels saved by earlier versions of the app, which kept them apart
+/// from the section. New classes put both in [ClassIdentity.section].
 enum GradeLevel {
   kinder('Kinder'),
   grade1('Grade 1'),
@@ -20,15 +20,11 @@ enum GradeLevel {
   const GradeLevel(this.label);
 
   final String label;
-
-  /// Senior High School (Grades 11 and 12).
-  bool get isSeniorHigh => this == grade11 || this == grade12;
 }
 
-/// Who a class is and what is taught to them: a DepEd grade level,
-/// section and subject ("Grade 7 – Sampaguita · Mathematics"), or a
-/// college subject and block ("NCM 107 · BSN 2G"). A teacher teaching one
-/// subject to several sections or blocks has one class for each.
+/// What is taught and to whom: a subject and a section or block
+/// ("Mathematics · Grade 7 – Sampaguita", "NCM 107 · BSN 2G"). A teacher
+/// teaching one subject to several sections has one class for each.
 @immutable
 class ClassIdentity {
   const ClassIdentity({
@@ -37,28 +33,20 @@ class ClassIdentity {
     this.gradeLevel,
   });
 
-  /// A DepEd class: [gradeLevel], [section] and [subject].
-  const ClassIdentity.depEd({
-    required GradeLevel this.gradeLevel,
-    required this.section,
-    required this.subject,
-  });
-
-  /// A college class: [subject] taught to [block].
-  const ClassIdentity.college({required this.subject, required String block})
-    : section = block,
-      gradeLevel = null;
-
   /// The learning area or course ("Mathematics", "NCM 107").
   final String subject;
 
-  /// The DepEd section ("Sampaguita") or the college block ("BSN 2G").
+  /// The section or block ("Grade 7 – Sampaguita", "BSN 2G").
   final String section;
 
-  /// The DepEd grade level; null for a college class.
+  /// Only on a class saved by an earlier version of the app.
   final GradeLevel? gradeLevel;
 
-  bool get isCollege => gradeLevel == null;
+  /// [section], with the separately saved grade level in front if any.
+  String get fullSection => switch (gradeLevel) {
+    final level? => '${level.label} – $section',
+    null => section,
+  };
 
   /// Every part is filled in.
   bool get isComplete => subject.trim().isNotEmpty && section.trim().isNotEmpty;
@@ -84,77 +72,4 @@ class ClassIdentity {
 
   @override
   int get hashCode => Object.hash(subject, section, gradeLevel);
-}
-
-/// The learning areas offered as suggestions for a DepEd class. A teacher
-/// may type any other subject.
-const kDepEdLearningAreas = [
-  'Araling Panlipunan',
-  'English',
-  'EPP',
-  'Filipino',
-  'GMRC',
-  'Makabansa',
-  'MAPEH',
-  'Mathematics',
-  'Science',
-  'TLE',
-  'Values Education',
-];
-
-/// Learning areas DO 015 s. 2026 Table 9 weights 20/50/30 ("core").
-const _coreAreas = {
-  'araling panlipunan',
-  'ap',
-  'english',
-  'filipino',
-  'math',
-  'mathematics',
-  'science',
-  'gmrc',
-  'values education',
-  've',
-  'esp',
-  'edukasyon sa pagpapakatao',
-  'makabansa',
-};
-
-/// Learning areas DO 015 s. 2026 Table 9 weights 20/60/20.
-const _mapehTleAreas = {
-  'mapeh',
-  'music',
-  'arts',
-  'music and arts',
-  'pe',
-  'physical education',
-  'health',
-  'pe and health',
-  'epp',
-  'tle',
-  'epp/tle',
-};
-
-/// The DepEd grading a new class starts with, from its grade level and
-/// subject. [subjectGroupId] is null when the subject alone doesn't say
-/// which weights apply (Senior High strands, Kinder, Grade 1, a subject
-/// not in Table 9): the teacher then picks it in Grades.
-typedef DepEdStart = ({String policyId, String? subjectGroupId});
-
-DepEdStart depEdStartFor(GradeLevel level, String subject) {
-  // Grade 12 keeps DO 8's weights in SY 2026-2027 (DO 015 s. 2026 para 49).
-  if (level == GradeLevel.grade12) {
-    return (policyId: grade12Sy2026.id, subjectGroupId: null);
-  }
-  final inTable9 =
-      level.index >= GradeLevel.grade2.index &&
-      level.index <= GradeLevel.grade10.index;
-  final area = subject.trim().toLowerCase();
-  final group = !inTable9
-      ? null
-      : _coreAreas.contains(area)
-      ? 'core'
-      : _mapehTleAreas.contains(area)
-      ? 'mapeh_tle'
-      : null;
-  return (policyId: do015Sy2026.id, subjectGroupId: group);
 }

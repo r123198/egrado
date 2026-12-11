@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fixtures.dart';
 
-const _rizal = ClassIdentity.depEd(
+const _rizal = ClassIdentity(
   gradeLevel: GradeLevel.grade7,
   section: 'Rizal',
   subject: 'Mathematics',
@@ -58,7 +58,7 @@ void main() {
       expect(saved?.identity, _rizal);
       expect(saved?.name, 'Grade 7 – Rizal · Mathematics');
 
-      const moved = ClassIdentity.depEd(
+      const moved = ClassIdentity(
         gradeLevel: GradeLevel.grade8,
         section: ' Rizal ',
         subject: 'Science',
@@ -71,18 +71,17 @@ void main() {
 
     test('a college class is a subject and a block', () async {
       final id = await classes.createClass(
-        const ClassIdentity.college(subject: 'NCM 107', block: 'BSN 2G'),
+        const ClassIdentity(subject: 'NCM 107', section: 'BSN 2G'),
       );
       final saved = await classes.watchClass(id).first;
       expect(saved?.name, 'NCM 107 · BSN 2G');
-      expect(saved?.identity?.isCollege, isTrue);
       expect(saved?.identity?.gradeLevel, isNull);
     });
 
     test('overview counts students and tests, sorted by name', () async {
       await seed();
       await classes.createClass(
-        const ClassIdentity.college(subject: 'Anatomy', block: 'BSN 1A'),
+        const ClassIdentity(subject: 'Anatomy', section: 'BSN 1A'),
       );
       final list = await classes.watchOverviews().first;
       expect(list.map((c) => c.name), [
@@ -190,7 +189,7 @@ void main() {
     test('all tests across classes come with their class name', () async {
       await seed();
       final other = await classes.createClass(
-        const ClassIdentity.depEd(
+        const ClassIdentity(
           gradeLevel: GradeLevel.grade8,
           section: 'Mabini',
           subject: 'Science',

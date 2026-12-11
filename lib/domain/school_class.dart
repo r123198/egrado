@@ -1,5 +1,4 @@
 import 'package:egrado/domain/class_identity.dart';
-import 'package:egrado/domain/teaching_level.dart';
 import 'package:egrado/grading/grading_policy.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/omr/sheet_layout.dart';
@@ -7,7 +6,13 @@ import 'package:meta/meta.dart';
 
 @immutable
 class Student {
-  const Student({required this.number, required this.name, this.accessCode});
+  const Student({
+    required this.number,
+    required this.name,
+    this.accessCode,
+    this.studentId,
+    this.email,
+  });
 
   /// The number the student shades on the answer sheet (1–99).
   final int number;
@@ -17,7 +22,16 @@ class Student {
   /// name (see `access_code.dart`). Given out when the student is saved,
   /// so it is only null on a student that hasn't been saved yet.
   final String? accessCode;
+
+  /// The school's own ID for the student, if the teacher saved it.
+  final String? studentId;
+
+  /// Where to send the student their results link, if known.
+  final String? email;
 }
+
+/// How a student is reached and recognised when sharing results.
+typedef StudentContact = ({String? studentId, String? email});
 
 @immutable
 class SchoolClass {
@@ -57,7 +71,7 @@ class SchoolClass {
     null => null,
   };
 
-  /// The teacher's own rules (college, or any edited scheme). When set
+  /// The teacher's own rules. When set
   /// it replaces the DepEd policy and subject.
   final GradingScheme? customScheme;
 
@@ -86,26 +100,8 @@ class SchoolClass {
     };
   }
 
-  /// Whether this is a DepEd or a college class. A class saved before
-  /// classes had parts is college when it follows its own rules.
-  TeachingLevel get level => switch (identity) {
-    final i? => i.isCollege ? TeachingLevel.college : TeachingLevel.depEd,
-    null => hasOwnRules ? TeachingLevel.college : TeachingLevel.depEd,
-  };
-
-  /// Whether the class's DepEd grading is still what [depEdStartFor] gave
-  /// it, i.e. the teacher hasn't chosen anything else in Grades since.
-  bool get hasStartingDepEdGrading {
-    if (customScheme != null) return false;
-    final grade = identity?.gradeLevel;
-    if (grade == null) return identity == null && subjectGroupId == null;
-    final start = depEdStartFor(grade, identity?.subject ?? '');
-    return gradingPolicy.id == start.policyId &&
-        subjectGroupId == start.subjectGroupId;
-  }
-
-  /// True when the class follows its own rules rather than DepEd's
-  /// (college). DepEd rules with changed weights are still DepEd's.
+  /// True when the class follows its own rules rather than DepEd's.
+  /// DepEd rules with changed weights are still DepEd's.
   bool get hasOwnRules => customScheme?.isDepEd == false;
 
   /// Always sorted by student number.

@@ -1,14 +1,13 @@
-import 'package:egrado/data/repositories/class_repository.dart';
-import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/ui/shell/shell_view_model.dart';
-import 'package:egrado/ui/widgets/teaching_level_dialog.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
 import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/ui/admin/admin_accounts_view.dart';
 import 'package:egrado/ui/account/account_view_model.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
+import 'package:egrado/ui/grading_system/grading_system_view.dart';
 import 'package:egrado/ui/onboarding/onboarding_view.dart';
+import 'package:egrado/ui/setup_guide/setup_guide_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
@@ -25,8 +24,6 @@ class AccountPage extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (context) => AccountViewModel(
         context.read<AuthRepository>(),
-        workspace: context.read<WorkspaceRepository>(),
-        classes: context.read<ClassRepository>(),
         loadVersion: () async {
           final info = await PackageInfo.fromPlatform();
           return '${info.version} (${info.buildNumber})';
@@ -56,41 +53,18 @@ class _AccountView extends StatelessWidget {
     }
   }
 
-  Future<void> _chooseLevel(BuildContext context) async {
-    final viewModel = context.read<AccountViewModel>();
-    final current = viewModel.level;
-    final level = await askTeachingLevel(context, current: current);
-    if (level == null || !context.mounted) return;
-    if (level == current) {
-      await viewModel.switchTo(level); // nothing to delete
-      return;
-    }
-    if (viewModel.hasData) {
-      final ok = await confirmAction(
-        context,
-        title: 'Start over as ${level.shortLabel}?',
-        message:
-            'DepEd and college grading are kept apart, so switching '
-            'empties this workspace. Your ${viewModel.dataSummary}, and '
-            'every scanned score, will be deleted from this phone. '
-            'This cannot be undone.\n\n'
-            'Export anything you need to keep first.',
-        confirmLabel: 'Delete all and switch',
-        destructive: true,
-      );
-      if (!ok || !context.mounted) return;
-    }
-    final hadData = viewModel.hasData;
-    if (!await viewModel.switchTo(level)) {
-      if (context.mounted) showMessage(context, Messages.saveFailed);
-      return;
-    }
-    if (!context.mounted) return;
-    // Screens inside deleted classes are closed; start on the empty list.
-    if (hadData) context.read<ShellViewModel>().startOver();
-    showMessage(
+  void _openGuide(BuildContext context) {
+    final shell = context.read<ShellViewModel>();
+    openFullScreen<void>(
       context,
-      'Your workspace is now set up for ${level.shortLabel}.',
+      Builder(
+        builder: (guideContext) => SetupGuidePage(
+          onDone: (classId) {
+            Navigator.pop(guideContext);
+            if (classId != null) shell.select(AppTab.classes);
+          },
+        ),
+      ),
     );
   }
 
@@ -169,19 +143,28 @@ class _AccountView extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: Gap.l),
+          const SectionTitle('Settings'),
           ListGroup(
             children: [
               ListRow(
-                leading: const _RowIcon(Icons.school_outlined),
-                title: 'I teach: ${viewModel.level?.label ?? 'not set yet'}',
-                subtitle: 'Switching starts over with an empty workspace',
-                onTap: () => _chooseLevel(context),
+                leading: const _RowIcon(Icons.upload_file_outlined),
+                title: 'Grading system',
+                subtitle: "Upload your school's Excel grading sheet",
+                chevron: true,
+                onTap: () =>
+                    openInTab<void>(context, const GradingSystemPage()),
+              ),
+              ListRow(
+                leading: const _RowIcon(Icons.checklist),
+                title: 'Setup guide',
+                subtitle: 'Add a class step by step',
+                chevron: true,
+                onTap: () => _openGuide(context),
               ),
               ListRow(
                 leading: const _RowIcon(Icons.help_outline),
                 title: 'How eGrado works',
-                subtitle: 'See the short welcome tour again',
+                subtitle: 'See the short tour',
                 chevron: true,
                 onTap: () => _showTour(context),
               ),
