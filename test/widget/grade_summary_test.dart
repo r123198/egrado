@@ -68,7 +68,7 @@ void main() {
         );
       },
     );
-    expect(find.text('3 not final yet'), findsOneWidget);
+    expect(find.text('3 not final'), findsOneWidget);
   });
 
   testAppWidgets('the summary fits a small phone at large text', (
@@ -88,10 +88,10 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester, const GradesPage('c1'), seed: seedSchool);
-    await tester.tap(find.text('Set the grading rules'));
+    await tester.tap(find.text('Set grading rules'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Use the default rules'));
-    await tester.tap(find.text('Use the default rules'));
+    await tester.ensureVisible(find.text('Reset to default'));
+    await tester.tap(find.text('Reset to default'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();

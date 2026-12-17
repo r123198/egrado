@@ -3,6 +3,7 @@ import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/result_repository.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/exam_result.dart';
+import 'package:egrado/domain/paper_check.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/omr/omr_reading.dart';
 import 'package:egrado/ui/core/view_model.dart';
@@ -18,7 +19,8 @@ class ResultReviewViewModel extends ViewModel {
     required ClassRepository classes,
     required this._results,
   }) : savedStudent = null,
-       _student = reading.studentNumber,
+       _reading = reading,
+       _student = null,
        _answers = [for (final a in reading.answers) a.choice],
        _needsCheck = {
          for (var q = 0; q < reading.answers.length; q++)
@@ -34,7 +36,9 @@ class ResultReviewViewModel extends ViewModel {
     required ExamRepository exams,
     required ClassRepository classes,
     required this._results,
-  }) : _student = savedStudent,
+  }) : _reading = null,
+       _student = savedStudent,
+       _isChosen = true,
        _answers = null,
        _needsCheck = const {} {
     _watch(exams, classes);
@@ -46,10 +50,17 @@ class ResultReviewViewModel extends ViewModel {
   final int? savedStudent;
   final ResultRepository _results;
 
+  /// The fresh scan; null when opening a saved score.
+  final OmrReading? _reading;
+
   Exam? _exam;
   SchoolClass? _schoolClass;
   Map<int, ExamResult>? _saved;
   int? _student;
+
+  /// The student was picked by the teacher (or is a saved score's), so
+  /// the sheet's code no longer decides.
+  bool _isChosen = false;
   List<int?>? _answers;
   Set<int> _needsCheck;
 
@@ -97,17 +108,35 @@ class ResultReviewViewModel extends ViewModel {
   List<int?> get answers => _answers ?? const [];
   Set<int> get needsCheck => _needsCheck;
 
-  int? get studentNumber => _student;
+  /// The number shaded on a fresh scan; null when unreadable.
+  int? get shadedNumber => _reading?.studentNumber;
+
+  /// What the sheet's printed code says; after the teacher picks a
+  /// student, only a wrong-test warning remains.
+  PaperCheck get check {
+    final reading = _reading;
+    if (reading == null) return PaperCheck.fine;
+    final found = checkPaper(
+      code: reading.code,
+      examId: examId,
+      schoolClass: _schoolClass,
+      shaded: reading.studentNumber,
+    );
+    return _isChosen ? PaperCheck(isOtherTest: found.isOtherTest) : found;
+  }
+
+  int? get studentNumber =>
+      _isChosen ? _student : check.studentNumber(shadedNumber);
 
   /// Null when the number is unreadable or not on the class list.
-  Student? get student => switch (_student) {
+  Student? get student => switch (studentNumber) {
     final number? => _schoolClass?.studentByNumber(number),
     null => null,
   };
 
   /// A paper can be saved once it has a number, even one not on the class
   /// list (the View warns about that case).
-  bool get canSave => _student != null;
+  bool get canSave => studentNumber != null;
 
   /// Numbers that already have a saved paper (for the student picker).
   Set<int> get checkedNumbers => _saved?.keys.toSet() ?? const {};
@@ -115,7 +144,7 @@ class ResultReviewViewModel extends ViewModel {
   /// The earlier score that saving would overwrite, if any.
   int? get replacedScore {
     final exam = _exam;
-    final number = _student;
+    final number = studentNumber;
     if (exam == null || number == null || number == savedStudent) return null;
     final earlier = _saved?[number];
     return earlier == null ? null : scoreAnswers(exam, earlier.answers);
@@ -133,6 +162,7 @@ class ResultReviewViewModel extends ViewModel {
 
   void chooseStudent(int number) {
     _student = number;
+    _isChosen = true;
     notifyListeners();
   }
 
@@ -143,7 +173,7 @@ class ResultReviewViewModel extends ViewModel {
   }
 
   Future<bool> save() async {
-    final number = _student;
+    final number = studentNumber;
     if (number == null) return false;
     return runCommand(
       () => _results.saveResult(

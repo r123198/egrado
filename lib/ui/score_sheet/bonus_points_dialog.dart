@@ -40,8 +40,8 @@ class _BonusPointsDialogState extends State<_BonusPointsDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Every student with a score in "${widget.task.title}" gets these '
-            'points, up to $total. Students without a score get none.',
+            'Added to every score in "${widget.task.title}", up to $total. '
+            'Blanks stay blank.',
           ),
           const SizedBox(height: Gap.m),
           TextField(

@@ -39,8 +39,11 @@ class FirestoreSyncRemote implements SyncRemote {
     }
   }
 
+  /// Metadata changes are included so the first answer from the server
+  /// is reported even when it brings nothing new; a document is only
+  /// passed on again when its saved time changed.
   @override
-  Stream<List<RemoteRow>> watch(String table, {DateTime? since}) {
+  Stream<RemoteBatch> watch(String table, {DateTime? since}) {
     Query<Map<String, Object?>> query = _table(table)
         .orderBy(SyncFields.updatedAt);
     if (since != null) {
@@ -49,14 +52,29 @@ class FirestoreSyncRemote implements SyncRemote {
         isGreaterThan: Timestamp.fromDate(since),
       );
     }
-    return query.snapshots().map(
-      (snapshot) => [
-        for (final change in snapshot.docChanges)
-          if (change.type != DocumentChangeType.removed &&
-              !change.doc.metadata.hasPendingWrites)
-            ?remoteRowFrom(table, change.doc.data()),
-      ],
-    );
+    final seen = <String, DateTime>{};
+    var wasCurrent = false;
+    return query
+        .snapshots(includeMetadataChanges: true)
+        .map((snapshot) {
+          final rows = <RemoteRow>[];
+          for (final change in snapshot.docChanges) {
+            if (change.type == DocumentChangeType.removed ||
+                change.doc.metadata.hasPendingWrites) {
+              continue;
+            }
+            final row = remoteRowFrom(table, change.doc.data());
+            if (row == null || seen[change.doc.id] == row.updatedAt) continue;
+            seen[change.doc.id] = row.updatedAt;
+            rows.add(row);
+          }
+          final isCurrent = !snapshot.metadata.isFromCache;
+          final isNews = rows.isNotEmpty || (isCurrent && !wasCurrent);
+          wasCurrent = wasCurrent || isCurrent;
+          return isNews ? RemoteBatch(rows, isCurrent: isCurrent) : null;
+        })
+        .where((batch) => batch != null)
+        .cast<RemoteBatch>();
   }
 }
 

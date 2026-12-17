@@ -40,7 +40,7 @@ class ScoreGrid extends StatefulWidget {
     required this.onEditingChanged,
     this.top,
     this.allowExcused = true,
-    this.entryHint = 'Enter saves and goes to the next student.',
+    this.entryHint = 'Enter saves and moves to the next student.',
   });
 
   /// Shown above the header (period and category pickers); scrolls away
@@ -210,9 +210,7 @@ class _ScoreGridState extends State<ScoreGrid> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('That score could not be saved. Please try again.'),
-          ),
+          const SnackBar(content: Text('Score not saved. Try again.')),
         );
     }
   }

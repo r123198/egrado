@@ -7,11 +7,14 @@ import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/grading/grade_summary.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/omr/omr_reading.dart';
+import 'package:egrado/omr/sheet_code.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
 import 'package:egrado/services/results_export_service.dart';
+import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/services/sheet_print_service.dart';
 import 'package:egrado/services/sheet_reader.dart';
+import 'package:flutter/widgets.dart' show SizedBox, Widget;
 
 class FakePhotoService implements PhotoService {
   Uint8List? nextPhoto = Uint8List.fromList([1, 2, 3]);
@@ -44,8 +47,17 @@ class FakeSheetReader implements SheetReader {
 
   SheetScan result;
 
+  /// Frames read so far by the live viewfinder.
+  int frames = 0;
+
   @override
   Future<SheetScan> read(Uint8List photo, Exam exam) async => result;
+
+  @override
+  Future<SheetScan> readFrame(GreyFrame frame, Exam exam) async {
+    frames++;
+    return result;
+  }
 }
 
 class FakePrintService implements SheetPrintService {
@@ -95,4 +107,44 @@ class FakeExportService implements ResultsExportService {
 OmrReading reading({
   required List<MarkReading> digits,
   required List<MarkReading> answers,
-}) => OmrReading(studentDigits: digits, answers: answers);
+  SheetCode? code,
+}) => OmrReading(studentDigits: digits, answers: answers, code: code);
+
+/// Stands in for the live camera: frames are sent with [sendFrame].
+class FakeSheetCameras implements SheetCameras {
+  CameraUnavailableException? error;
+  void Function(GreyFrame frame)? _onFrame;
+  bool torch = false;
+  bool isOpen = false;
+
+  @override
+  Future<SheetCamera> open(void Function(GreyFrame frame) onFrame) async {
+    final e = error;
+    if (e != null) throw e;
+    _onFrame = onFrame;
+    isOpen = true;
+    return _FakeSheetCamera(this);
+  }
+
+  void sendFrame() => _onFrame?.call(
+    GreyFrame(bytes: Uint8List(4), width: 2, height: 2, rowStride: 2),
+  );
+}
+
+class _FakeSheetCamera implements SheetCamera {
+  _FakeSheetCamera(this._cameras);
+
+  final FakeSheetCameras _cameras;
+
+  @override
+  Widget preview() => const SizedBox.expand();
+
+  @override
+  Future<bool> setTorch({required bool on}) async {
+    _cameras.torch = on;
+    return true;
+  }
+
+  @override
+  Future<void> close() async => _cameras.isOpen = false;
+}

@@ -12,7 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 Future<void> main(List<String> args) async {
   final out = Directory(args.first)..createSync(recursive: true);
   pw.Font font(String weight) => pw.Font.ttf(
-    File('assets/fonts/AtkinsonHyperlegible-$weight.ttf')
+    File('assets/fonts/Montserrat-$weight.ttf')
         .readAsBytesSync()
         .buffer
         .asByteData(),

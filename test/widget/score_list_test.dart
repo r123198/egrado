@@ -58,6 +58,39 @@ Future<void> _tapOnScreen(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  testAppWidgets('activities and parts of the grade are picked from '
+      'dropdowns', (tester) async {
+    await pumpPage(
+      tester,
+      const ScoreSheetPage('c1'),
+      seed: (db) async {
+        await _withProject(db);
+        await DriftGradedTaskRepository(db).createTask(
+          classId: 'c1',
+          title: 'Long exam',
+          highestScore: 80,
+          tag: const GradeTag(period: 1, categoryId: 'term_exam'),
+        );
+      },
+    );
+    // The newest activity first.
+    expect(find.textContaining('Out of 80'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Project').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Out of 50'), findsOneWidget);
+
+    // Only the exam part: one activity, so nothing left to pick.
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exam').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Out of 80'), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<int>), findsNothing);
+  });
+
   testAppWidgets('list view: score one activity student by student', (
     tester,
   ) async {

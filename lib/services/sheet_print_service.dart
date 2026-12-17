@@ -82,11 +82,7 @@ class PdfSheetPrintService implements SheetPrintService {
   }
 
   static Future<(pw.Font, pw.Font)> _fonts() async => (
-    pw.Font.ttf(
-      await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Regular.ttf'),
-    ),
-    pw.Font.ttf(
-      await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Bold.ttf'),
-    ),
+    pw.Font.ttf(await rootBundle.load('assets/fonts/Montserrat-Regular.ttf')),
+    pw.Font.ttf(await rootBundle.load('assets/fonts/Montserrat-Bold.ttf')),
   );
 }

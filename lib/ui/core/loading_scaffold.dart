@@ -27,8 +27,8 @@ class LoadErrorScaffold extends StatelessWidget {
         icon: Icons.sd_card_alert_outlined,
         title: 'Your saved grades could not be opened',
         message:
-            'Nothing has been deleted. Please close eGrado and open it '
-            'again. If this keeps happening, restart the phone.',
+            'Nothing was deleted. Close and reopen eGrado. Still stuck? '
+            'Restart your phone.',
       ),
     );
   }

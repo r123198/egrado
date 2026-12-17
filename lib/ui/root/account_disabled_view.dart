@@ -28,9 +28,8 @@ class AccountDisabledPage extends StatelessWidget {
               icon: Icons.lock_outline,
               title: 'This account is turned off',
               message:
-                  'An eGrado admin has turned this account off, so it '
-                  'cannot be used for now. Your classes are not deleted. '
-                  'Please contact your admin to turn it back on.',
+                  'An admin turned this account off. Your classes are '
+                  'safe. Ask your admin to turn it back on.',
             ),
             if (email case final email?) ...[
               const SizedBox(height: Gap.s),

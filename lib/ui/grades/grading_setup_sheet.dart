@@ -54,7 +54,7 @@ class _GradingSetupSheetState extends State<GradingSetupSheet> {
                     style: text.bodyLarge?.copyWith(color: AppColors.inkMuted),
                   ),
                   const SizedBox(height: Gap.l),
-                  Text('Categories and weights', style: text.titleLarge),
+                  Text('Weights', style: text.titleLarge),
                   const SizedBox(height: Gap.s),
                   _SchemeOutline(_scheme),
                   const SizedBox(height: Gap.s),
@@ -63,8 +63,8 @@ class _GradingSetupSheetState extends State<GradingSetupSheet> {
                     icon: const Icon(Icons.tune),
                     label: Text(
                       _scheme.isDepEd
-                          ? 'Change the weights'
-                          : 'Change categories and weights',
+                          ? 'Edit weights'
+                          : 'Edit categories and weights',
                     ),
                   ),
                   if (!_isDefault) ...[
@@ -72,7 +72,7 @@ class _GradingSetupSheetState extends State<GradingSetupSheet> {
                     OutlinedButton.icon(
                       onPressed: () => setState(() => _scheme = defaultScheme),
                       icon: const Icon(Icons.restart_alt),
-                      label: const Text('Use the default rules'),
+                      label: const Text('Reset to default'),
                     ),
                   ],
                 ],
@@ -144,9 +144,8 @@ class _SchemeOutline extends StatelessWidget {
         if (scheme.carriesPrevious && scheme.periodCount > 1)
           Text(
             'From ${scheme.periodLabel(2)} on: '
-            '${formatShare(scheme.previousWeight, carried)} the grade '
-            'before + ${formatShare(scheme.currentWeight, carried)} this '
-            "term's score.",
+            '${formatShare(scheme.previousWeight, carried)} previous grade '
+            '+ ${formatShare(scheme.currentWeight, carried)} this term.',
             style: const TextStyle(fontSize: 17, color: AppColors.inkMuted),
           ),
       ],

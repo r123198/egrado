@@ -56,6 +56,7 @@ dependencies:
   crypto: ^3.0.8
   qr_flutter: ^4.1.0
   firebase_crashlytics: ^6.1.0
+  camera: ^0.12.2
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4
@@ -86,11 +87,15 @@ flutter:
   uses-material-design: true
 
   fonts:
-    - family: AtkinsonHyperlegible
+    - family: Montserrat
       fonts:
-        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
-        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+        - asset: assets/fonts/Montserrat-Regular.ttf
+        - asset: assets/fonts/Montserrat-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Montserrat-Bold.ttf
           weight: 700
+        - asset: assets/fonts/Montserrat-ExtraBold.ttf
+          weight: 800
 
   # Also loaded directly for the printable PDF answer sheets.
   assets:

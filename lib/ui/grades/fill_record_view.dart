@@ -57,24 +57,19 @@ class _FillRecordView extends StatelessWidget {
 
 String problemText(RecordProblem problem) => switch (problem) {
   RecordProblem.notAWorkbook =>
-    'That file isn\'t an Excel (.xlsx) file, or it is damaged. If your class '
-        'record is in Google Sheets, download it as Microsoft Excel (.xlsx) '
-        'first.',
+    'Not an Excel (.xlsx) file, or it is damaged. From Google Sheets, '
+        'download it as .xlsx first.',
   RecordProblem.notAClassRecord =>
-    'That file doesn\'t look like a DepEd E-Class Record: no sheet has a '
-        '"HIGHEST POSSIBLE SCORE" row.',
+    'Not a DepEd E-Class Record (no "HIGHEST POSSIBLE SCORE" row).',
   RecordProblem.noLearners =>
-    'Your class record has no learner names yet. Type them in the '
-        'INPUT DATA sheet, save, then choose the file again.',
+    'No learner names yet. Add them in the INPUT DATA sheet, then '
+        'choose the file again.',
 };
 
 String skipText(SkipReason reason, String periodName) => switch (reason) {
-  SkipReason.noSuchPeriod =>
-    'Your class record has no sheet for this '
-        '${periodName.toLowerCase()}.',
-  SkipReason.noFreeColumn =>
-    'All columns for this are already filled in your class record.',
-  SkipReason.noHighestScore => 'The answer key isn\'t finished.',
+  SkipReason.noSuchPeriod => 'No sheet for this ${periodName.toLowerCase()}.',
+  SkipReason.noFreeColumn => 'No empty columns left.',
+  SkipReason.noHighestScore => 'Answer key unfinished.',
 };
 
 class _Working extends StatelessWidget {
@@ -109,8 +104,8 @@ class _ChooseStep extends StatelessWidget {
     return PageList(
       children: [
         Text(
-          'Scanned scores go into the right term and column of your own '
-          'E-Class Record. Its formulas then work out the grades.',
+          'Puts scanned scores into your E-Class Record. Excel works out '
+          'the grades.',
           style: text.bodyLarge,
         ),
         const SizedBox(height: Gap.m),
@@ -121,7 +116,7 @@ class _ChooseStep extends StatelessWidget {
         if (viewModel.fileError) ...[
           const NoticeBanner(
             icon: Icons.error_outline,
-            text: 'The file could not be opened. Please try again.',
+            text: 'Could not open the file. Try again.',
           ),
           const SizedBox(height: Gap.m),
         ],
@@ -129,18 +124,16 @@ class _ChooseStep extends StatelessWidget {
           const EmptyState(
             icon: Icons.fact_check_outlined,
             title: 'Nothing to fill yet',
-            message:
-                'Scan papers for tests that count toward grades (set '
-                '"Counts toward" when you create or edit a test).',
+            message: 'Scan papers for tests that count toward grades.',
           )
         else ...[
           BigActionButton(
             icon: Icons.upload_file_outlined,
             label: 'Choose my class record',
-            detail: 'The .xlsx file from DepEd or your school',
+            detail: 'Your .xlsx file',
             onPressed: viewModel.chooseFile,
           ),
-          const SectionTitle('Tests that will be filled'),
+          const SectionTitle('Tests to fill'),
           ListGroup(
             children: [
               for (final a in activities)
@@ -154,8 +147,7 @@ class _ChooseStep extends StatelessWidget {
           ),
           const SizedBox(height: Gap.s),
           Text(
-            'Performance Tasks you score by hand stay as you typed them: '
-            'the app only uses empty columns.',
+            'Only empty columns are filled. Scores you typed stay.',
             style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
           ),
         ],
@@ -188,25 +180,24 @@ class _ReviewStep extends StatelessWidget {
                   icon: Icons.check_circle_outline,
                   color: AppColors.correct,
                   background: AppColors.correctSoft,
-                  text: 'Every student was matched to the class record.',
+                  text: 'All students matched.',
                 )
               else
                 NoticeBanner(
                   icon: Icons.help_outline,
                   text:
-                      '${unmatched.length} '
-                      '${unmatched.length == 1 ? 'student needs' : 'students need'} '
-                      'a name picked below. Their scores are skipped if left '
-                      'blank.',
+                      'Pick a name for ${unmatched.length} '
+                      '${unmatched.length == 1 ? 'student' : 'students'} '
+                      'below, or their scores are skipped.',
                 ),
               if (viewModel.toConfirm.isNotEmpty) ...[
                 const SizedBox(height: Gap.s),
                 NoticeBanner(
                   icon: Icons.fact_check_outlined,
                   text:
-                      'Please check ${viewModel.toConfirm.length} '
-                      '${viewModel.toConfirm.length == 1 ? 'match' : 'matches'} '
-                      'where the names are not exactly the same.',
+                      'Check ${viewModel.toConfirm.length} '
+                      '${viewModel.toConfirm.length == 1 ? 'match' : 'matches'}: '
+                      'the names differ a little.',
                 ),
               ],
               const SectionTitle('Check the names'),
@@ -341,7 +332,7 @@ class _DoneStep extends StatelessWidget {
       origin: origin,
     );
     if (outcome == FileOutcome.failed && buttonContext.mounted) {
-      showMessage(buttonContext, 'Could not share the file. Please try again.');
+      showMessage(buttonContext, 'Could not share the file. Try again.');
     }
   }
 
@@ -361,9 +352,8 @@ class _DoneStep extends StatelessWidget {
           background: AppColors.correctSoft,
           text:
               'Filled ${written.length} '
-              '${written.length == 1 ? 'test' : 'tests'}. Save the file, '
-              'then open it in Excel: the grades update by themselves. (If '
-              'Excel shows "Enable Editing", tap it so the grades refresh.)',
+              '${written.length == 1 ? 'test' : 'tests'}. Save the file '
+              'and open it in Excel. Tap "Enable Editing" if asked.',
         ),
         const SizedBox(height: Gap.m),
         BigActionButton(
@@ -387,7 +377,7 @@ class _DoneStep extends StatelessWidget {
           NoticeBanner(
             icon: Icons.person_off_outlined,
             text:
-                'Not in the class record, so their scores were skipped: '
+                'Skipped, not in the file: '
                 '${report.studentsNotInRecord.map(viewModel.studentName).join(', ')}.',
           ),
         ],
@@ -397,8 +387,8 @@ class _DoneStep extends StatelessWidget {
             NoticeBanner(
               icon: Icons.warning_amber_outlined,
               text:
-                  '"${o.activity.title}" moved. Its old scores are still in '
-                  '${old.label}. Delete them there so it isn\'t counted twice.',
+                  '"${o.activity.title}" moved. Delete its old scores in '
+                  '${old.label} so it isn\'t counted twice.',
             ),
           ],
         const SectionTitle('Where each test went'),
@@ -428,8 +418,8 @@ class _DoneStep extends StatelessWidget {
         ),
         const SizedBox(height: Gap.m),
         Text(
-          'Next time, choose this new file so your newest scores are kept. '
-          'Filling again updates the same columns, never duplicates.',
+          'Next time, choose this new file. Filling again updates the '
+          'same columns.',
           style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
         ),
         const SizedBox(height: Gap.m),

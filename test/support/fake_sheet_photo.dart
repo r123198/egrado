@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:egrado/omr/sheet_code.dart';
 import 'package:egrado/omr/sheet_layout.dart';
 import 'package:image/image.dart' as img;
 
@@ -18,6 +19,7 @@ Uint8List fakeSheetPhoto({
   double pixelsPerMm = 6,
   num rotateDegrees = 0,
   bool drawMarkers = true,
+  SheetCode? code,
 }) {
   final page = img.Image(
     width: (SheetLayout.pageWidth * pixelsPerMm).round(),
@@ -62,6 +64,11 @@ Uint8List fakeSheetPhoto({
       square(c, SheetLayout.markerSize);
     }
     square(SheetLayout.orientationMark, SheetLayout.orientationMarkSize);
+  }
+  if (code != null) {
+    for (final (i, isBlack) in code.cells.indexed) {
+      if (isBlack) square(SheetLayout.codeCell(i), SheetLayout.codeCellSize);
+    }
   }
 
   final idDigits = studentNumber == null

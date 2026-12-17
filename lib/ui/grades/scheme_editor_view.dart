@@ -55,10 +55,8 @@ class _SchemeEditorView extends StatelessWidget {
         children: [
           Text(
             weightsOnly
-                ? 'Set how much each part counts, as your school asks. '
-                      'Weights are shares: 25, 45 and 30 make 100%.'
-                : 'Match your syllabus. Weights are shares: 70 and 30, or '
-                      '2 and 1 for two-thirds and one-third.',
+                ? 'How much each part counts. E.g. 25, 45 and 30.'
+                : 'Match your syllabus. E.g. 70 and 30.',
             style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: Gap.m),
@@ -73,7 +71,7 @@ class _SchemeEditorView extends StatelessWidget {
               label: const Text('Add a category'),
             ),
           if (!weightsOnly && scheme.periodCount > 1) ...[
-            const SectionTitle('Building on the term before'),
+            const SectionTitle('Previous term'),
             const _CarryOver(),
           ],
         ],
@@ -310,10 +308,10 @@ class _CarryOver extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           value: scheme.carriesPrevious,
           onChanged: viewModel.setCarriesPrevious,
-          title: Text('From $second on, count the grade before'),
+          title: Text('From $second on, add the previous grade'),
           subtitle: Text(
             scheme.carriesPrevious
-                ? "A term's grade mixes the previous grade with its own score."
+                ? 'Each grade mixes in the one before.'
                 : 'Each term is graded on its own.',
           ),
         ),
@@ -321,7 +319,7 @@ class _CarryOver extends StatelessWidget {
           const SizedBox(height: Gap.s),
           _WeightField(
             fieldKey: const ValueKey('weight-previous'),
-            label: 'Grade before',
+            label: 'Previous grade',
             weight: scheme.previousWeight,
             share: viewModel.previousShare,
             onChanged: viewModel.setPreviousWeight,
@@ -329,7 +327,7 @@ class _CarryOver extends StatelessWidget {
           const SizedBox(height: Gap.s),
           _WeightField(
             fieldKey: const ValueKey('weight-current'),
-            label: "This term's score",
+            label: 'This term',
             weight: scheme.currentWeight,
             share: viewModel.currentShare,
             onChanged: viewModel.setCurrentWeight,

@@ -1,8 +1,8 @@
 // The page students open from a results link. Everything shown comes from
 // the teacher's app, so it is only ever put on the page as text.
 import {
-  VERSION, gradeText, linkIdFrom, normalize, number, readLink, readReport,
-  resultsKey, scoreText,
+  VERSION, answersSummary, gradeText, linkIdFrom, normalize, number, readLink,
+  readReport, resultsKey, scoreText,
 } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
@@ -53,7 +53,33 @@ function itemRows(item, counted) {
     ...(item.ratings ?? []).map(
       (r) => row(r.label, number(r.score), 'subitem'),
     ),
-  ];
+    item.questions ? el('li', 'answers-row', answers(item.questions)) : null,
+  ].filter(Boolean);
+}
+
+let answerLists = 0;
+
+/**
+ * How many were right and wrong, and a button that shows each question
+ * only when the student asks for it.
+ */
+function answers(questions) {
+  const list = el('ol', 'questions', ...questions.map(question));
+  list.id = `answers-${++answerLists}`;
+  const button = el('button', 'quiet small');
+  button.type = 'button';
+  button.setAttribute('aria-controls', list.id);
+  const show = (open) => {
+    list.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Hide answers' : 'Show answers';
+  };
+  button.addEventListener('click', () => show(list.hidden));
+  show(false);
+  return el('div', 'answers',
+    el('div', 'answers-bar',
+      el('span', 'muted', answersSummary(questions)), button),
+    list);
 }
 
 function part(p) {
@@ -104,14 +130,7 @@ function test(t) {
       (r) => row(r.label, number(r.score)),
     )));
   }
-  if (t.questions) {
-    const wrong = t.questions.filter((q) => !q.right).length;
-    const list = section('Every question',
-      wrong ? `${wrong} to review` : 'All correct', '',
-      el('ul', '', ...t.questions.map(question)));
-    list.open = true;
-    slip.append(list);
-  }
+  if (t.questions) slip.append(answers(t.questions));
   return slip;
 }
 

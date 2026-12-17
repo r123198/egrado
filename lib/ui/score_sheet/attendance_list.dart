@@ -75,8 +75,8 @@ class _AttendanceListState extends State<AttendanceList> {
     return SheetListPage(
       top: widget.top,
       children: [
-        ChoiceStrip<AttendanceSession>(
-          label: 'Pick a class day',
+        ChoicePicker<AttendanceSession>(
+          label: 'Class day',
           values: widget.sessions,
           labelOf: (s) =>
               'Day ${widget.sessions.indexOf(s) + 1} · '

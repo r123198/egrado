@@ -133,13 +133,13 @@ class ViewSwitch extends StatelessWidget {
           value: SheetLayout.list,
           icon: Icon(Icons.view_agenda_outlined),
           label: Text('List'),
-          tooltip: 'One student at a time, with big buttons',
+          tooltip: 'One student at a time',
         ),
         ButtonSegment(
           value: SheetLayout.table,
           icon: Icon(Icons.grid_on),
           label: Text('Table'),
-          tooltip: 'Everything side by side, like your Excel class record',
+          tooltip: 'All scores side by side',
         ),
       ],
       selected: {layout},
@@ -149,76 +149,119 @@ class ViewSwitch extends StatelessWidget {
   }
 }
 
-/// The parts of the grade as tabs, each with how many activities it has
-/// and what it is worth, plus the way to change those weights.
+/// Which part of the grade the sheet shows, picked from a dropdown that
+/// says how many activities each part has and what it is worth, plus the
+/// way to change those weights.
 class _Categories extends StatelessWidget {
   const _Categories({required this.scheme});
 
   final GradingScheme scheme;
+
+  /// Dropdown value for "All"; category ids are never empty.
+  static const _allId = '';
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ScoreSheetViewModel>();
     final counts = vm.columnCounts;
     final shares = vm.leafShares;
-    final total = vm.allColumns.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(right: Gap.s),
-          // Wraps rather than overflows with large text.
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const Text(
-                'Parts of the grade',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkMuted,
-                ),
-              ),
-              if (vm.hasGradingSetup)
-                TextButton.icon(
-                  onPressed: () => _editWeights(context, vm, scheme),
-                  icon: const Icon(Icons.tune),
-                  label: const Text('Edit weights'),
+    final selectedId = vm.categoryFilter ?? _allId;
+    final choices = [
+      (id: _allId, label: 'All', detail: _activities(vm.allColumns.length)),
+      for (final leaf in scheme.leaves)
+        if ((shares[leaf.id] ?? 0) > 0 || counts[leaf.id] != null)
+          (
+            id: leaf.id,
+            label: leaf.label,
+            detail:
+                '${_activities(counts[leaf.id] ?? 0)} · '
+                '${formatGradeShare(shares[leaf.id] ?? 0)} of grade',
+          ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(right: Gap.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButtonFormField<String>(
+            // Starts over when the filter is changed from outside.
+            key: ValueKey('part-$selectedId-${choices.length}'),
+            initialValue: choices.any((c) => c.id == selectedId)
+                ? selectedId
+                : _allId,
+            isExpanded: true,
+            itemHeight: null,
+            decoration: const InputDecoration(labelText: 'Part of the grade'),
+            // Closed, one line; open, each part with its detail under it.
+            selectedItemBuilder: (_) => [
+              for (final c in choices)
+                Text(
+                  '${c.label} · ${c.detail}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
             ],
-          ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _CategoryTab(
-                label: 'All',
-                detail: _activities(total),
-                selected: vm.categoryFilter == null,
-                onTap: () => vm.selectCategory(null),
-              ),
-              for (final leaf in scheme.leaves)
-                if ((shares[leaf.id] ?? 0) > 0 || counts[leaf.id] != null)
-                  _CategoryTab(
-                    label: leaf.label,
-                    detail:
-                        '${_activities(counts[leaf.id] ?? 0)} · '
-                        '${formatGradeShare(shares[leaf.id] ?? 0)} of grade',
-                    selected: vm.categoryFilter == leaf.id,
-                    onTap: () => vm.selectCategory(leaf.id),
-                  ),
-              const SizedBox(width: Gap.m),
+            items: [
+              for (final c in choices)
+                DropdownMenuItem(
+                  value: c.id,
+                  child: _Choice(label: c.label, detail: c.detail),
+                ),
             ],
+            onChanged: (id) {
+              if (id != null) vm.selectCategory(id == _allId ? null : id);
+            },
           ),
-        ),
-      ],
+          if (vm.hasGradingSetup)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: () => _editWeights(context, vm, scheme),
+                icon: const Icon(Icons.tune),
+                label: const Text('Edit weights'),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
   static String _activities(int n) =>
       '$n ${n == 1 ? 'activity' : 'activities'}';
+}
+
+/// A part of the grade, with its activity count and weight under it.
+class _Choice extends StatelessWidget {
+  const _Choice({required this.label, required this.detail});
+
+  final String label;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          Text(
+            detail,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, color: AppColors.inkMuted),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 Future<void> _addPeriod(BuildContext context, ScoreSheetViewModel vm) async {
@@ -244,69 +287,6 @@ Future<void> _editWeights(
   if (!saved && context.mounted) showMessage(context, Messages.saveFailed);
 }
 
-class _CategoryTab extends StatelessWidget {
-  const _CategoryTab({
-    required this.label,
-    required this.detail,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final String detail;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: Gap.xs),
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            constraints: const BoxConstraints(minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: selected ? AppColors.ink : AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: selected ? AppColors.ink : AppColors.line,
-                width: 1.5,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : AppColors.ink,
-                  ),
-                ),
-                Text(
-                  detail,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: selected ? Colors.white : AppColors.inkMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _MissingNote extends StatelessWidget {
   const _MissingNote({required this.names, required this.periodLabel});
 
@@ -325,8 +305,7 @@ class _MissingNote extends StatelessWidget {
           const SizedBox(width: Gap.s),
           Expanded(
             child: Text(
-              'No $names yet in $periodLabel, so grades '
-              'aren’t final.',
+              'No $names yet in $periodLabel. Grades aren’t final.',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,

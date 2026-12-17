@@ -157,9 +157,7 @@ class _ClassView extends StatelessWidget {
             const EmptyState(
               icon: Icons.assignment_outlined,
               title: 'No tests yet',
-              message:
-                  'Create a test, print the answer sheets, '
-                  'then scan the papers.',
+              message: 'Make a test, print the sheets, then scan the papers.',
             )
           else
             ListGroup(

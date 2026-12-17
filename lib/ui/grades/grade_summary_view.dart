@@ -79,7 +79,7 @@ class _SummaryView extends StatelessWidget {
             const EmptyState(
               icon: Icons.group_add_outlined,
               title: 'No grades yet',
-              message: 'Add students and scores to the class first.',
+              message: 'Add students and scores first.',
             )
           else ...[
             Text(
@@ -120,7 +120,7 @@ class _SummaryView extends StatelessWidget {
         '${done.length - passed} failed',
       ],
       if (done.length < summary.length)
-        '${summary.length - done.length} not final yet',
+        '${summary.length - done.length} not final',
     ].join(' · ');
   }
 }
@@ -157,11 +157,11 @@ class _SummaryRow extends StatelessWidget {
           for (var i = 0; i < grades.periods.length; i++)
             _line(scheme.periodLabel(i + 1), switch (grades.periods[i]) {
               final g? => _figure(g),
-              null => 'not final yet',
+              null => 'not final',
             }, text.bodyMedium?.copyWith(color: AppColors.inkMuted)),
           _line(
             'Final grade',
-            value == null ? 'not final yet' : _figure(value),
+            value == null ? 'not final' : _figure(value),
             text.titleMedium?.copyWith(
               color: value == null || passes ? AppColors.ink : AppColors.wrong,
             ),

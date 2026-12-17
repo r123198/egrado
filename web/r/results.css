@@ -1,12 +1,12 @@
 @font-face {
-  font-family: Atkinson;
-  src: url("/assets/assets/fonts/AtkinsonHyperlegible-Regular.ttf");
+  font-family: Montserrat;
+  src: url("/assets/assets/fonts/Montserrat-Regular.ttf");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: Atkinson;
-  src: url("/assets/assets/fonts/AtkinsonHyperlegible-Bold.ttf");
+  font-family: Montserrat;
+  src: url("/assets/assets/fonts/Montserrat-Bold.ttf");
   font-weight: 700;
   font-display: swap;
 }
@@ -29,7 +29,7 @@
 body {
   background: var(--paper);
   color: var(--ink);
-  font: 1.0625rem/1.45 Atkinson, system-ui, sans-serif;
+  font: 1.0625rem/1.45 Montserrat, system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
 .masthead {
@@ -108,6 +108,12 @@ li > :last-child { text-align: right; flex: none; max-width: 55%; font-variant-n
 .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: 0.5rem; margin: 0.5rem 0; }
 .counts div { background: var(--paper); border-radius: 10px; padding: 0.5rem 0.75rem; }
 .counts strong { display: block; font-size: 1.5rem; }
+.answers { margin-top: 0.75rem; }
+li.answers-row { display: block; padding-top: 0; border-top: none; }
+li.answers-row > .answers { margin-top: 0; max-width: none; text-align: left; }
+.answers-bar { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+button.small { min-height: 2.75rem; padding: 0.4rem 1rem; font-size: 1rem; }
+.questions { list-style: none; margin-top: 0.5rem; padding: 0.25rem 0.75rem; background: var(--paper); border-radius: 10px; }
 footer { max-width: var(--wide); margin: 1rem auto 2rem; padding: 0 1rem; color: var(--muted); }
 @media print {
   .masthead { background: none; color: var(--ink); padding-bottom: 3.5rem; }

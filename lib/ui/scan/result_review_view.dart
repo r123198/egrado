@@ -5,6 +5,7 @@ import 'package:egrado/omr/omr_reading.dart';
 import 'package:egrado/ui/core/loading_scaffold.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/scan/answer_grid.dart';
+import 'package:egrado/ui/scan/paper_check_banner.dart';
 import 'package:egrado/ui/scan/result_review_view_model.dart';
 import 'package:egrado/ui/scan/student_picker.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
@@ -138,6 +139,13 @@ class _ResultReviewView extends StatelessWidget {
             name: viewModel.student?.name,
             onChoose: () => _chooseStudent(context),
           ),
+          if (PaperCheckBanner.hasNotice(viewModel.check)) ...[
+            const SizedBox(height: Gap.s),
+            PaperCheckBanner(
+              check: viewModel.check,
+              shadedNumber: viewModel.shadedNumber,
+            ),
+          ],
           if (replaced != null) ...[
             const SizedBox(height: Gap.s),
             NoticeBanner(
@@ -145,8 +153,8 @@ class _ResultReviewView extends StatelessWidget {
               color: AppColors.primary,
               background: AppColors.primarySoft,
               text:
-                  'Already checked before ($replaced/${viewModel.total}). '
-                  'Saving replaces that score.',
+                  'Checked before ($replaced/${viewModel.total}). '
+                  'Saving replaces it.',
             ),
           ],
           const SizedBox(height: Gap.m),
@@ -162,7 +170,7 @@ class _ResultReviewView extends StatelessWidget {
               text:
                   '${needsCheck.length} '
                   '${needsCheck.length == 1 ? 'answer needs' : 'answers need'}'
-                  ' a quick look. Tap the yellow boxes to fix them.',
+                  ' a look. Tap the yellow boxes.',
             ),
           ],
           const SectionTitle('Answers'),

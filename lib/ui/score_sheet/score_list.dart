@@ -56,7 +56,7 @@ class _ScoreListState extends State<ScoreList> {
   Future<void> _save(String taskId, int number, TaskMark? mark) async {
     final saved = await widget.onSaveMark(taskId, number, mark);
     if (!saved && mounted) {
-      showMessage(context, 'That score could not be saved. Please try again.');
+      showMessage(context, 'Score not saved. Try again.');
     }
   }
 
@@ -69,8 +69,8 @@ class _ScoreListState extends State<ScoreList> {
     return SheetListPage(
       top: widget.top,
       children: [
-        ChoiceStrip<SheetColumn>(
-          label: 'Pick an activity',
+        ChoicePicker<SheetColumn>(
+          label: 'Activity',
           values: widget.columns,
           labelOf: (c) => c.title,
           selected: column,

@@ -50,11 +50,10 @@ class ColumnActionsSheet extends StatelessWidget {
             const SizedBox(height: Gap.m),
             switch (column) {
               ScannedColumn(:final isCounted) => Text(
-                'This test is scanned, so its scores come from the answer '
-                'sheets. Open the test from the Tests tab to scan or fix '
-                'a paper.'
-                '${isCounted ? '' : '\n\nIts answer key isn’t finished, so '
-                          'it doesn’t count yet.'}',
+                'Scanned test. To scan or fix a paper, open it from the '
+                'Tests tab.'
+                '${isCounted ? '' : '\n\nNot counted yet: answer key '
+                          'unfinished.'}',
                 style: text.bodyLarge,
               ),
               RubricColumn() => ListGroup(
@@ -62,7 +61,7 @@ class ColumnActionsSheet extends StatelessWidget {
                   ListRow(
                     leading: const Icon(Icons.checklist),
                     title: 'Rate students on the rubric',
-                    subtitle: 'The score is the average of the criteria',
+                    subtitle: 'Score = average of the criteria',
                     onTap: () =>
                         Navigator.pop(context, ColumnAction.openRubric),
                   ),
@@ -102,7 +101,7 @@ class ColumnActionsSheet extends StatelessWidget {
                     ListRow(
                       leading: const Icon(Icons.event_busy_outlined),
                       title: 'Mark the blanks excused',
-                      subtitle: 'Left out of their grade instead of 0',
+                      subtitle: 'Not counted, instead of 0',
                       onTap: () =>
                           Navigator.pop(context, ColumnAction.fillExcused),
                     ),

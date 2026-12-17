@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:egrado/omr/binary_image.dart';
 import 'package:egrado/omr/homography.dart';
 import 'package:egrado/omr/omr_reading.dart';
+import 'package:egrado/omr/sheet_code.dart';
 import 'package:egrado/omr/sheet_layout.dart';
 import 'package:image/image.dart' as img;
 
@@ -28,7 +29,53 @@ SheetScan readAnswerSheet(
   if (decoded == null) {
     return const SheetScanFailure(ScanProblem.unreadableImage);
   }
-  final binary = _binarize(decoded);
+  return _readBinary(
+    _binarize(decoded),
+    questionCount: questionCount,
+    choiceCount: choiceCount,
+  );
+}
+
+/// Reads one camera frame given as 8-bit brightness values, [rowStride]
+/// bytes per row (at least [width]). Used by the live viewfinder, whose
+/// frames are already grey, so no image decoding is needed. The frame may
+/// be turned any way: the sheet's own marks say which way up it is.
+SheetScan readAnswerSheetFrame(
+  Uint8List luminance, {
+  required int width,
+  required int height,
+  required int rowStride,
+  required int questionCount,
+  required int choiceCount,
+}) {
+  // The last row may stop short of the stride.
+  if (width <= 0 ||
+      height <= 0 ||
+      rowStride < width ||
+      luminance.length < (height - 1) * rowStride + width) {
+    return const SheetScanFailure(ScanProblem.unreadableImage);
+  }
+  final step = (math.max(width, height) / _workingLongSide).ceil();
+  final w = width ~/ step, h = height ~/ step;
+  final lum = Uint8List(w * h);
+  for (var y = 0; y < h; y++) {
+    final row = y * step * rowStride;
+    for (var x = 0; x < w; x++) {
+      lum[y * w + x] = luminance[row + x * step];
+    }
+  }
+  return _readBinary(
+    BinaryImage.adaptive(lum, w, h),
+    questionCount: questionCount,
+    choiceCount: choiceCount,
+  );
+}
+
+SheetScan _readBinary(
+  BinaryImage binary, {
+  required int questionCount,
+  required int choiceCount,
+}) {
   final pageToImage = _locatePage(binary);
   if (pageToImage == null) {
     return const SheetScanFailure(ScanProblem.cornersNotFound);
@@ -49,7 +96,16 @@ SheetScan readAnswerSheet(
           sampler.fill(SheetLayout.questionBubble(q, c)),
       ]),
   ];
-  return SheetScanSuccess(OmrReading(studentDigits: digits, answers: answers));
+  final code = SheetCode.fromFills([
+    for (var i = 0; i < kCodeCellCount; i++)
+      sampler.fill(
+        SheetLayout.codeCell(i),
+        radius: SheetLayout.codeCellSize / 2,
+      ),
+  ]);
+  return SheetScanSuccess(
+    OmrReading(studentDigits: digits, answers: answers, code: code),
+  );
 }
 
 /// Decides what a row of bubbles says from each bubble's fill (0–1).

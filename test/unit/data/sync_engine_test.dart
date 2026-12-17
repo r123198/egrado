@@ -272,4 +272,47 @@ void main() {
       expect(remote.since['students'], isNull);
     });
   });
+
+  group('catching up', () {
+    Future<bool> isDone(Future<void> future) async {
+      var done = false;
+      unawaited(future.then((_) => done = true));
+      await _settle();
+      return done;
+    }
+
+    test('waits for the cloud, not the offline copy', () async {
+      final engine = make()..start();
+      await _settle();
+      final caughtUp = engine.caughtUp(['school_classes', 'exams']);
+
+      remote.send('school_classes', const [], isCurrent: false);
+      expect(await isDone(caughtUp), isFalse);
+
+      remote.send('school_classes', [
+        _row('school_classes', {'id': 'c1'}, _class),
+      ]);
+      remote.send('exams', const []);
+      expect(await isDone(caughtUp), isTrue);
+      // The rows were saved before it said so.
+      final classes = await db.select(db.schoolClasses).get();
+      expect(classes.map((c) => c.id), ['c1']);
+    });
+
+    test('gives up waiting when the cloud cannot be reached', () async {
+      final engine = make()..start();
+      await _settle();
+      final caughtUp = engine.caughtUp(['school_classes']);
+      remote.failWatch('school_classes');
+      expect(await isDone(caughtUp), isTrue);
+    });
+
+    test('stops anyone waiting when sync stops', () async {
+      final engine = make()..start();
+      await _settle();
+      final caughtUp = engine.caughtUp(['school_classes']);
+      engine.stop();
+      expect(await isDone(caughtUp), isTrue);
+    });
+  });
 }

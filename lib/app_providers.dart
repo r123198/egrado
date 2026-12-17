@@ -16,6 +16,7 @@ import 'package:egrado/services/class_record_file_service.dart';
 import 'package:egrado/services/link_share_service.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
+import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/services/results_export_service.dart';
 import 'package:egrado/services/sheet_print_service.dart';
 import 'package:egrado/services/sheet_reader.dart';
@@ -35,6 +36,7 @@ List<SingleChildWidget> appProviders({
   ResultsLinkRepository? links,
   LinkShareService? linkSharer,
   PhotoService? photos,
+  SheetCameras? cameras,
   SheetReader? reader,
   NameListReader? nameReader,
   SheetPrintService? printer,
@@ -99,6 +101,7 @@ List<SingleChildWidget> appProviders({
     create: (_) => linkSharer ?? const DeviceLinkShareService(),
   ),
   Provider<PhotoService>(create: (_) => photos ?? ImagePickerPhotoService()),
+  Provider<SheetCameras>(create: (_) => cameras ?? const DeviceSheetCameras()),
   Provider<SheetReader>(create: (_) => reader ?? const BackgroundSheetReader()),
   Provider<NameListReader>(
     create: (_) => nameReader ?? const OnDeviceNameListReader(),

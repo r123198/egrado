@@ -1,3 +1,5 @@
+import 'package:egrado/omr/sheet_code.dart';
+
 /// What the reader saw in one row of bubbles (one question, or one digit of
 /// the student number).
 enum MarkStatus {
@@ -30,11 +32,19 @@ class MarkReading {
 
 /// Everything read from one answer sheet photo.
 class OmrReading {
-  const OmrReading({required this.studentDigits, required this.answers});
+  const OmrReading({
+    required this.studentDigits,
+    required this.answers,
+    this.code,
+  });
 
   /// One reading per digit place, most significant first.
   final List<MarkReading> studentDigits;
   final List<MarkReading> answers;
+
+  /// The strip along the bottom: which test, and which student on a named
+  /// sheet. Null on sheets printed before it was added, or if unreadable.
+  final SheetCode? code;
 
   /// The bubbled student number, or null when any digit is unclear.
   int? get studentNumber {

@@ -6,6 +6,7 @@ import 'package:egrado/omr/omr_reading.dart';
 import 'package:egrado/services/link_share_service.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
+import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/services/sheet_reader.dart';
 import 'package:egrado/ui/shell/shell_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
@@ -27,6 +28,7 @@ Future<AppDatabase> pumpPage(
   Size size = const Size(400, 860),
   double textScale = 1,
   PhotoService? photos,
+  SheetCameras? cameras,
   SheetReader? reader,
   NameListReader? nameReader,
   AuthRepository? auth,
@@ -50,6 +52,7 @@ Future<AppDatabase> pumpPage(
           links: links,
           linkSharer: linkSharer,
           photos: photos ?? FakePhotoService(),
+          cameras: cameras ?? FakeSheetCameras(),
           reader:
               reader ??
               FakeSheetReader(

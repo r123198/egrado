@@ -83,12 +83,12 @@ class _GradesView extends StatelessWidget {
                   color: AppColors.primary,
                 ),
                 title: !isSetUp
-                    ? 'Set the grading rules'
+                    ? 'Set grading rules'
                     : viewModel.customScheme?.label ??
                           viewModel.subject?.label ??
                           scheme.label,
                 subtitle: !isSetUp
-                    ? 'Needed to know the grade weights'
+                    ? 'Needed before grades can show'
                     : viewModel.customScheme != null
                     ? scheme.weightSummary
                     : '${scheme.weightSummary}\n${scheme.label}',
@@ -108,9 +108,9 @@ class _GradesView extends StatelessWidget {
                   title: 'Score sheet',
                   subtitle: viewModel.periodTaskCount == 0
                       ? 'Scores, attendance and attitude'
-                      : '${viewModel.periodTaskCount} hand-scored '
+                      : '${viewModel.periodTaskCount} '
                             '${viewModel.periodTaskCount == 1 ? 'activity' : 'activities'} '
-                            'in $periodLabel',
+                            '· $periodLabel',
                   chevron: true,
                   onTap: () => openFullScreen<void>(
                     context,
@@ -128,7 +128,7 @@ class _GradesView extends StatelessWidget {
                     color: AppColors.primary,
                   ),
                   title: 'Grades summary',
-                  subtitle: 'Every period and the final grade',
+                  subtitle: 'Final grades for the class',
                   chevron: true,
                   onTap: () => openInTab<void>(
                     context,
@@ -143,7 +143,7 @@ class _GradesView extends StatelessWidget {
                     color: AppColors.primary,
                   ),
                   title: 'Fill my E-Class Record',
-                  subtitle: 'Put every scanned score into your Excel file',
+                  subtitle: 'Copy scores into your Excel file',
                   chevron: true,
                   onTap: () => openInTab<void>(
                     context,
@@ -158,9 +158,8 @@ class _GradesView extends StatelessWidget {
               icon: Icons.label_off_outlined,
               text:
                   '$notCounted '
-                  '${notCounted == 1 ? "test doesn't" : "tests don't"} '
-                  'count toward grades yet. Open the test, choose Test '
-                  'settings in its More menu, and set "Counts toward".',
+                  '${notCounted == 1 ? "test isn't" : "tests aren't"} '
+                  'counted. Set "Counts toward" in Test settings.',
             ),
           ],
           SectionTitle(periodLabel),
@@ -169,17 +168,17 @@ class _GradesView extends StatelessWidget {
           if (!isSetUp)
             const EmptyState(
               icon: Icons.rule,
-              title: 'Set the grading rules first',
-              message: 'Tap the row above so the app knows the weights.',
+              title: 'No grading rules yet',
+              message: 'Tap Set grading rules above.',
             )
           else ...[
             if (viewModel.unkeyedCount > 0) ...[
               NoticeBanner(
                 icon: Icons.vpn_key_outlined,
                 text:
-                    '${viewModel.unkeyedCount} '
-                    '${viewModel.unkeyedCount == 1 ? 'test here has' : 'tests here have'} '
-                    "an unfinished answer key and isn't counted yet.",
+                    'Finish the answer key of ${viewModel.unkeyedCount} '
+                    '${viewModel.unkeyedCount == 1 ? 'test' : 'tests'} '
+                    'to count ${viewModel.unkeyedCount == 1 ? 'it' : 'them'}.',
               ),
               const SizedBox(height: Gap.m),
             ],
@@ -190,9 +189,7 @@ class _GradesView extends StatelessWidget {
                 background: AppColors.primarySoft,
                 text:
                     'No ${viewModel.missingComponents.map((c) => c.label).join(' or ')} '
-                    "yet in $periodLabel, so the grade isn't final."
-                    '${scheme.isDepEd ? ' Your class record will compute '
-                              'it once those scores are in.' : ''}',
+                    "yet in $periodLabel. Grades aren't final.",
               ),
               const SizedBox(height: Gap.m),
             ] else if (viewModel.needsPreviousPeriod) ...[
@@ -201,9 +198,8 @@ class _GradesView extends StatelessWidget {
                 color: AppColors.primary,
                 background: AppColors.primarySoft,
                 text:
-                    '$periodLabel builds on '
-                    '${scheme.periodLabel(viewModel.period - 1)}, which '
-                    "isn't complete yet, so there is no grade here.",
+                    'Finish ${scheme.periodLabel(viewModel.period - 1)} '
+                    'first. $periodLabel needs its grade.',
               ),
               const SizedBox(height: Gap.m),
             ],
@@ -264,7 +260,7 @@ class _GradeRow extends StatelessWidget {
       subtitle: parts.isEmpty ? 'No scores yet' : parts.join(' · '),
       status: grade.missedActivities > 0
           ? Text(
-              '${grade.missedActivities} not scanned (counts as 0)',
+              '${grade.missedActivities} missing (counted as 0)',
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,

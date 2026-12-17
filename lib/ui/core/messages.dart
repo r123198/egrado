@@ -9,8 +9,8 @@ abstract final class Messages {
   static const linkFailed =
       'That did not work. Check your internet connection and try again.';
   static const linksOutOfDate =
-      'Saved, but your results links could not be reached. When you have '
-      'internet, open each one in Share results and tap Update scores.';
+      'Saved, but results links were not updated. When online, open '
+      'Share results and tap Update scores.';
   static const qrFailed = 'The QR picture could not be made. Try again.';
   static const noEmailApp =
       'No email app found on this device. Copy the link instead.';

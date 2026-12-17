@@ -51,12 +51,13 @@ class SheetListPage extends StatelessWidget {
   }
 }
 
-/// A row of choices that scrolls sideways: which activity, day or
-/// criterion the list is showing.
+/// A dropdown to pick what the list shows: which activity, day or
+/// criterion. Every choice is one tap away in a list, instead of hidden
+/// along a row that scrolls sideways.
 ///
 /// With only one choice there is nothing to pick, so nothing shows.
-class ChoiceStrip<T> extends StatelessWidget {
-  const ChoiceStrip({
+class ChoicePicker<T> extends StatelessWidget {
+  const ChoicePicker({
     super.key,
     required this.label,
     required this.values,
@@ -65,7 +66,7 @@ class ChoiceStrip<T> extends StatelessWidget {
     required this.onSelected,
   });
 
-  /// What is being picked: "Pick an activity".
+  /// What is being picked: "Activity".
   final String label;
   final List<T> values;
   final String Function(T value) labelOf;
@@ -75,44 +76,31 @@ class ChoiceStrip<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (values.length < 2) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppColors.inkMuted,
-          ),
-        ),
-        const SizedBox(height: Gap.xs),
-        _strip(),
-      ],
-    );
-  }
-
-  Widget _strip() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final v in values)
-            Padding(
-              padding: const EdgeInsets.only(right: Gap.xs),
-              child: ChoiceChip(
-                label: Text(labelOf(v)),
-                selected: v == selected,
-                showCheckmark: false,
-                selectedColor: AppColors.primary,
-                labelStyle: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: v == selected ? Colors.white : AppColors.ink,
-                ),
-                onSelected: (_) => onSelected(v),
+    final index = values.indexOf(selected as T);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.s),
+      child: DropdownButtonFormField<int>(
+        // Starts over when the choice is changed from outside.
+        key: ValueKey('$label-$index-${values.length}'),
+        initialValue: index < 0 ? null : index,
+        isExpanded: true,
+        itemHeight: null,
+        decoration: InputDecoration(labelText: label),
+        items: [
+          for (final (i, v) in values.indexed)
+            DropdownMenuItem(
+              value: i,
+              child: Text(
+                labelOf(v),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
         ],
+        onChanged: (i) {
+          if (i != null && i < values.length) onSelected(values[i]);
+        },
       ),
     );
   }

@@ -43,6 +43,20 @@ class SyncEngine {
   bool _disposed = false;
   Future<void> _applying = Future.value();
   List<RemoteRow> _parked = const [];
+  final _caughtUp = {for (final t in syncTables) t.name: Completer<void>()};
+
+  /// Completes once what was online for each of [tables] is on this
+  /// device, or the cloud could not be reached (or sync stopped): after
+  /// it, an empty table really is empty, as far as can be known.
+  Future<void> caughtUp(Iterable<String> tables) => Future.wait([
+    for (final table in tables)
+      if (_caughtUp[table] case final done?) done.future,
+  ]);
+
+  void _markCaughtUp(String table) {
+    final done = _caughtUp[table];
+    if (done != null && !done.isCompleted) done.complete();
+  }
 
   /// Starts uploading queued work and listening for changes both ways.
   void start() {
@@ -106,11 +120,20 @@ class SyncEngine {
       _remote
           .watch(table, since: since)
           .listen(
-            (rows) => _applying = _applying.then((_) => _apply(rows)),
-            // Dropped (e.g. signed out elsewhere): listen again later.
-            onError: (Object _) => Timer(retryAfter, () {
-              if (!_disposed) unawaited(_download(table));
-            }),
+            (batch) {
+              _applying = _applying.then((_) => _apply(batch.rows));
+              if (batch.isCurrent) {
+                _applying.whenComplete(() => _markCaughtUp(table)).ignore();
+              }
+            },
+            // Dropped (e.g. signed out elsewhere): listen again later, and
+            // stop anyone waiting on what this device already has.
+            onError: (Object _) {
+              _markCaughtUp(table);
+              Timer(retryAfter, () {
+                if (!_disposed) unawaited(_download(table));
+              });
+            },
           ),
     );
   }
@@ -162,6 +185,7 @@ class SyncEngine {
     for (final s in _subscriptions) {
       unawaited(s.cancel());
     }
+    _caughtUp.keys.forEach(_markCaughtUp);
   }
 
   void dispose() {

@@ -69,10 +69,9 @@ class AttitudeTab extends StatelessWidget {
     final categoryLabel = scheme.leaf(rubric.tag.categoryId)?.label;
     final note = _RubricNote(
       text:
-          'Rate each criterion out of $total. The attitude score is '
-          'the average'
-          '${categoryLabel == null ? '' : ' and counts in $categoryLabel'}.'
-          '${autoLabel == null ? '' : ' “$autoLabel” (Auto) fills itself from the Attendance tab until you type a rating.'}',
+          'Rate each criterion out of $total. The average'
+          '${categoryLabel == null ? ' is the score' : ' counts in $categoryLabel'}.'
+          '${autoLabel == null ? '' : ' “$autoLabel” (Auto) uses attendance until you rate it.'}',
     );
     if (vm.layout == SheetLayout.list) {
       final columns = vm.rubricColumns;
@@ -103,14 +102,13 @@ class AttitudeTab extends StatelessWidget {
         _ => '#${(parseCriterionColumnId(c.id)?.$2 ?? 0) + 1}',
       },
       allowExcused: false,
-      entryHint: 'Enter saves and goes to the next student.',
+      entryHint: 'Enter saves and moves to the next student.',
       onSaveMark: vm.setCriterionMark,
       onColumnTap: (c) =>
           c is TaskColumn ? _onCriterionTap(context, c, rubric) : onTotalTap(c),
       onReadOnlyCellTap: (_) => showMessage(
         context,
-        'The attitude score is the average of the criteria. Type ratings '
-        'in the criteria columns.',
+        'This is the average. Type ratings in the criteria columns.',
       ),
       onEditingChanged: onEditingChanged,
     );
@@ -205,11 +203,10 @@ class _StartRubric extends StatelessWidget {
       children: [
         const EmptyState(
           icon: Icons.emoji_people_outlined,
-          title: 'No attitude rubric this term yet',
+          title: 'No attitude rubric yet',
           message:
-              'Rate each student from 1 to 10 on respect, punctuality and '
-              'more. The average counts in the grade. Tap Start attitude '
-              'rubric below to begin.',
+              'Rate students 1–10 on respect, punctuality and more. '
+              'Tap Start attitude rubric.',
         ),
       ],
     );

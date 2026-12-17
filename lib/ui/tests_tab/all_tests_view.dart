@@ -71,9 +71,7 @@ class _AllTestsView extends StatelessWidget {
             const EmptyState(
               icon: Icons.groups_outlined,
               title: 'Start with a class',
-              message:
-                  'Add your class and its students first. Then make a test '
-                  'for them here.',
+              message: 'Add a class and its students first.',
             ),
             FilledButton.icon(
               icon: const Icon(Icons.groups_outlined),
@@ -85,9 +83,7 @@ class _AllTestsView extends StatelessWidget {
             const EmptyState(
               icon: Icons.assignment_outlined,
               title: 'No tests yet',
-              message:
-                  'Make a test, print the answer sheets, then check the '
-                  'papers with your camera.',
+              message: 'Make a test, print the sheets, then scan the papers.',
             )
           else
             ListGroup(

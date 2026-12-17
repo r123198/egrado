@@ -96,13 +96,7 @@ class StudentReports {
 
   Map<String, Object?>? _test(String id, int number) {
     final exam = _exam(id);
-    if (exam != null) {
-      final paper = _class.paperOf(id, number);
-      return {
-        ..._examItem(exam, number),
-        if (paper != null) 'questions': _questions(exam, paper),
-      };
-    }
+    if (exam != null) return _examItem(exam, number);
     final task = _task(id);
     return task == null ? null : _taskItem(task, number);
   }
@@ -204,13 +198,18 @@ class StudentReports {
     ];
   }
 
+  /// A scanned test, with what the student got right and wrong on each
+  /// question (the page keeps that folded away until asked).
   Map<String, Object?> _examItem(Exam exam, int number) {
     final paper = _class.paperOf(exam.id, number);
-    return _item(
-      exam.title,
-      exam.questionCount,
-      paper == null ? null : scoreAnswers(exam, paper.answers),
-    );
+    return {
+      ..._item(
+        exam.title,
+        exam.questionCount,
+        paper == null ? null : scoreAnswers(exam, paper.answers),
+      ),
+      if (paper != null) 'questions': _questions(exam, paper),
+    };
   }
 
   Map<String, Object?> _taskItem(GradedTask task, int number) {

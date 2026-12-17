@@ -77,7 +77,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quizzes & Activities'), findsOneWidget);
     expect(find.text('66.7%'), findsOneWidget);
-    expect(find.text('Change categories and weights'), findsOneWidget);
+    expect(find.text('Edit categories and weights'), findsOneWidget);
   });
 
   testAppWidgets('adding a class never asks what kind of school', (
@@ -196,7 +196,7 @@ void main() {
       size: small,
       textScale: 1.6,
     );
-    await tester.tap(find.text('Set the grading rules'));
+    await tester.tap(find.text('Set grading rules'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

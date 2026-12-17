@@ -23,7 +23,7 @@ final _class = SchoolClass(
 
 /// Prelim: student 1 has 84 everywhere; student 2 missed the first
 /// activity; student 3 has nothing. Two class days.
-ClassResults _results() {
+ClassResults _results({Exam? exam}) {
   final tasks = [
     for (final leaf in defaultScheme.leaves)
       GradedTask(
@@ -37,7 +37,7 @@ ClassResults _results() {
   ];
   return ClassResults(
     schoolClass: _class,
-    exams: [testExam()],
+    exams: [exam ?? testExam()],
     papers: [
       testResult(1, const [0, 1, 2, 3, 0]),
       testResult(2, const [0, 2, null, 3, 0]),
@@ -80,10 +80,11 @@ Map<String, Object?> _report(
   LinkScope scope,
   int number, {
   bool showsAnswers = false,
+  Exam? exam,
 }) {
   final student = _class.students.firstWhere((s) => s.number == number);
   final report = StudentReports(
-    _results(),
+    _results(exam: exam),
     scope,
     showsAnswers: showsAnswers,
   ).reportFor(student);
@@ -151,6 +152,32 @@ void main() {
     final questions = (open['test'] as Map)['questions'] as List;
     expect(questions[1], {'right': false, 'answer': 'C', 'key': 'B'});
     expect(questions[0], {'right': true, 'answer': 'A'});
+  });
+
+  test("a term lists each test's questions under it, too", () {
+    final quiz = testExam();
+    final counted = Exam(
+      id: quiz.id,
+      classId: quiz.classId,
+      title: quiz.title,
+      questionCount: quiz.questionCount,
+      choiceCount: quiz.choiceCount,
+      answerKey: quiz.answerKey,
+      createdAt: quiz.createdAt,
+      gradeTag: GradeTag(period: 1, categoryId: defaultScheme.leaves.first.id),
+    );
+    final report = _report(const TermScope(1), 2, exam: counted);
+    final term = (report['terms'] as List).single as Map;
+    final items = [
+      for (final p in term['parts'] as List)
+        for (final i in (p as Map)['items'] as List) i as Map,
+    ];
+    final scanned = items.firstWhere((i) => i['title'] == 'Science Quiz');
+    final questions = scanned['questions'] as List;
+    expect(questions, hasLength(5));
+    expect(questions[1], {'right': false, 'answer': 'C'});
+    // Hand-scored activities have no questions.
+    expect(items.where((i) => i.containsKey('questions')), hasLength(1));
   });
 
   test('a student without a paper gets no score', () {

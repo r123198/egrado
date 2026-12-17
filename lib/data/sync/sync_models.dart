@@ -59,7 +59,19 @@ abstract interface class SyncRemote {
 
   /// Rows of [table] changed online after [since] (all of them when null),
   /// then every later change as it happens.
-  Stream<List<RemoteRow>> watch(String table, {DateTime? since});
+  Stream<RemoteBatch> watch(String table, {DateTime? since});
+}
+
+/// One delivery of [SyncRemote.watch].
+@immutable
+class RemoteBatch {
+  const RemoteBatch(this.rows, {this.isCurrent = true});
+
+  final List<RemoteRow> rows;
+
+  /// Whether the cloud itself answered, not only the device's offline
+  /// copy: once a batch is current, everything that was online has come.
+  final bool isCurrent;
 }
 
 /// How far the upload has got, for the cloud badge on screen.

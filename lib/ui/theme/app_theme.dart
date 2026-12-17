@@ -62,9 +62,9 @@ IconThemeData _navIcon(Set<WidgetState> states) => IconThemeData(
       : AppColors.inkMuted,
 );
 
-/// Atkinson Hyperlegible was designed with the Braille Institute for
-/// low-vision readers: letters like I/l/1 and O/0 never look alike.
-const String kFontFamily = 'AtkinsonHyperlegible';
+/// Montserrat, bundled in Regular, SemiBold, Bold and ExtraBold so every
+/// weight the app asks for is a real cut, never a synthesized one.
+const String kFontFamily = 'Montserrat';
 
 ThemeData buildAppTheme() {
   const scheme = ColorScheme(

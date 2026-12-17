@@ -12,9 +12,7 @@ import 'package:provider/provider.dart';
   return switch (status) {
     SyncUpToDate() => (
       title: 'Saved online',
-      message:
-          'Everything is saved to your account, so it is safe even if '
-          'this device is lost, and shows up when you sign in elsewhere.',
+      message: 'Everything is backed up to your account.',
     ),
     SyncUploading(:final count) => (
       title: 'Saving ${changes(count)} online…',
@@ -23,9 +21,8 @@ import 'package:provider/provider.dart';
     SyncWaiting(:final count) => (
       title: 'Saved on this device',
       message:
-          'There is no internet right now. Keep working: scanning, scores '
-          'and attendance all work offline. ${changes(count)} will be '
-          'uploaded when you’re back online.',
+          'No internet. Everything still works offline. '
+          '${changes(count)} will upload when you’re back online.',
     ),
     SyncFailed(:final count, :final reason) => (
       title: 'Couldn’t save online',

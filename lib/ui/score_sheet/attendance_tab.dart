@@ -51,8 +51,8 @@ class AttendanceTab extends StatelessWidget {
                   icon: Icons.event_available_outlined,
                   title: 'No class days yet',
                   message:
-                      'Tap Add class day below for each meeting, mark who '
-                      'was late or absent, then the rest present in one tap.',
+                      'Tap Add class day, mark who is late or absent, then '
+                      'mark the rest present.',
                 ),
               ],
             ),

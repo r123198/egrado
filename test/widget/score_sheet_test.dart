@@ -37,6 +37,16 @@ Future<Map<int, TaskMark>> _marks(WidgetTester tester, AppDatabase db) async {
   };
 }
 
+/// Opens the "Part of the grade" dropdown, checks [detail] is listed, and
+/// closes it again.
+Future<void> _expectPart(WidgetTester tester, String detail) async {
+  await tester.tap(find.byType(DropdownButtonFormField<String>));
+  await tester.pumpAndSettle();
+  expect(find.textContaining(detail), findsWidgets);
+  await tester.tap(find.text('All').last);
+  await tester.pumpAndSettle();
+}
+
 /// The sheet opens as a list; these tests work in the table.
 Future<void> _showAsTable(WidgetTester tester) async {
   await tester.tap(find.text('Table'));
@@ -60,8 +70,8 @@ void main() {
       const ScoreSheetPage('c1'),
       seed: _college,
     );
-    // Category tabs say what each part is worth.
-    expect(find.text('0 activities · 46.7% of grade'), findsOneWidget);
+    // The parts of the grade say what each is worth.
+    await _expectPart(tester, '0 activities · 46.7% of grade');
 
     await tester.tap(find.text('Add activity').first);
     await tester.pumpAndSettle();
@@ -322,7 +332,7 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester, const ScoreSheetPage('c1'), seed: _college);
-    expect(find.text('0 activities · 46.7% of grade'), findsOneWidget);
+    await _expectPart(tester, '0 activities · 46.7% of grade');
     await tester.tap(find.text('Edit weights'));
     await tester.pumpAndSettle();
     final exam = find.byKey(const ValueKey('weight-term_exam'));
@@ -340,7 +350,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     // Class standing and exam now half each: quizzes 70% of 50%.
-    expect(find.text('0 activities · 35% of grade'), findsOneWidget);
+    await _expectPart(tester, '0 activities · 35% of grade');
   });
 
   testAppWidgets('DepEd weights can be changed, but not the categories', (
@@ -372,7 +382,7 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('25% of grade'), findsOneWidget);
+    await _expectPart(tester, '25% of grade');
 
     final saved = await tester.runAsync(
       () => DriftClassRepository(db).watchClass('c1').first,

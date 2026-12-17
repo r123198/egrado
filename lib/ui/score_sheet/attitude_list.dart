@@ -52,7 +52,7 @@ class _AttitudeListState extends State<AttitudeList> {
   Future<void> _save(String columnId, int number, TaskMark? mark) async {
     final saved = await widget.onSaveMark(columnId, number, mark);
     if (!saved && mounted) {
-      showMessage(context, 'That rating could not be saved. Please try again.');
+      showMessage(context, 'Rating not saved. Try again.');
     }
   }
 
@@ -245,7 +245,7 @@ class _CriterionRow extends StatelessWidget {
           ),
           if (isAuto)
             const Text(
-              'Filled from attendance until you pick a rating.',
+              'From attendance until you rate it.',
               style: TextStyle(fontSize: 14, color: AppColors.inkMuted),
             ),
           const SizedBox(height: Gap.xs),

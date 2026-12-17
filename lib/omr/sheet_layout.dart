@@ -47,6 +47,18 @@ class SheetLayout {
 
   static const double bubbleRadius = 2.6;
 
+  // Sheet code: small squares on the line between the two bottom corner
+  // squares. They end well short of (180, 282), where the orientation mark
+  // would be if the page were upside down.
+  static const double codeCellSize = 3;
+  static const double codeFirstX = 44;
+  static const double codePitchX = 4.2;
+  static const double codeY = 282;
+
+  /// Centre of cell [index] (0 to `kCodeCellCount` − 1) of the sheet code.
+  static PagePoint codeCell(int index) =>
+      PagePoint(codeFirstX + index * codePitchX, codeY);
+
   // Student number block: one row per digit place, columns are digits 0–9.
   static const double idFirstX = 74;
   static const double idPitchX = 9;

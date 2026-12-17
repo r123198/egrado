@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
@@ -7,14 +8,18 @@ import 'package:egrado/domain/exam_result.dart';
 import 'package:egrado/domain/overviews.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/omr/omr_reading.dart';
+import 'package:egrado/omr/sheet_code.dart';
+import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/ui/answer_key/answer_key_view.dart';
 import 'package:egrado/ui/class_detail/class_view.dart';
 import 'package:egrado/ui/exam/exam_view.dart';
 import 'package:egrado/ui/home/home_view.dart';
+import 'package:egrado/ui/scan/camera_scan_view.dart';
 import 'package:egrado/ui/scan/result_review_view.dart';
 import 'package:egrado/ui/students/add_students_view.dart';
 import 'package:egrado/ui/students/students_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -150,6 +155,32 @@ void main() {
     expect(saved!.answers, [0, 1, 3, 3, null]);
   });
 
+  testAppWidgets('a photo of a renumbered student is saved under the name '
+      'printed on it', (tester) async {
+    final db = await pumpPage(
+      tester,
+      ResultReviewPage.scanned(
+        'e1',
+        reading(
+          digits: const [MarkReading(0, _clear), MarkReading(1, _clear)],
+          answers: const [MarkReading(0, _clear)],
+          code: SheetCode.forSheet('e1', studentName: 'Reyes, Ana'),
+        ),
+      ),
+      seed: seedSchool,
+    );
+    expect(find.text('Reyes, Ana'), findsOneWidget);
+    expect(find.textContaining('shaded No. 1 is out of date'), findsOneWidget);
+
+    await tester.tap(find.text('Save score'));
+    await tester.pumpAndSettle();
+    final ExamResult? saved = await _query(
+      tester,
+      () => DriftResultRepository(db).getResult('e1', 3),
+    );
+    expect(saved, isNotNull);
+  });
+
   testAppWidgets(
     'unclear number: save waits until the teacher picks a student',
     (tester) async {
@@ -212,10 +243,7 @@ void main() {
         ),
         seed: seedSchool,
       );
-      expect(
-        find.textContaining('1 answer needs a quick look'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('1 answer needs a look'), findsOneWidget);
       expect(find.text('out of 5\n80%'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel(RegExp('^Question 3, answer')));
@@ -223,7 +251,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('Question 3 choice C')));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('needs a quick look'), findsNothing);
+      expect(find.textContaining('needs a look'), findsNothing);
       expect(find.text('out of 5\n100%'), findsOneWidget);
     },
   );
@@ -242,7 +270,7 @@ void main() {
       ),
       seed: _seedWithOnePaper,
     );
-    expect(find.textContaining('Saving replaces that score'), findsOneWidget);
+    expect(find.textContaining('Saving replaces it'), findsOneWidget);
   });
 
   testAppWidgets('a saved score still opens after the test is shortened', (
@@ -285,15 +313,217 @@ void main() {
     expect(find.text('Save answer key'), findsOneWidget);
   });
 
-  testAppWidgets('with a key set, Scan opens the camera session', (
-    tester,
-  ) async {
-    await pumpPage(tester, const ExamPage('e1'), seed: seedSchool);
+  testAppWidgets('with a key set, Scan opens the live camera', (tester) async {
+    final cameras = FakeSheetCameras();
+    await pumpPage(
+      tester,
+      const ExamPage('e1'),
+      seed: seedSchool,
+      cameras: cameras,
+    );
     expect(find.textContaining('Tap Scan below'), findsOneWidget);
     await tester.tap(find.text('Scan'));
     await tester.pumpAndSettle();
-    // The camera source sheet opens straight away.
-    expect(find.text('Take a photo'), findsOneWidget);
+    expect(cameras.isOpen, isTrue);
+    expect(
+      find.text('Line up the 4 black corner squares with the boxes'),
+      findsOneWidget,
+    );
+    // The back arrow ends scanning; there is no extra button or test summary.
+    expect(find.text('Done scanning'), findsNothing);
+    expect(find.textContaining('questions'), findsNothing);
+  });
+
+  group('the live camera', () {
+    SheetScan paperOf(int ones, List<int> answers) => SheetScanSuccess(
+      reading(
+        digits: [
+          const MarkReading(0, MarkStatus.clear),
+          MarkReading(ones, MarkStatus.clear),
+        ],
+        answers: [for (final a in answers) MarkReading(a, MarkStatus.clear)],
+      ),
+    );
+
+    Future<void> sendFrames(WidgetTester tester, FakeSheetCameras c) async {
+      for (var i = 0; i < 2; i++) {
+        c.sendFrame();
+        await tester.pump();
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testAppWidgets('a read paper shows its score; Continue saves it and '
+        'keeps scanning', (tester) async {
+      final cameras = FakeSheetCameras();
+      final reader = FakeSheetReader(paperOf(2, [0, 1, 2, 3, 1]));
+      final haptics = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') haptics.add('$call');
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final db = await pumpPage(
+        tester,
+        const CameraScanPage('e1'),
+        seed: seedSchool,
+        cameras: cameras,
+        reader: reader,
+      );
+      await sendFrames(tester, cameras);
+
+      // The phone buzzes once when a paper has been read.
+      expect(haptics, hasLength(1));
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('/ 5'), findsOneWidget);
+      expect(find.text('80%'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Continue'), findsNothing);
+      // Still on the camera, ready for the next paper.
+      expect(find.text('Put the next paper under the camera'), findsOneWidget);
+      final saved = await _query(
+        tester,
+        () => DriftResultRepository(db).getResult('e1', 2),
+      );
+      expect(saved?.answers, [0, 1, 2, 3, 1]);
+    });
+
+    testAppWidgets('an unread student number asks who it is first', (
+      tester,
+    ) async {
+      final cameras = FakeSheetCameras();
+      await pumpPage(
+        tester,
+        const CameraScanPage('e1'),
+        seed: seedSchool,
+        cameras: cameras,
+        reader: FakeSheetReader(
+          SheetScanSuccess(
+            reading(
+              digits: const [MarkReading.blank(), MarkReading.blank()],
+              answers: const [MarkReading(0, MarkStatus.clear)],
+            ),
+          ),
+        ),
+      );
+      await sendFrames(tester, cameras);
+      expect(find.text('Student number not read'), findsOneWidget);
+      expect(find.text('Choose student'), findsOneWidget);
+      expect(find.text('Continue'), findsNothing);
+    });
+
+    testAppWidgets('a paper for another test is flagged before saving', (
+      tester,
+    ) async {
+      final cameras = FakeSheetCameras();
+      await pumpPage(
+        tester,
+        const CameraScanPage('e1'),
+        seed: seedSchool,
+        cameras: cameras,
+        reader: FakeSheetReader(
+          SheetScanSuccess(
+            reading(
+              digits: const [MarkReading(0, _clear), MarkReading(1, _clear)],
+              answers: const [MarkReading(0, _clear)],
+              code: SheetCode.forSheet('other', studentName: 'Someone'),
+            ),
+          ),
+        ),
+      );
+      await sendFrames(tester, cameras);
+      expect(find.textContaining('is for a different test'), findsOneWidget);
+      expect(find.text('Save anyway'), findsOneWidget);
+      expect(find.text('Continue'), findsNothing);
+    });
+
+    testAppWidgets('See grades opens the score sheet and the camera waits', (
+      tester,
+    ) async {
+      final cameras = FakeSheetCameras();
+      await pumpPage(
+        tester,
+        const CameraScanPage('e1'),
+        seed: (db) async {
+          await seedSchool(db);
+          await (db.update(db.exams)..where((e) => e.id.equals('e1'))).write(
+            const ExamsCompanion(
+              gradingPeriod: Value(1),
+              gradeCategory: Value('quizzes'),
+            ),
+          );
+        },
+        cameras: cameras,
+      );
+      await tester.tap(find.text('See grades'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Score sheet'), findsOneWidget);
+      expect(cameras.isOpen, isFalse);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(cameras.isOpen, isTrue);
+      expect(find.text('See grades'), findsOneWidget);
+    });
+
+    testAppWidgets('See grades explains a test that is not counted', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        const CameraScanPage('e1'),
+        seed: seedSchool,
+        cameras: FakeSheetCameras(),
+      );
+      await tester.tap(find.text('See grades'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("isn't counted"), findsOneWidget);
+      expect(find.textContaining('Score sheet'), findsNothing);
+    });
+
+    testAppWidgets('the instructions card can be closed', (tester) async {
+      await pumpPage(
+        tester,
+        const CameraScanPage('e1'),
+        seed: seedSchool,
+        cameras: FakeSheetCameras(),
+      );
+      const instruction = 'Line up the 4 black corner squares with the boxes';
+      expect(find.text(instruction), findsOneWidget);
+      await tester.tap(find.byTooltip('Close instructions'));
+      await tester.pumpAndSettle();
+      expect(find.text(instruction), findsNothing);
+      expect(find.byTooltip('Close instructions'), findsNothing);
+    });
+
+    testAppWidgets('without a camera, a photo can be used instead', (
+      tester,
+    ) async {
+      final cameras = FakeSheetCameras()
+        ..error = const CameraUnavailableException(permissionDenied: true);
+      await pumpPage(
+        tester,
+        const CameraScanPage('e1'),
+        seed: seedSchool,
+        cameras: cameras,
+      );
+      expect(find.text('eGrado may not use the camera'), findsOneWidget);
+      await tester.tap(find.text('Use a photo instead'));
+      await tester.pumpAndSettle();
+      expect(find.text('Take a photo'), findsOneWidget);
+    });
   });
 
   testAppWidgets('answer key is set by tapping letters', (tester) async {
@@ -326,6 +556,7 @@ void main() {
       'test': const ExamPage('e1'),
       'answer key': const AnswerKeyPage('e1'),
       'saved score': const ResultReviewPage.saved('e1', 1),
+      'live camera': const CameraScanPage('e1'),
     };
     pages.forEach((name, page) {
       testAppWidgets('$name page has no overflow at 1.6× text, 360 px wide', (

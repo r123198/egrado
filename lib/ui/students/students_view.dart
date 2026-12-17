@@ -161,8 +161,7 @@ class _StudentsView extends StatelessWidget {
               icon: Icons.groups_outlined,
               title: 'No students yet',
               message:
-                  'Add your class list once. Each student shades their '
-                  'number on the answer sheet, so scores land under their '
+                  'Add your class list once. Scores then go under each '
                   'name by themselves.',
             )
           else

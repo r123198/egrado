@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show Value;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,6 +9,7 @@ import 'package:egrado/data/repositories/graded_task_repository.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/graded_task.dart';
 import 'package:egrado/domain/results_link.dart';
+import 'package:egrado/grading/grading_policy.dart';
 import 'package:egrado/ui/exam/exam_view.dart';
 import 'package:egrado/ui/class_detail/class_view.dart';
 import 'package:egrado/ui/share/share_results_view.dart';
@@ -126,6 +129,39 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(links.links.values.single.showsAnswers, isTrue);
+    expect(links.reports.values.single.values.join(), contains('"key"'));
+  });
+
+  testAppWidgets('a whole-semester link holds each test, and can show '
+      'the answers too', (tester) async {
+    await open(
+      tester,
+      seed: (db) async {
+        await _seed(db);
+        await DriftClassRepository(db).setGrading(
+          'c1',
+          policyId: do015Sy2026.id,
+          subjectGroupId: do015Sy2026.subjects.first.id,
+        );
+        await (db.update(db.exams)..where((e) => e.id.equals('e1'))).write(
+          const ExamsCompanion(
+            gradingPeriod: Value(1),
+            gradeCategory: Value(DepEdCategory.writtenWork),
+          ),
+        );
+      },
+    );
+    await tester.tap(find.byType(DropdownButtonFormField<LinkScope>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Whole semester – all grades').last);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Create link');
+    final report = links.reports.values.single.values.join();
+    expect(report, contains('"questions"'));
+    expect(report, isNot(contains('"key"')));
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
     expect(links.reports.values.single.values.join(), contains('"key"'));
   });
 

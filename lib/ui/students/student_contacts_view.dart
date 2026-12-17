@@ -141,8 +141,8 @@ class _ContactsFormState extends State<_ContactsForm> {
       body: PageList(
         children: [
           Text(
-            'Students type their ID to open their results. Emails are only '
-            'for sending them the link. Both can be left blank.',
+            'Students use their ID to open results. Email is only for '
+            'sending the link. Both are optional.',
             style: Theme.of(context).textTheme.bodyLarge
                 ?.copyWith(color: AppColors.inkMuted),
           ),

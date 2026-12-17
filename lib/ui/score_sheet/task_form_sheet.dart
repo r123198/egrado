@@ -181,9 +181,8 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
               const SizedBox(height: Gap.xs),
               Text(
                 _isEditing
-                    ? 'Scores already typed in are kept.'
-                    : 'Counts toward ${widget.periodLabel}. You type in '
-                          'the scores yourself.',
+                    ? 'Saved scores are kept.'
+                    : 'Counts toward ${widget.periodLabel}.',
                 style: text.bodyLarge?.copyWith(color: AppColors.inkMuted),
               ),
               if (!_isEditing) ...[
@@ -226,7 +225,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                 decoration: InputDecoration(
                   labelText: 'Total points',
                   hintText: 'e.g. 25',
-                  helperText: 'The highest score a student can get',
+                  helperText: 'Highest possible score',
                   errorText: _totalError,
                 ),
               ),

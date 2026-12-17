@@ -1,5 +1,6 @@
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/workspace_repository.dart';
+import 'package:egrado/data/sync/sync_models.dart';
 import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/ui/root/root_view.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/app_harness.dart';
 import '../support/fake_accounts.dart';
 import '../support/fake_auth.dart';
+import '../support/fake_sync_remote.dart';
 import '../support/fixtures.dart';
 import '../support/seed.dart';
 
@@ -19,6 +21,8 @@ Future<void> _pumpApp(
   Future<void> Function(AppDatabase db)? seed,
   Size size = const Size(400, 860),
   double textScale = 1,
+  SyncRemote? remote,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -35,9 +39,10 @@ Future<void> _pumpApp(
       auth: auth,
       accounts: accounts ?? FakeAccountRepository(),
       openDatabase: (_) => db,
+      openSync: (_) => remote,
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 void main() {
@@ -147,6 +152,75 @@ void main() {
     );
     expect(find.text('Welcome to eGrado'), findsNothing);
     expect(find.text('Science Quiz'), findsOneWidget);
+  });
+
+  group('signing in on a new phone', () {
+    const gateTables = ['settings', 'school_classes', 'exams'];
+
+    Future<void> download(
+      WidgetTester tester,
+      FakeRemote remote, {
+      List<RemoteRow> classes = const [],
+    }) async {
+      await tester.runAsync(() async {
+        for (final table in gateTables) {
+          remote.send(table, table == 'school_classes' ? classes : const []);
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    testAppWidgets('a returning teacher waits for classes, then sees them', (
+      tester,
+    ) async {
+      final remote = FakeRemote();
+      await _pumpApp(
+        tester,
+        auth: FakeAuthRepository(signedIn: teacher),
+        guided: false,
+        remote: remote,
+        settle: false,
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Getting your classes and tests…'), findsOneWidget);
+      expect(find.text('Welcome to eGrado'), findsNothing);
+
+      await download(
+        tester,
+        remote,
+        classes: [
+          RemoteRow(
+            table: 'school_classes',
+            key: const {'id': 'c1'},
+            data: const {
+              'id': 'c1',
+              'name': 'Science – Rizal',
+              'created_at': 0,
+            },
+            updatedAt: DateTime.utc(2026, 12),
+          ),
+        ],
+      );
+      expect(find.text('Welcome to eGrado'), findsNothing);
+      expect(find.text('Getting your classes and tests…'), findsNothing);
+    });
+
+    testAppWidgets('a new teacher gets the guide once nothing came', (
+      tester,
+    ) async {
+      final remote = FakeRemote();
+      await _pumpApp(
+        tester,
+        auth: FakeAuthRepository(signedIn: teacher),
+        guided: false,
+        remote: remote,
+        settle: false,
+      );
+      await download(tester, remote);
+      expect(find.text('Welcome to eGrado'), findsOneWidget);
+    });
   });
 
   testAppWidgets('Account holds the grading system upload, coming soon', (

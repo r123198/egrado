@@ -154,8 +154,8 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Tap the correct letter for each question, or scan an answer '
-            'sheet you shaded with the right answers.',
+            'Tap the right letter for each question, or scan a sheet '
+            'shaded with the answers.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           const SizedBox(height: Gap.m),

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/school_class.dart';
+import 'package:egrado/omr/sheet_code.dart';
 import 'package:egrado/omr/sheet_layout.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -123,7 +124,7 @@ class _SheetPage {
     _text(
       22,
       49,
-      'Do not write near the black corner squares.',
+      'Do not write near the black squares at the corners or the bottom.',
       size: 10,
       color: _guide,
     ),
@@ -203,6 +204,10 @@ class _SheetPage {
       square(c, SheetLayout.markerSize);
     }
     square(SheetLayout.orientationMark, SheetLayout.orientationMarkSize);
+    final code = SheetCode.forSheet(exam.id, studentName: student?.name);
+    for (final (i, isBlack) in code.cells.indexed) {
+      if (isBlack) square(SheetLayout.codeCell(i), SheetLayout.codeCellSize);
+    }
     canvas.fillPath();
 
     final r = _pt(SheetLayout.bubbleRadius);

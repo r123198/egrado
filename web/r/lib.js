@@ -75,3 +75,10 @@ export function scoreText(item, counted) {
       return `${number(item.score)} / ${number(item.total)}`;
   }
 }
+
+/** "3 right · 2 wrong", or "All right" when nothing was missed. */
+export function answersSummary(questions) {
+  const wrong = questions.filter((q) => !q.right).length;
+  if (wrong === 0) return 'All right';
+  return `${questions.length - wrong} right · ${wrong} wrong`;
+}

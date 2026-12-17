@@ -14,7 +14,7 @@ import 'package:egrado/ui/exam/score_widgets.dart';
 import 'package:egrado/ui/exam/test_action_bar.dart';
 import 'package:egrado/ui/exam_form/exam_form_view.dart';
 import 'package:egrado/ui/scan/result_review_view.dart';
-import 'package:egrado/ui/scan/scan_session_view.dart';
+import 'package:egrado/ui/scan/camera_scan_view.dart';
 import 'package:egrado/ui/share/share_results_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
@@ -200,7 +200,7 @@ class _ExamView extends StatelessWidget {
         onKey: () => _open(context, AnswerKeyPage(exam.id)),
         onPrint: () => _print(context),
         onScan: () => canCheck
-            ? _open(context, ScanSessionPage(exam.id))
+            ? _open(context, CameraScanPage(exam.id))
             : _keyFirst(context, exam.id),
       ),
     );

@@ -81,11 +81,19 @@ class _ScoreSheetView extends StatefulWidget {
 class _ScoreSheetViewState extends State<_ScoreSheetView>
     with SingleTickerProviderStateMixin {
   bool _isEditing = false;
-  late final TabController _tabs = TabController(
-    length: SheetMode.values.length,
-    vsync: this,
-    initialIndex: context.read<ScoreSheetViewModel>().mode.index,
-  )..addListener(_onTabChanged);
+  // Made up front: made lazily, a sheet that never showed its tabs (no
+  // grading rules yet) would first make it while being closed.
+  late final TabController _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(
+      length: SheetMode.values.length,
+      vsync: this,
+      initialIndex: context.read<ScoreSheetViewModel>().mode.index,
+    )..addListener(_onTabChanged);
+  }
 
   @override
   void dispose() {
@@ -308,16 +316,14 @@ class _ScoreSheetViewState extends State<_ScoreSheetView>
       body: !vm.hasGradingSetup
           ? const _Centered(
               icon: Icons.rule,
-              title: 'Choose the grading rules first',
-              message:
-                  'Go back to Grades and tap the rules row, so the sheet '
-                  'knows the categories and weights.',
+              title: 'Set grading rules first',
+              message: 'Go back to Grades and tap Set grading rules.',
             )
           : vm.students.isEmpty
           ? const _Centered(
               icon: Icons.group_add_outlined,
               title: 'Add students first',
-              message: 'Each student gets a row here.',
+              message: 'Each student gets a row.',
             )
           : switch (vm.mode) {
               SheetMode.scores => _scores(vm, scheme, periodLabel),
@@ -382,11 +388,7 @@ class _ScoreSheetViewState extends State<_ScoreSheetView>
       onColumnTap: _onColumnTap,
       onReadOnlyCellTap: (column) => column is RubricColumn
           ? _showMode(SheetMode.attitude)
-          : showMessage(
-              context,
-              'Scanned scores come from the answer sheets. '
-              'Open the test to rescan.',
-            ),
+          : showMessage(context, 'Scanned score. Open the test to rescan.'),
       onEditingChanged: (editing) => setState(() => _isEditing = editing),
     );
   }
@@ -434,9 +436,8 @@ class _NoColumns extends StatelessWidget {
               ? 'Nothing in this category yet'
               : 'Nothing to score yet',
           message:
-              'Tap Add activity below for a quiz, project or oral '
-              'recitation, then type each student’s score. Scanned tests '
-              'show up here too.',
+              'Tap Add activity for a quiz, project or recitation. '
+              'Scanned tests show up here too.',
         ),
       ],
     );

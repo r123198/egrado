@@ -21,14 +21,14 @@ void main() {
     await tester.tap(find.text('Grades'));
     await tester.pumpAndSettle();
     expect(find.byType(GradesPage), findsOneWidget);
-    expect(find.text('Set the grading rules'), findsOneWidget);
+    expect(find.text('Set grading rules'), findsOneWidget);
   });
 
   testAppWidgets('grading rules not set yet can be accepted as they are', (
     tester,
   ) async {
     await pumpPage(tester, const GradesPage('c1'), seed: seedSchool);
-    await tester.tap(find.text('Set the grading rules'));
+    await tester.tap(find.text('Set grading rules'));
     await tester.pumpAndSettle();
     // Nothing about which kind of school this is.
     expect(find.text('DepEd order'), findsNothing);
@@ -43,10 +43,7 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester, const GradesPage('c1'), seed: seedSchool);
-    expect(
-      find.textContaining("1 test doesn't count toward grades yet"),
-      findsOneWidget,
-    );
+    expect(find.textContaining("1 test isn't counted"), findsOneWidget);
   });
 
   testAppWidgets('fill screen lists the tests it will write', (tester) async {

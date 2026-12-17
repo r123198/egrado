@@ -13,13 +13,13 @@ import 'package:pdf/widgets.dart' as pw;
 
 Future<void> main() async {
   final regular = pw.Font.ttf(
-    File('assets/fonts/AtkinsonHyperlegible-Regular.ttf')
+    File('assets/fonts/Montserrat-Regular.ttf')
         .readAsBytesSync()
         .buffer
         .asByteData(),
   );
   final bold = pw.Font.ttf(
-    File('assets/fonts/AtkinsonHyperlegible-Bold.ttf')
+    File('assets/fonts/Montserrat-Bold.ttf')
         .readAsBytesSync()
         .buffer
         .asByteData(),

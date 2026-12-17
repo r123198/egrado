@@ -1,5 +1,6 @@
 import 'package:egrado/data/links/results_publisher.dart';
 import 'package:egrado/domain/class_results.dart';
+import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/results_link.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/domain/student_report.dart';
@@ -138,12 +139,18 @@ class ShareResultsViewModel extends ViewModel {
   bool isExpired(ResultsLink link) => link.isExpired(_now());
 
   /// A scanned test has answers to show; nothing else does.
-  bool hasAnswers(ResultsLink link) =>
-      switch (link.scope) {
-        TestScope(:final id) => _results?.scoredExams.any((e) => e.id == id),
-        _ => false,
-      } ??
-      false;
+  /// True when the link shows a scanned test, so the correct answers
+  /// could be shown with it.
+  bool hasAnswers(ResultsLink link) {
+    final exams = _results?.scoredExams ?? const <Exam>[];
+    return switch (link.scope) {
+      TestScope(:final id) => exams.any((e) => e.id == id),
+      TermScope(:final period) => exams.any(
+        (e) => e.gradeTag?.period == period,
+      ),
+      SemesterScope() => exams.any((e) => e.gradeTag != null),
+    };
+  }
 
   /// False when what the link showed is gone, such as a deleted test.
   bool canUpdate(ResultsLink link) => choices.any((c) => c.scope == link.scope);
