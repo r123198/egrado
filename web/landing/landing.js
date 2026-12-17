@@ -1,12 +1,10 @@
 // Landing page behaviour: the hero paper being checked, the "Try it" quiz,
 // and prices worked out from lib.js. Does nothing when the app is starting.
 import {
-  HERO_SHEET, LETTERS, PRICES, QUIZ, checkSheet, daysLeft, perDay, perMonth, savingsPercent,
+  HERO_SHEET, LETTERS, PRICES, QUIZ, checkSheet,
 } from './lib.js';
 
 const HERO_LOOP_MS = 7000;
-const ECR_ROWS = 6;
-const ECR_COLS = 7;
 
 /** @param {string} tag @param {string} [className] @param {string} [text] */
 function el(tag, className, text) {
@@ -48,22 +46,10 @@ function renderHero(prefersReducedMotion) {
   setInterval(() => { if (!document.hidden) play(); }, HERO_LOOP_MS);
 }
 
-function renderEcrGrid() {
-  const grid = document.getElementById('ecr-grid');
-  if (!grid) return;
-  const cells = [];
-  for (let r = 0; r < ECR_ROWS; r += 1) {
-    for (let c = 0; c < ECR_COLS; c += 1) {
-      const cell = el('span', c === 0 ? 'cell name' : 'cell');
-      if (c > 0) {
-        cell.textContent = String(12 + ((r * 7 + c * 5) % 9));
-        cell.style.setProperty('--d', `${(r * ECR_COLS + c) * 45}ms`);
-      }
-      cells.push(cell);
-    }
-  }
-  grid.append(...cells);
-  observeOnce(grid, () => grid.classList.add('is-filled'));
+/** Starts a section's drawings when it scrolls into view. */
+function revealOnScroll(id) {
+  const node = document.getElementById(id);
+  if (node) observeOnce(node, () => node.classList.add('is-visible'));
 }
 
 function observeOnce(node, onVisible) {
@@ -76,7 +62,7 @@ function observeOnce(node, onVisible) {
       onVisible();
       observer.disconnect();
     }
-  }, { threshold: 0.4 });
+  }, { threshold: 0.2 });
   observer.observe(node);
 }
 
@@ -145,26 +131,17 @@ function showResult(list, result) {
   });
 }
 
-function fillPrices(now) {
-  const { founding, regular, foundingEnds } = PRICES;
+function fillPrices() {
+  const { founding, regular } = PRICES;
   const values = {
-    perDay: perDay(founding.yearly),
-    perMonth: perMonth(founding.yearly),
-    savings: savingsPercent(founding.yearly, founding.monthly),
     foundingYearly: founding.yearly,
     foundingMonthly: founding.monthly,
     regularYearly: regular.yearly,
     regularMonthly: regular.monthly,
-    monthlyTimes12: founding.monthly * 12,
   };
   for (const node of document.querySelectorAll('[data-price]')) {
     const value = values[node.dataset.price];
     if (value !== undefined) node.textContent = String(value);
-  }
-  const left = daysLeft(now, foundingEnds);
-  const daysNode = document.getElementById('days-left');
-  if (daysNode && left > 0) {
-    daysNode.textContent = ` (${left} ${left === 1 ? 'day' : 'days'} left)`;
   }
 }
 
@@ -172,9 +149,10 @@ function start() {
   if (document.documentElement.dataset.view !== 'landing') return;
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   renderHero(prefersReducedMotion);
-  renderEcrGrid();
+  revealOnScroll('steps');
+  revealOnScroll('feats');
   renderQuiz();
-  fillPrices(new Date());
+  fillPrices();
 }
 
 start();

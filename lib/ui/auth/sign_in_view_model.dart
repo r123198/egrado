@@ -3,16 +3,26 @@ import 'package:egrado/ui/core/view_model.dart';
 
 enum SignInMode { signIn, createAccount }
 
+/// The landing page's "Start free" buttons link to `/app/signup`, which opens
+/// on Create account; every other address opens on Sign in.
+SignInMode signInModeFor(Uri url) =>
+    url.pathSegments.length == 2 &&
+        url.pathSegments[0] == 'app' &&
+        url.pathSegments[1] == 'signup'
+    ? SignInMode.createAccount
+    : SignInMode.signIn;
+
 /// Sign in with Google, or with email and password. On success the app
 /// switches to the teacher's classes on its own (via the auth stream).
 class SignInViewModel extends ViewModel {
-  SignInViewModel(this._auth);
+  SignInViewModel(this._auth, {SignInMode initialMode = SignInMode.signIn})
+    : _mode = initialMode;
 
   static const minPasswordLength = 6;
 
   final AuthRepository _auth;
 
-  SignInMode _mode = SignInMode.signIn;
+  SignInMode _mode;
   String _name = '';
   String _email = '';
   String _password = '';

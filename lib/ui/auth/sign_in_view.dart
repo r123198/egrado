@@ -16,7 +16,10 @@ class SignInPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => SignInViewModel(context.read<AuthRepository>()),
+      create: (context) => SignInViewModel(
+        context.read<AuthRepository>(),
+        initialMode: signInModeFor(Uri.base),
+      ),
       child: const _SignInView(),
     );
   }

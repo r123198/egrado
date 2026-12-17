@@ -1,0 +1,78 @@
+/* "Everything in one app": each feature is a drawing and a short label.
+   Drawings move once the section is on screen; still when motion is off. */
+.lp .feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.lp .feat {
+  display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem 1.25rem 1.4rem;
+  border-radius: 20px; background: var(--surface); border: 1px solid var(--line);
+  transition: transform var(--duration-normal) var(--ease-out-expo), box-shadow var(--duration-normal);
+}
+.lp .feat:hover { transform: translateY(-4px); box-shadow: var(--shadow-paper); }
+.lp .feat-wide { grid-column: span 2; }
+.lp .feat-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+.lp .feat-amber { background: var(--amber-soft); border-color: #f1d999; }
+.lp .feat-art { display: block; width: 100%; height: auto; font-family: var(--font); overflow: visible; }
+.lp .feat h3 { font-size: 1.05rem; }
+.lp .feat-blue h3 { font-size: 1.25rem; }
+.lp .feat-art * { transform-box: fill-box; }
+
+@media (max-width: 1000px) {
+  .lp .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .lp .feats { grid-template-columns: 1fr; }
+  .lp .feat-wide { grid-column: auto; overflow: hidden; }
+  /* Show only the spreadsheet half of the wide drawing, at a readable size. */
+  .lp .feat-wide .feat-art { align-self: flex-end; width: auto; max-width: none; height: 9rem; margin-right: -0.25rem; }
+  .lp .feat-wide .fa-src { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp .feats.is-visible .fa-pop { animation: lp-fa-pop 0.5s var(--ease-out-expo) var(--d, 0s) both; }
+  .lp .feats.is-visible .fa-grow { transform-origin: left center; animation: lp-fa-grow 0.9s var(--ease-out-expo) var(--d, 0s) both; }
+  .lp .feats.is-visible .fa-flow, .lp .feats.is-visible .fa-sync { animation: lp-fa-dash 1s linear infinite; }
+  .lp .feats.is-visible .fa-feed { animation: lp-fa-feed 3s ease-in-out var(--d, 0s) infinite; }
+  .lp .feats.is-visible .fa-print { animation: lp-fa-print 3.2s var(--ease-out-expo) infinite; }
+  .lp .feats.is-visible .fa-shackle { animation: lp-fa-shackle 4s ease-in-out infinite; }
+  .lp .feats.is-visible .fa-lock { animation: lp-fa-lock 4s ease-in-out infinite; }
+  .lp .feats.is-visible .fa-reveal { animation: lp-fa-reveal 4s ease-in-out infinite; }
+  .lp .feats.is-visible .fa-checks circle { transform-origin: center; animation: lp-fa-pop 0.4s var(--ease-out-expo) var(--d, 0s) both; }
+}
+
+/* Without motion, the lock stays hidden and the score shows. */
+.lp .feat-art .fa-lock { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .lp .feats:not(.is-visible) .fa-lock { opacity: 1; }
+  .lp .feats:not(.is-visible) .fa-reveal { opacity: 0; }
+}
+
+@keyframes lp-fa-pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes lp-fa-grow { from { transform: scaleX(0); } }
+@keyframes lp-fa-dash { to { stroke-dashoffset: -26; } }
+@keyframes lp-fa-feed {
+  0% { transform: translateX(-30px); opacity: 0; }
+  20% { opacity: 1; }
+  70% { transform: translateX(100px); opacity: 1; }
+  85%, 100% { transform: translateX(120px) scale(0.6); opacity: 0; }
+}
+@keyframes lp-fa-print {
+  0% { transform: translateY(-70px); }
+  55%, 100% { transform: translateY(0); }
+}
+@keyframes lp-fa-shackle {
+  0%, 25% { transform: translateY(0); }
+  40%, 100% { transform: translateY(-8px); }
+}
+@keyframes lp-fa-lock {
+  0%, 40% { opacity: 1; }
+  52%, 88% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes lp-fa-reveal {
+  0%, 45% { opacity: 0; transform: scale(0.85); }
+  55%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp .feat, .lp .feat:hover { transition: none; transform: none; }
+}

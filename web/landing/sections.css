@@ -1,80 +1,5 @@
 /* Landing page sections below the hero. Tokens live in landing.css. */
-.lp .how, .lp .try, .lp .pricing, .lp .faq { padding: var(--space-section) var(--gutter) 0; }
-
-/* How it works: bento */
-.lp .bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-.lp .tile { position: relative; padding: 1.6rem; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); }
-.lp .tile p { color: var(--muted); margin-top: 0.6rem; font-size: 0.95rem; }
-.lp .tile .tag { position: absolute; top: 1.2rem; right: 1.2rem; }
-.lp .tile h3 { padding-right: 3.5rem; }
-.lp .tag {
-  display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px;
-  font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-  background: var(--good-soft); color: var(--good);
-}
-.lp .tag-pro { background: var(--blue-soft); color: var(--blue); }
-
-.lp .tile-ecr { grid-column: span 2; grid-row: span 2; background: var(--blue); border-color: var(--blue); color: #fff; display: flex; flex-direction: column; }
-.lp .tile-ecr h3 { font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.1rem); font-weight: 800; letter-spacing: -0.025em; }
-.lp .tile-ecr p { color: rgb(255 255 255 / 0.82); max-width: 28rem; font-size: 1rem; }
-.lp .tile-ecr .tag-pro { background: #fff; }
-.lp .tile-ecr .file-chip {
-  margin-top: auto; align-self: flex-start; display: flex; align-items: center; gap: 0.6rem;
-  padding: 0.45rem 0.9rem 0.45rem 0.45rem; border-radius: 8px; background: rgb(255 255 255 / 0.12);
-  font: 600 0.8rem var(--mono); color: #fff;
-}
-.lp .file-chip span { padding: 0.2rem 0.4rem; border-radius: 4px; background: #1d6b3b; font-size: 0.65rem; letter-spacing: 0.06em; }
-.lp .mini-grid {
-  padding-top: 1rem;
-  display: grid; grid-template-columns: 2.2fr repeat(6, 1fr); gap: 3px;
-  font: 600 0.75rem var(--mono);
-}
-.lp .cell { height: 1.9rem; display: grid; place-items: center; background: rgb(255 255 255 / 0.1); color: var(--ink); border-radius: 2px; }
-.lp .cell:not(.name) { color: transparent; }
-.lp .cell.name { background: rgb(255 255 255 / 0.22); }
-.lp .is-filled .cell:not(.name) { animation: lp-cell 0.4s ease-out var(--d) forwards; }
-@keyframes lp-cell { to { background: #fff; color: var(--ink); } }
-
-.lp .tile-scan { background: var(--amber-soft); border-color: #f1d999; }
-.lp .tile-scan .tag { background: #fff; }
-.lp .tile .big-num { font-size: 4.5rem; font-weight: 800; line-height: 1; color: var(--amber); margin-top: 0.75rem; }
-
-.lp .weights { margin-top: 1.1rem; display: grid; gap: 0.55rem; font-size: 0.82rem; }
-.lp .weights div { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 0.6rem; }
-.lp .weights dd { position: relative; height: 1.4rem; border-radius: 3px; background: var(--paper); font-weight: 700; padding-left: 0.5rem; line-height: 1.4rem; overflow: hidden; }
-.lp .weights dd::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w, 0); background: var(--blue-soft); z-index: -1; }
-.lp .weights dd { isolation: isolate; }
-.lp .weights .total { border-top: 1px dashed var(--line); padding-top: 0.55rem; }
-.lp .weights .total dd { background: none; font-size: 1.4rem; color: var(--good); padding: 0; }
-
-.lp .tile-results { grid-column: span 2; display: grid; grid-template-columns: 1fr auto; gap: 0 1.5rem; align-items: end; }
-.lp .tile-results > :not(.code-card) { grid-column: 1; }
-.lp .tile-results .tag { position: static; justify-self: start; margin-bottom: 0.75rem; }
-.lp .tile-results h3 { padding-right: 0; }
-.lp .code-card {
-  grid-column: 2; grid-row: 1 / span 4;
-  display: grid; gap: 0.35rem; padding: 1rem 1.1rem; min-width: 11rem;
-  background: var(--paper); border: 1.5px dashed var(--muted); border-radius: 10px;
-  font-size: 0.8rem; color: var(--muted); transform: rotate(2deg);
-}
-.lp .code-card b { color: var(--ink); }
-.lp .mono { font-family: var(--mono); letter-spacing: 0.06em; }
-.lp .code-score { margin-top: 0.3rem; font-size: 1.5rem; font-weight: 800; color: var(--good); }
-
-.lp .tile-small { background: transparent; border: 0; border-top: 3px solid var(--ink); border-radius: 0; padding: 1.2rem 0 0; }
-.lp .tile-small .tag { top: 1.15rem; right: 0; }
-
-@media (max-width: 1000px) {
-  .lp .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lp .tile-ecr, .lp .tile-results { grid-column: span 2; }
-  .lp .tile-ecr { grid-row: auto; }
-}
-@media (max-width: 560px) {
-  .lp .bento { grid-template-columns: 1fr; }
-  .lp .tile-ecr, .lp .tile-results { grid-column: auto; }
-  .lp .tile-results { grid-template-columns: 1fr; }
-  .lp .code-card { grid-column: 1; grid-row: auto; margin-top: 1.2rem; justify-self: start; }
-}
+.lp .steps-section, .lp .feats-section, .lp .try, .lp .pricing, .lp .faq { padding: var(--space-section) var(--gutter) 0; }
 
 /* Try it: a quiz you shade and check */
 .lp .quiz { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 2rem; align-items: start; }
@@ -132,14 +57,11 @@
 .lp .amount { font-size: 3rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
 .lp .per { color: var(--muted); font-weight: 600; }
 .lp .was { font-size: 1.35rem; font-weight: 700; color: var(--muted); text-decoration: line-through 3px var(--pen); }
-.lp .price-note { font-size: 0.9rem; color: var(--muted); }
-.lp .price-note span { font-weight: 700; }
 .lp .plan-best {
   position: relative; padding: 2.75rem 2rem 2.25rem;
   border: 3px solid var(--blue); box-shadow: 0 30px 50px -30px rgb(27 79 138 / 0.6);
 }
 .lp .plan-best .amount { font-size: 4rem; color: var(--blue); }
-.lp .plan-best .price-note { color: var(--ink); }
 .lp .ribbon {
   position: absolute; top: -1rem; left: 50%; transform: translateX(-50%); white-space: nowrap;
   padding: 0.35rem 1rem; border-radius: 999px; background: var(--blue); color: #fff;
@@ -170,7 +92,6 @@
   .lp .compare th, .lp .compare td { padding: 0.75rem 0.4rem; }
   .lp .compare thead th { letter-spacing: 0.04em; }
 }
-.lp .promise { margin-top: 2rem; padding: 1.25rem 1.5rem; border: 1px solid #b9dcc4; background: var(--good-soft); border-radius: 12px; max-width: 50rem; }
 
 /* FAQ */
 .lp .faq { max-width: calc(52rem + 2 * var(--gutter)); margin: 0 auto; }
@@ -201,6 +122,5 @@
 .lp .foot a:hover { color: var(--ink); text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp .is-filled .cell:not(.name) { animation-duration: 0s; animation-delay: 0s; }
   .lp .quiz-item, .lp .q-choice .bubble, .lp .faq summary::after { transition: none; }
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  ANSWER_KEY, HERO_SHEET, LETTERS, PRICES, QUIZ, checkSheet, daysLeft, perDay, perMonth, savingsPercent,
+  ANSWER_KEY, HERO_SHEET, LETTERS, PRICES, QUIZ, checkSheet,
 } from '../../web/landing/lib.js';
 
 await import('../../web/landing/route.js');
@@ -41,19 +41,6 @@ test('prices are the ones in docs/pricing.md', () => {
     regular: { yearly: 799, monthly: 99 },
     foundingEnds: '2027-07-31',
   });
-});
-
-test('price anchors are worked out from the prices', () => {
-  assert.equal(perMonth(499), 42);
-  assert.equal(perDay(499), '1.37');
-  assert.equal(savingsPercent(499, 79), 47);
-  assert.equal(savingsPercent(799, 99), 33);
-});
-
-test('days left at the founding price', () => {
-  assert.equal(daysLeft(new Date('2027-07-30T10:00:00+08:00'), '2027-07-31'), 2);
-  assert.equal(daysLeft(new Date('2027-07-31T23:00:00+08:00'), '2027-07-31'), 1);
-  assert.equal(daysLeft(new Date('2027-08-01T00:30:00+08:00'), '2027-07-31'), 0);
 });
 
 test('every quiz item has four choices and a valid answer', () => {

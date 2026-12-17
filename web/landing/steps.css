@@ -1,0 +1,69 @@
+/* "How it works": five numbered steps on a dashed timeline, each with a
+   drawing. Across on wide screens, down the page on narrow ones. */
+.lp .steps {
+  --gap: clamp(1rem, 0.5rem + 1vw, 1.5rem);
+  --num: 2.25rem;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.5rem var(--gap);
+}
+.lp .step { position: relative; display: flex; flex-direction: column; }
+.lp .step::before {
+  /* Timeline to the next step. */
+  content: ""; position: absolute; top: calc(var(--num) / 2 - 1px); left: 0; right: calc(-1 * var(--gap));
+  border-top: 2px dashed var(--line);
+}
+.lp .step:last-child::before { display: none; }
+.lp .step-num {
+  position: relative; z-index: 1; display: grid; place-items: center;
+  width: var(--num); height: var(--num); border-radius: 50%;
+  background: var(--ink); color: var(--paper); font-weight: 800;
+  box-shadow: 0 0 0 6px var(--paper); margin-bottom: 1.25rem;
+}
+.lp .step:last-child .step-num { background: var(--blue); }
+.lp .step-art {
+  display: block; width: 100%; height: auto; aspect-ratio: 200 / 140;
+  padding: 0.75rem; border-radius: 16px; background: var(--surface);
+  border: 1px solid var(--line); box-shadow: var(--shadow-paper);
+  font-family: var(--font);
+}
+.lp .step h3 { margin-top: 1.1rem; }
+.lp .step p { margin-top: 0.35rem; color: var(--muted); font-size: 0.95rem; }
+
+/* Steps rise in one after another; the scan line in step 2 sweeps. */
+@media (prefers-reduced-motion: no-preference) {
+  .lp .step { transition: opacity 0.6s ease-out, transform 0.6s var(--ease-out-expo); }
+  .lp .steps:not(.is-visible) .step { opacity: 0; transform: translateY(18px); }
+  .lp .step:nth-child(2) { transition-delay: 90ms; }
+  .lp .step:nth-child(3) { transition-delay: 180ms; }
+  .lp .step:nth-child(4) { transition-delay: 270ms; }
+  .lp .step:nth-child(5) { transition-delay: 360ms; }
+  .lp .steps.is-visible .art-scan { animation: lp-art-scan 2.4s ease-in-out infinite alternate; }
+}
+@keyframes lp-art-scan {
+  from { transform: translateY(-24px); }
+  to { transform: translateY(28px); }
+}
+
+/* Tablet: down the page, drawing beside the words. */
+@media (max-width: 1100px) {
+  .lp .steps { grid-template-columns: 1fr; gap: 2rem; max-width: 46rem; }
+  .lp .step {
+    display: grid; grid-template-columns: var(--num) minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: 1.5rem; align-items: center;
+  }
+  .lp .step::before {
+    top: var(--num); bottom: -2rem; left: calc(var(--num) / 2 - 1px); right: auto;
+    border-top: 0; border-left: 2px dashed var(--line);
+  }
+  .lp .step-num { align-self: start; margin: 0; }
+  .lp .step-art { grid-column: 2; grid-row: 1 / span 2; }
+  .lp .step h3 { grid-column: 3; align-self: end; margin: 0; }
+  .lp .step p { grid-column: 3; align-self: start; }
+}
+
+/* Phone: drawing on top, words under it. */
+@media (max-width: 600px) {
+  .lp .step { grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 1rem; }
+  .lp .step-art { grid-column: 2; grid-row: 1; max-width: 20rem; }
+  .lp .step h3 { grid-column: 2; margin-top: 1rem; }
+  .lp .step p { grid-column: 2; }
+}

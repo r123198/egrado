@@ -64,6 +64,26 @@ void main() {
     });
     tearDown(() => vm.dispose());
 
+    test('opens on Create account for the landing page sign-up link', () {
+      expect(
+        signInModeFor(Uri.parse('https://egrado.app/app/signup')),
+        SignInMode.createAccount,
+      );
+      for (final url in ['/app', '/', '/app/signin', '/signup-x']) {
+        expect(
+          signInModeFor(Uri.parse('https://egrado.app$url')),
+          SignInMode.signIn,
+        );
+      }
+      final creating = SignInViewModel(
+        auth,
+        initialMode: SignInMode.createAccount,
+      );
+      expect(creating.isCreating, isTrue);
+      creating.dispose();
+      expect(vm.isCreating, isFalse);
+    });
+
     test('checks the fields before trying to sign in', () async {
       await vm.submit();
       expect(vm.emailError, isNotNull);
