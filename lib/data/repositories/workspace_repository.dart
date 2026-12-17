@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/sync/sync_tables.dart';
 
@@ -24,6 +25,11 @@ abstract interface class WorkspaceRepository {
   /// until they choose. Updates live.
   Stream<String?> watchSheetView();
   Future<void> setSheetView(String view);
+
+  /// Info cards the teacher closed, by id. Saved with their account, so
+  /// a closed card stays closed on every device. Updates live.
+  Stream<Set<String>> watchClosedNotices();
+  Future<void> closeNotice(String id);
 }
 
 class DriftWorkspaceRepository implements WorkspaceRepository {
@@ -31,6 +37,10 @@ class DriftWorkspaceRepository implements WorkspaceRepository {
 
   static const _guideKey = 'setup_guide';
   static const _sheetViewKey = 'score_sheet_view';
+
+  /// One setting per closed card, so two devices closing different cards
+  /// never overwrite each other.
+  static const _noticePrefix = 'closed_notice:';
 
   final AppDatabase _db;
 
@@ -58,6 +68,27 @@ class DriftWorkspaceRepository implements WorkspaceRepository {
       .into(_db.settings)
       .insertOnConflictUpdate(
         SettingsCompanion.insert(key: _sheetViewKey, value: view),
+      );
+
+  @override
+  Stream<Set<String>> watchClosedNotices() =>
+      (_db.select(_db.settings)
+            // "_" matches any one letter here; startsWith below is exact.
+            ..where((s) => s.key.like('$_noticePrefix%')))
+          .watch()
+          .map(
+            (rows) => {
+              for (final r in rows)
+                if (r.key.startsWith(_noticePrefix))
+                  r.key.substring(_noticePrefix.length),
+            },
+          );
+
+  @override
+  Future<void> closeNotice(String id) => _db
+      .into(_db.settings)
+      .insertOnConflictUpdate(
+        SettingsCompanion.insert(key: '$_noticePrefix$id', value: 'closed'),
       );
 
   /// Every table is cleared by name rather than trusting cascades, so a

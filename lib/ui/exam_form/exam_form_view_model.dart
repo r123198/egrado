@@ -4,6 +4,7 @@ import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/grade_book.dart';
 import 'package:egrado/grading/grading_policy.dart';
 import 'package:egrado/grading/grading_scheme.dart';
+import 'package:egrado/grading/shown_periods.dart';
 import 'package:egrado/omr/sheet_layout.dart';
 import 'package:egrado/ui/core/view_model.dart';
 
@@ -39,10 +40,15 @@ class ExamFormViewModel extends ViewModel {
     if (classes != null) {
       listen(classes.watchClass(classId), (c) {
         _scheme = c?.scheme ?? _scheme;
+        _openPeriods = c?.openPeriods ?? _openPeriods;
         _useSchemeDefault();
         notifyListeners();
       });
     }
+    listen(_exams.watchOverviews(classId), (list) {
+      _usedPeriods = {for (final o in list) ?o.exam.gradeTag?.period};
+      notifyListeners();
+    });
     if (existing == null) {
       // A new test counts toward the same term as the latest counted one.
       listen(_exams.watchOverviews(classId), (list) {
@@ -96,6 +102,18 @@ class ExamFormViewModel extends ViewModel {
   );
 
   GradingScheme get scheme => _scheme;
+
+  int _openPeriods = 1;
+  Set<int> _usedPeriods = const {};
+
+  /// The periods a test can count toward: the ones started (Midterm only
+  /// once it was added), and the one already chosen.
+  int get periodChoices => shownPeriodCount(
+    periodCount: _scheme.periodCount,
+    opened: _openPeriods,
+    used: _usedPeriods,
+    selected: _tag?.period ?? _lastPeriod,
+  );
 
   /// Null when the test doesn't count toward the grade.
   GradeTag? get gradeTag => _tag;

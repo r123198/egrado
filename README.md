@@ -275,10 +275,11 @@ prints a warning), and Play rejects them. Add the upload key's and Play
 App Signing key's fingerprints to Firebase (see *Firebase setup*), then:
 
 ```bash
-fvm flutter build appbundle --obfuscate --split-debug-info=debug-info/
+fvm flutter build appbundle --obfuscate --split-debug-info=debug-info/ \
+  --dart-define-from-file=config/release.json
 ```
 
-**iOS (TestFlight).** `fvm flutter build ipa`, then upload
+**iOS (TestFlight).** `fvm flutter build ipa --dart-define-from-file=config/release.json`, then upload
 `build/ios/ipa/*.ipa` with Transporter or Xcode. `Info.plist` declares no
 non-exempt encryption, so uploads skip the export-compliance question.
 
@@ -288,18 +289,17 @@ keeps the Google sign-in popup working. Add the hosting domain under
 Firebase → Authentication → Settings → Authorized domains.
 
 ```bash
-fvm flutter build web --release
+fvm flutter build web --release --dart-define-from-file=config/release.json
 firebase deploy --only hosting,firestore   # also publishes firestore.rules
 ```
 
-The privacy policy and account-deletion pages are drafts in `web/legal/`.
-Fill in every `[bracketed]` value before deploying. They're served at
+The privacy policy and account-deletion pages are in `web/legal/`. They're served at
 `/legal/privacy.html` (linked from Account → *Privacy policy*) and
 `/legal/delete-account.html` (Google Play asks for this one).
 
 **Feedback.** Account → *Send feedback* opens an email to the address
-given at build time, with the app version already written in:
-`--dart-define=FEEDBACK_EMAIL=you@example.com`. Without it, the share
+given at build time, with the app version already written in. Release
+builds read it from `config/release.json` (`--dart-define-from-file`). Without it, the share
 sheet opens instead.
 
 **Crash reports.** Release builds on Android and iOS send crashes, and

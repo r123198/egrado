@@ -1,3 +1,4 @@
+import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/grading/grading_policy.dart';
@@ -86,7 +87,11 @@ void main() {
     final db = await pumpPage(
       tester,
       const ExamFormPage(classId: 'c1'),
-      seed: seedSchool,
+      seed: (db) async {
+        await seedSchool(db);
+        // Term 2 has been started.
+        await DriftClassRepository(db).setOpenPeriods('c1', 2);
+      },
       // Tall enough that the chips aren't under the bottom button bar.
       size: const Size(400, 1400),
     );
@@ -123,6 +128,61 @@ void main() {
       created.exam.gradeTag,
       const GradeTag(period: 2, categoryId: DepEdCategory.termExam),
     );
+  });
+
+  testAppWidgets('a test can only count toward a term already started', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      const ExamFormPage(classId: 'c1'),
+      seed: seedSchool,
+      size: const Size(400, 1400),
+    );
+    final field = find.byWidgetPredicate(
+      (w) => switch (w.key) {
+        ValueKey<String>(:final value) => value.startsWith('counts-in-'),
+        _ => false,
+      },
+    );
+    await tester.ensureVisible(field);
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    expect(find.text('Term 1'), findsWidgets);
+    expect(find.text('Term 2'), findsNothing);
+  });
+
+  testAppWidgets('an info card can be closed', (tester) async {
+    await pumpPage(tester, const GradesPage('c1'), seed: seedSchool);
+    expect(find.textContaining("1 test isn't counted"), findsOneWidget);
+    await tester.tap(find.byTooltip('Close this note'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("1 test isn't counted"), findsNothing);
+  });
+
+  testAppWidgets('Add Midterm sits in the app bar and waits for Prelim', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      const GradesPage('c1'),
+      seed: (db) async {
+        await seedSchool(db);
+        await DriftClassRepository(db).setGrading(
+          'c1',
+          policyId: do015Sy2026.id,
+          subjectGroupId: do015Sy2026.subjects.first.id,
+        );
+      },
+    );
+    final add = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.textContaining('Add '),
+    );
+    expect(add, findsOneWidget);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('opens once'), findsOneWidget);
   });
 
   testAppWidgets('grades screen fits a small phone at large text', (

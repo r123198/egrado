@@ -3,6 +3,7 @@ import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
+import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/attendance.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/exam_result.dart';
@@ -34,7 +35,14 @@ class GradesViewModel extends ViewModel {
     required ClassRecordRepository records,
     required GradedTaskRepository tasks,
     required AttendanceRepository attendance,
-  }) {
+    WorkspaceRepository? workspace,
+  }) : _workspace = workspace {
+    if (workspace != null) {
+      listen(workspace.watchClosedNotices(), (ids) {
+        _closedNotices = ids;
+        notifyListeners();
+      });
+    }
     listen(tasks.watchRatings(classId), (list) {
       _ratings = list;
       notifyListeners();
@@ -72,6 +80,8 @@ class GradesViewModel extends ViewModel {
 
   final String classId;
   final ClassRepository _classes;
+  final WorkspaceRepository? _workspace;
+  Set<String> _closedNotices = const {};
 
   SchoolClass? _schoolClass;
   bool _isClassLoaded = false;
@@ -146,9 +156,24 @@ class GradesViewModel extends ViewModel {
       ? null
       : scheme.periodLabel(shownPeriods + 1);
 
-  /// Starts the next period and shows it.
+  /// The latest period started ("Prelim" before Midterm is added).
+  String get latestPeriodLabel => scheme.periodLabel(shownPeriods);
+
+  /// Parts of the grade the latest period has nothing scored in yet. The
+  /// next period can only be added once this is empty.
+  List<GradeCategory> get latestPeriodGaps => hasGradingSetup
+      ? unfinishedParts(
+          scheme: scheme,
+          period: shownPeriods,
+          activitiesByPeriod: _activities,
+        )
+      : const [];
+
+  bool get canAddPeriod => nextPeriodLabel != null && latestPeriodGaps.isEmpty;
+
+  /// Starts the next period and shows it, once the latest one is done.
   Future<bool> addPeriod() async {
-    if (nextPeriodLabel == null) return false;
+    if (!canAddPeriod) return false;
     final next = shownPeriods + 1;
     final saved = await runCommand(
       () => _classes.setOpenPeriods(classId, next),
@@ -228,6 +253,17 @@ class GradesViewModel extends ViewModel {
   /// grade yet.
   bool get needsPreviousPeriod =>
       lines.firstOrNull?.grade.needsPreviousPeriod ?? false;
+
+  bool isClosed(String noticeId) => _closedNotices.contains(noticeId);
+
+  /// Puts an info card away for good (until it has something new to say).
+  Future<bool> closeNotice(String noticeId) async {
+    final workspace = _workspace;
+    if (workspace == null) return false;
+    _closedNotices = {..._closedNotices, noticeId};
+    notifyListeners();
+    return runCommand(() => workspace.closeNotice(noticeId));
+  }
 
   /// Follow the teacher's own [scheme].
   Future<bool> setCustomScheme(GradingScheme scheme) => runCommand(

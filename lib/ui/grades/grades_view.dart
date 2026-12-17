@@ -3,10 +3,12 @@ import 'package:egrado/data/repositories/class_record_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
+import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/ui/core/loading_scaffold.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/core/navigation.dart';
+import 'package:egrado/ui/core/notice_ids.dart';
 import 'package:egrado/ui/grades/fill_record_view.dart';
 import 'package:egrado/ui/grades/grade_summary_view.dart';
 import 'package:egrado/ui/grades/grades_view_model.dart';
@@ -36,6 +38,7 @@ class GradesPage extends StatelessWidget {
         records: context.read<ClassRecordRepository>(),
         tasks: context.read<GradedTaskRepository>(),
         attendance: context.read<AttendanceRepository>(),
+        workspace: context.read<WorkspaceRepository>(),
       ),
       child: const _GradesView(),
     );
@@ -69,9 +72,33 @@ class _GradesView extends StatelessWidget {
     final periodLabel = scheme.periodLabel(viewModel.period);
 
     final notCounted = viewModel.untaggedCount + viewModel.outOfRangeCount;
+    final classId = viewModel.classId;
+    final period = viewModel.period;
+    final missing = viewModel.missingComponents;
+    // Ids of the cards that may show, so each can be closed for good.
+    final uncountedId = NoticeIds.uncounted(classId, notCounted);
+    final unkeyedId = NoticeIds.unkeyed(
+      classId,
+      period,
+      viewModel.unkeyedCount,
+    );
+    final missingId = NoticeIds.missingParts(classId, period, missing);
+    final previousId = NoticeIds.needsPrevious(classId, period);
+    final nextLabel = viewModel.nextPeriodLabel;
 
     return Scaffold(
-      appBar: PageAppBar(title: const Text('Grades')),
+      appBar: PageAppBar(
+        title: const Text('Grades'),
+        actions: [
+          if (isSetUp && nextLabel != null)
+            AddPeriodButton(
+              nextLabel: nextLabel,
+              latestLabel: viewModel.latestPeriodLabel,
+              missing: [for (final c in viewModel.latestPeriodGaps) c.label],
+              onAdd: () => _addPeriod(context, viewModel),
+            ),
+        ],
+      ),
       body: PageList(
         children: [
           ListGroup(
@@ -152,9 +179,10 @@ class _GradesView extends StatelessWidget {
                 ),
             ],
           ),
-          if (notCounted > 0) ...[
+          if (notCounted > 0 && !viewModel.isClosed(uncountedId)) ...[
             const SizedBox(height: Gap.m),
             NoticeBanner(
+              onClose: () => viewModel.closeNotice(uncountedId),
               icon: Icons.label_off_outlined,
               text:
                   '$notCounted '
@@ -172,8 +200,10 @@ class _GradesView extends StatelessWidget {
               message: 'Tap Set grading rules above.',
             )
           else ...[
-            if (viewModel.unkeyedCount > 0) ...[
+            if (viewModel.unkeyedCount > 0 &&
+                !viewModel.isClosed(unkeyedId)) ...[
               NoticeBanner(
+                onClose: () => viewModel.closeNotice(unkeyedId),
                 icon: Icons.vpn_key_outlined,
                 text:
                     'Finish the answer key of ${viewModel.unkeyedCount} '
@@ -182,18 +212,23 @@ class _GradesView extends StatelessWidget {
               ),
               const SizedBox(height: Gap.m),
             ],
-            if (viewModel.missingComponents.isNotEmpty) ...[
+            if (missing.isNotEmpty) ...[
+              if (!viewModel.isClosed(missingId)) ...[
+                NoticeBanner(
+                  onClose: () => viewModel.closeNotice(missingId),
+                  icon: Icons.info_outline,
+                  color: AppColors.primary,
+                  background: AppColors.primarySoft,
+                  text:
+                      'No ${missing.map((c) => c.label).join(' or ')} '
+                      "yet in $periodLabel. Grades aren't final.",
+                ),
+                const SizedBox(height: Gap.m),
+              ],
+            ] else if (viewModel.needsPreviousPeriod &&
+                !viewModel.isClosed(previousId)) ...[
               NoticeBanner(
-                icon: Icons.info_outline,
-                color: AppColors.primary,
-                background: AppColors.primarySoft,
-                text:
-                    'No ${viewModel.missingComponents.map((c) => c.label).join(' or ')} '
-                    "yet in $periodLabel. Grades aren't final.",
-              ),
-              const SizedBox(height: Gap.m),
-            ] else if (viewModel.needsPreviousPeriod) ...[
-              NoticeBanner(
+                onClose: () => viewModel.closeNotice(previousId),
                 icon: Icons.info_outline,
                 color: AppColors.primary,
                 background: AppColors.primarySoft,
@@ -228,15 +263,13 @@ class _PeriodPicker extends StatelessWidget {
       shown: viewModel.shownPeriods,
       selected: viewModel.period,
       onSelect: viewModel.selectPeriod,
-      nextLabel: viewModel.nextPeriodLabel,
-      onAdd: () async {
-        final saved = await viewModel.addPeriod();
-        if (!saved && context.mounted) {
-          showMessage(context, Messages.saveFailed);
-        }
-      },
     );
   }
+}
+
+Future<void> _addPeriod(BuildContext context, GradesViewModel viewModel) async {
+  final saved = await viewModel.addPeriod();
+  if (!saved && context.mounted) showMessage(context, Messages.saveFailed);
 }
 
 class _GradeRow extends StatelessWidget {

@@ -52,6 +52,10 @@ class ScoreSheetViewModel extends ViewModel {
         _layout = SheetLayout.values.asNameMap()[saved] ?? _layout;
         notifyListeners();
       });
+      listen(workspace.watchClosedNotices(), (ids) {
+        _closedNotices = ids;
+        notifyListeners();
+      });
     }
     listen(classes.watchClass(classId), (c) {
       _schoolClass = c;
@@ -113,6 +117,7 @@ class ScoreSheetViewModel extends ViewModel {
   SheetMode _mode;
   SheetLayout _layout = SheetLayout.list;
   String? _categoryFilter;
+  Set<String> _closedNotices = const {};
 
   /// Marks typed in but not yet back from storage, so a cell never
   /// flickers to its old value. Key: (taskId, student number).
@@ -187,9 +192,26 @@ class ScoreSheetViewModel extends ViewModel {
     return scheme.periodLabel(shown + 1);
   }
 
-  /// Starts the next period and shows it.
+  /// The latest period started ("Prelim" before Midterm is added).
+  String get latestPeriodLabel => scheme?.periodLabel(shownPeriods) ?? '';
+
+  /// Parts of the grade the latest period has nothing scored in yet. The
+  /// next period can only be added once this is empty.
+  List<GradeCategory> get latestPeriodGaps {
+    final scheme = this.scheme;
+    if (scheme == null || !hasGradingSetup) return const [];
+    return unfinishedParts(
+      scheme: scheme,
+      period: shownPeriods,
+      activitiesByPeriod: _activities(scheme),
+    );
+  }
+
+  bool get canAddPeriod => nextPeriodLabel != null && latestPeriodGaps.isEmpty;
+
+  /// Starts the next period and shows it, once the latest one is done.
   Future<bool> addPeriod() async {
-    if (nextPeriodLabel == null) return false;
+    if (!canAddPeriod) return false;
     final next = shownPeriods + 1;
     final saved = await runCommand(
       () => _classes.setOpenPeriods(classId, next),
@@ -328,15 +350,29 @@ class ScoreSheetViewModel extends ViewModel {
       scheme: scheme,
       period: period,
       studentNumbers: schoolClass.students.map((s) => s.number),
-      activitiesByPeriod: allGradedActivities(
+      activitiesByPeriod: _activities(scheme),
+    );
+    return Map.unmodifiable({for (final g in list) g.studentNumber: g});
+  }
+
+  Map<int, List<GradedActivity>> _activities(GradingScheme scheme) =>
+      allGradedActivities(
         scheme,
         exams: _exams ?? const [],
         results: _results ?? const [],
         tasks: _tasks ?? const [],
         taskScores: _effectiveScores,
-      ),
-    );
-    return Map.unmodifiable({for (final g in list) g.studentNumber: g});
+      );
+
+  bool isClosed(String noticeId) => _closedNotices.contains(noticeId);
+
+  /// Puts an info card away for good (until it has something new to say).
+  Future<bool> closeNotice(String noticeId) async {
+    final workspace = _workspace;
+    if (workspace == null) return false;
+    _closedNotices = {..._closedNotices, noticeId};
+    notifyListeners();
+    return runCommand(() => workspace.closeNotice(noticeId));
   }
 
   /// Leaf categories with nothing at all yet this period, so the grade

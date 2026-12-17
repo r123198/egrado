@@ -102,11 +102,33 @@ void main() {
   }
 
   group('terms', () {
-    test('a new class shows one term, and the teacher adds the next', () async {
+    test('the next term opens only once every part of this one has a '
+        'score', () async {
       final vm = make();
       await _settle();
       expect(vm.shownPeriods, 1);
       expect(vm.nextPeriodLabel, 'Midterm');
+      expect(vm.latestPeriodLabel, 'Prelim');
+      expect(vm.canAddPeriod, isFalse);
+      expect(await vm.addPeriod(), isFalse);
+
+      for (final part in ['quizzes', 'assignments', 'term_exam']) {
+        final id = await tasks.createTask(
+          classId: 'c1',
+          title: part,
+          highestScore: 10,
+          tag: GradeTag(period: 1, categoryId: part),
+        );
+        if (part == 'term_exam') {
+          await _settle();
+          // Every other part is in: only the exam is left.
+          expect([for (final c in vm.latestPeriodGaps) c.label], ['Exam']);
+        }
+        await tasks.setMarks(id, {1: const ScoredMark(8)});
+      }
+      await _settle();
+      expect(vm.latestPeriodGaps, isEmpty);
+      expect(vm.canAddPeriod, isTrue);
 
       expect(await vm.addPeriod(), isTrue);
       await _settle();

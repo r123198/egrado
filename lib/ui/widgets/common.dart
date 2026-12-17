@@ -197,6 +197,7 @@ class NoticeBanner extends StatelessWidget {
     required this.text,
     this.color = AppColors.check,
     this.background = AppColors.checkSoft,
+    this.onClose,
   });
 
   final IconData icon;
@@ -204,16 +205,26 @@ class NoticeBanner extends StatelessWidget {
   final Color color;
   final Color background;
 
+  /// When set, an ✕ at the top right lets the teacher put the note away.
+  final VoidCallback? onClose;
+
   @override
   Widget build(BuildContext context) {
+    final onClose = this.onClose;
     return Container(
-      padding: const EdgeInsets.all(Gap.m),
+      padding: onClose == null
+          ? const EdgeInsets.all(Gap.m)
+          : const EdgeInsets.fromLTRB(Gap.m, Gap.m, Gap.xs, Gap.m),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: color, width: 1.5),
       ),
       child: Row(
+        // With an ✕, it sits at the top right, even on long notes.
+        crossAxisAlignment: onClose == null
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
         children: [
           Icon(icon, color: color, size: 30),
           const SizedBox(width: Gap.s),
@@ -227,6 +238,13 @@ class NoticeBanner extends StatelessWidget {
               ),
             ),
           ),
+          if (onClose != null)
+            IconButton(
+              tooltip: 'Close this note',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.close_rounded, color: color),
+              onPressed: onClose,
+            ),
         ],
       ),
     );

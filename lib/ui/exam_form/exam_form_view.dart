@@ -250,7 +250,7 @@ class _GradeTagPicker extends StatelessWidget {
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'In'),
             items: [
-              for (var p = 1; p <= scheme.periodCount; p++)
+              for (var p = 1; p <= viewModel.periodChoices; p++)
                 DropdownMenuItem(value: p, child: Text(scheme.periodLabel(p))),
             ],
             onChanged: (p) {

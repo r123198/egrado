@@ -2,6 +2,7 @@ import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/attendance_repository.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/graded_task_repository.dart';
+import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/attendance.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/graded_task.dart';
@@ -12,6 +13,7 @@ import 'package:egrado/ui/grades/grades_view.dart';
 import 'package:egrado/ui/grades/scheme_editor_view.dart';
 import 'package:egrado/ui/score_sheet/score_sheet_view.dart';
 import 'package:egrado/ui/score_sheet/score_sheet_view_model.dart';
+import 'package:egrado/ui/widgets/period_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -308,24 +310,81 @@ void main() {
     expect(find.bySemanticsLabel('Attitude: 8 of 10'), findsOneWidget);
   });
 
-  testAppWidgets('terms stack up as the teacher adds them', (tester) async {
+  testAppWidgets('the next term waits until this one has every part '
+      'scored', (tester) async {
     await pumpPage(tester, const ScoreSheetPage('c1'), seed: _college);
+    // In the app bar, apart from the term on screen, and locked.
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Add Midterm'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    await tester.tap(find.text('Add Midterm'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Midterm opens once Prelim is done'), findsOne);
+    expect(find.text('Score sheet · Prelim'), findsOneWidget);
+  });
+
+  testAppWidgets('terms stack up as the teacher adds them', (tester) async {
+    await pumpPage(
+      tester,
+      const ScoreSheetPage('c1'),
+      seed: (db) async {
+        await _college(db);
+        final tasks = DriftGradedTaskRepository(db);
+        for (final part in ['quizzes', 'assignments', 'term_exam']) {
+          final id = await tasks.createTask(
+            classId: 'c1',
+            title: part,
+            highestScore: 10,
+            tag: GradeTag(period: 1, categoryId: part),
+          );
+          await tasks.setMarks(id, {1: const ScoredMark(8)});
+        }
+      },
+    );
+    final termPicker = find.descendant(
+      of: find.byType(PeriodPicker),
+      matching: find.byType(DropdownButton<int>),
+    );
     // One term: no switcher, just a way to start the next.
-    expect(find.byType(SegmentedButton<int>), findsNothing);
-    expect(find.byType(DropdownButton<int>), findsNothing);
-    expect(find.text('Midterm'), findsNothing);
+    expect(termPicker, findsNothing);
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
 
     await tester.tap(find.text('Add Midterm'));
     await tester.pumpAndSettle();
     expect(find.text('Score sheet · Midterm'), findsOneWidget);
 
     // Two terms: a dropdown to move between them.
-    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.tap(termPicker);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Prelim').last);
     await tester.pumpAndSettle();
     expect(find.text('Score sheet · Prelim'), findsOneWidget);
+    // Midterm has nothing yet, so Finals waits.
     expect(find.text('Add Finals'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+  });
+
+  testAppWidgets('the note about missing parts can be closed for good', (
+    tester,
+  ) async {
+    final db = await pumpPage(
+      tester,
+      const ScoreSheetPage('c1'),
+      seed: _college,
+    );
+    expect(find.textContaining("Grades aren’t final"), findsOneWidget);
+    await tester.tap(find.byTooltip('Close this note'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Grades aren’t final"), findsNothing);
+    final closed = await tester.runAsync(
+      () => DriftWorkspaceRepository(db).watchClosedNotices().first,
+    );
+    expect(closed, hasLength(1));
   });
 
   testAppWidgets('the teacher changes what each category is worth', (

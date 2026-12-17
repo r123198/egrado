@@ -272,6 +272,7 @@ class _ScoreSheetViewState extends State<_ScoreSheetView>
     return Scaffold(
       appBar: PageAppBar(
         title: Text('Score sheet · $periodLabel'),
+        actions: const [AddSheetPeriodButton()],
         bottom: canType
             ? TabBar(
                 controller: _tabs,

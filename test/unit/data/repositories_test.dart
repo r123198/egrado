@@ -2,6 +2,7 @@ import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/result_repository.dart';
+import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/domain/class_identity.dart';
 import 'package:egrado/domain/access_code.dart';
 import 'package:egrado/domain/school_class.dart';
@@ -240,5 +241,19 @@ void main() {
       await classes.removeStudent(classId, 2);
       expect(await results.getResult(examId, 2), isNotNull);
     });
+  });
+
+  test('a closed info card stays closed, apart from other settings', () async {
+    final workspace = DriftWorkspaceRepository(db);
+    expect(await workspace.watchClosedNotices().first, isEmpty);
+    await workspace.setSheetView('table');
+    await workspace.closeNotice('uncounted-c1-1');
+    await workspace.closeNotice('uncounted-c1-1');
+    await workspace.closeNotice('unkeyed-c1-p1-2');
+    expect(await workspace.watchClosedNotices().first, {
+      'uncounted-c1-1',
+      'unkeyed-c1-p1-2',
+    });
+    expect(await workspace.watchSheetView().first, 'table');
   });
 }

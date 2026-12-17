@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:egrado/domain/attendance.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/graded_task.dart';
+import 'package:egrado/grading/grading_scheme.dart';
+import 'package:egrado/grading/term_grade.dart';
 
 /// How many grading periods to show, counting from the first: the ones
 /// the teacher added ([opened]), every period that already has work in it
@@ -29,3 +31,18 @@ Set<int> periodsInUse({
   for (final t in tasks) t.tag.period,
   for (final s in sessions) s.period,
 };
+
+/// The parts of the grade [period] has no scored activity in yet. A term
+/// is done, and the next one may be started, once this is empty: every
+/// part has something in it, so its grade can be worked out.
+List<GradeCategory> unfinishedParts({
+  required GradingScheme scheme,
+  required int period,
+  required Map<int, List<GradedActivity>> activitiesByPeriod,
+}) => computePeriodGrades(
+  scheme: scheme,
+  period: period,
+  // Which parts are missing is the same for every student.
+  studentNumbers: const [0],
+  activitiesByPeriod: activitiesByPeriod,
+).single.missingComponents;

@@ -1,5 +1,6 @@
 import 'package:egrado/grading/grading_scheme.dart';
 import 'package:egrado/ui/core/messages.dart';
+import 'package:egrado/ui/core/notice_ids.dart';
 import 'package:egrado/ui/grades/scheme_editor_view.dart';
 import 'package:egrado/ui/score_sheet/attendance_view_model.dart';
 import 'package:egrado/ui/score_sheet/score_sheet_view_model.dart';
@@ -27,18 +28,26 @@ class SheetTop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A string, so the pickers only rebuild when the list really changes.
-    final missing = context.select<ScoreSheetViewModel, String>(
-      (vm) => showCategories
-          ? vm.missingCategories.map((c) => c.label).join(' or ')
-          : '',
-    );
+    // Strings, so the pickers only rebuild when the note really changes.
+    final (missing, noticeId) = context
+        .select<ScoreSheetViewModel, (String, String)>((vm) {
+          final parts = vm.missingCategories;
+          final id = NoticeIds.missingParts(vm.classId, vm.period, parts);
+          return showCategories && parts.isNotEmpty && !vm.isClosed(id)
+              ? (parts.map((c) => c.label).join(' or '), id)
+              : ('', id);
+        });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Toolbar(scheme: scheme, showCategories: showCategories),
         if (missing.isNotEmpty)
-          _MissingNote(names: missing, periodLabel: periodLabel),
+          _MissingNote(
+            names: missing,
+            periodLabel: periodLabel,
+            onClose: () =>
+                context.read<ScoreSheetViewModel>().closeNotice(noticeId),
+          ),
       ],
     );
   }
@@ -55,7 +64,7 @@ class _Toolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ScoreSheetViewModel>();
-    final hasPeriodPicker = vm.shownPeriods > 1 || vm.nextPeriodLabel != null;
+    final hasPeriodPicker = vm.shownPeriods > 1;
     final hasViewSwitch = _hasSomethingToShow(context, vm);
     return Material(
       color: AppColors.paper,
@@ -79,8 +88,6 @@ class _Toolbar extends StatelessWidget {
                         shown: vm.shownPeriods,
                         selected: vm.period,
                         onSelect: vm.selectPeriod,
-                        nextLabel: vm.nextPeriodLabel,
-                        onAdd: () => _addPeriod(context, vm),
                       ),
                     if (hasViewSwitch) ViewSwitch(layout: vm.layout),
                   ],
@@ -264,6 +271,25 @@ class _Choice extends StatelessWidget {
   }
 }
 
+/// "Add Midterm" for the score sheet's app bar; nothing once every period
+/// is started.
+class AddSheetPeriodButton extends StatelessWidget {
+  const AddSheetPeriodButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<ScoreSheetViewModel>();
+    final next = vm.nextPeriodLabel;
+    if (next == null) return const SizedBox.shrink();
+    return AddPeriodButton(
+      nextLabel: next,
+      latestLabel: vm.latestPeriodLabel,
+      missing: [for (final c in vm.latestPeriodGaps) c.label],
+      onAdd: () => _addPeriod(context, vm),
+    );
+  }
+}
+
 Future<void> _addPeriod(BuildContext context, ScoreSheetViewModel vm) async {
   final saved = await vm.addPeriod();
   if (!saved && context.mounted) showMessage(context, Messages.saveFailed);
@@ -288,17 +314,22 @@ Future<void> _editWeights(
 }
 
 class _MissingNote extends StatelessWidget {
-  const _MissingNote({required this.names, required this.periodLabel});
+  const _MissingNote({
+    required this.names,
+    required this.periodLabel,
+    required this.onClose,
+  });
 
   /// "Assignments or Exam".
   final String names;
   final String periodLabel;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.primarySoft,
-      padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.s),
+      padding: const EdgeInsets.fromLTRB(Gap.m, Gap.xs, Gap.xs, Gap.xs),
       child: Row(
         children: [
           const Icon(Icons.info_outline, color: AppColors.primary),
@@ -312,6 +343,11 @@ class _MissingNote extends StatelessWidget {
                 color: AppColors.primary,
               ),
             ),
+          ),
+          IconButton(
+            tooltip: 'Close this note',
+            icon: const Icon(Icons.close_rounded, color: AppColors.primary),
+            onPressed: onClose,
           ),
         ],
       ),
