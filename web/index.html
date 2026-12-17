@@ -1,24 +1,15 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
+    Replaced by `flutter build --base-href`; must start and end with "/".
   -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="eGrado: check bubble answer sheets with a phone camera, and keep class grades in one place.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="eGrado checks bubble answer sheets with your phone camera, works out grades, fills your E-Class Record and sends students their results. Free for up to 3 classes.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -26,22 +17,334 @@
   <meta name="theme-color" content="#F6F4EE">
   <meta name="apple-mobile-web-app-title" content="eGrado">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>eGrado</title>
+  <meta property="og:title" content="eGrado – your phone checks the papers">
+  <meta property="og:description" content="Scan bubble answer sheets, get grades, fill your E-Class Record. Free for up to 3 classes.">
+  <meta property="og:image" content="/icons/Icon-512.png">
+
+  <title>eGrado – check bubble answer sheets with your phone</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- "/" shows the landing page below; every other path starts the app. -->
+  <script src="/landing/route.js"></script>
+  <link rel="stylesheet" href="/landing/landing.css">
+  <link rel="stylesheet" href="/landing/sections.css">
+  <script type="module" src="/landing/landing.js"></script>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div class="lp" id="landing">
+    <a class="skip" href="#main">Skip to content</a>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+    <header class="nav">
+      <a class="brand" href="/" aria-label="eGrado home">
+        <img src="/landing/mark.png" width="40" height="40" alt="">
+        <span>eGrado</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#try">Try it</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="nav-signin" href="/app">Sign in</a>
+      <a class="btn btn-small" href="/app">Start free</a>
+    </header>
+
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title">
+            Your phone checks the papers.
+            <span class="pen">You get your weekend back.</span>
+          </h1>
+          <p class="lede">
+            Made for teachers in the Philippines. Take a picture of each
+            bubble answer sheet. eGrado scores it in
+            seconds, works out the grades, and fills in your
+            <strong>E-Class Record</strong>, so you never type a score twice.
+          </p>
+          <div class="cta-row">
+            <a class="btn" href="/app">Start free, no card needed</a>
+            <a class="btn btn-ghost" href="#try">Try checking a paper ↓</a>
+          </div>
+          <ul class="proof" aria-label="What you get for free">
+            <li>Unlimited scanning</li>
+            <li>Up to 3 classes free</li>
+            <li>Backed up to the cloud</li>
+          </ul>
+        </div>
+
+        <figure class="hero-visual" aria-label="A phone checking a bubble answer sheet and showing the score">
+          <div class="phone">
+            <div class="phone-screen">
+              <div class="phone-bar"><span>Quiz 3 · Grade 7 – Sampaguita</span></div>
+              <div class="sheet" id="hero-sheet" aria-hidden="true">
+                <div class="sheet-head">
+                  <span>Name: <i>Dela Cruz, Ana</i></span>
+                  <span>Score: ____</span>
+                </div>
+                <ol class="sheet-rows" id="hero-rows"></ol>
+                <div class="scan-line"></div>
+              </div>
+              <div class="score-stamp" aria-hidden="true">
+                <svg viewBox="0 0 120 70" class="pen-circle"><path d="M10 38 C 8 12, 108 6, 112 32 C 116 60, 18 66, 12 40 C 10 30, 40 14, 70 16"/></svg>
+                <strong>8<small>/10</small></strong>
+              </div>
+            </div>
+          </div>
+          <figcaption class="hero-note">
+            <span class="dot good"></span> right
+            <span class="dot bad"></span> wrong, marked for you
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- One-line summary -->
+      <section class="flow" aria-label="What eGrado does">
+        <ol>
+          <li><b>1</b> Print answer sheets</li>
+          <li><b>2</b> Scan with your phone</li>
+          <li><b>3</b> Grades are worked out</li>
+          <li><b>4</b> Scores go to your class record</li>
+          <li><b>5</b> Students see their own results</li>
+        </ol>
+      </section>
+
+      <!-- How it works -->
+      <section class="how" id="how" aria-labelledby="how-title">
+        <header class="section-head">
+          <h2 id="how-title">From a stack of papers to a finished class record.</h2>
+        </header>
+
+        <div class="bento">
+          <article class="tile tile-ecr">
+            <span class="tag tag-pro">Pro</span>
+            <h3>Fills your E-Class Record</h3>
+            <p>Upload your own .xlsx file once. eGrado writes every score into the right cell, so you don't retype a single one.</p>
+            <p class="file-chip" aria-hidden="true"><span>XLSX</span> ECR_Math7_Sampaguita.xlsx · Quarter 1, Written Work</p>
+            <div class="mini-grid" aria-hidden="true" id="ecr-grid"></div>
+          </article>
+
+          <article class="tile tile-scan">
+            <span class="tag">Free</span>
+            <h3>Unlimited scanning</h3>
+            <p>Check a whole section, one picture per paper. No monthly scan limit, on any plan.</p>
+            <p class="big-num" aria-hidden="true">∞</p>
+          </article>
+
+          <article class="tile tile-grades">
+            <span class="tag">Free</span>
+            <h3>Grades worked out for you</h3>
+            <p>Written work, performance tasks and exams, weighted the way your school does it. You can change the weights.</p>
+            <dl class="weights" aria-hidden="true">
+              <div><dt>Quizzes</dt><dd style="--w:70%">70%</dd></div>
+              <div><dt>Assignments</dt><dd style="--w:30%">30%</dd></div>
+              <div class="total"><dt>Term grade</dt><dd>88</dd></div>
+            </dl>
+          </article>
+
+          <article class="tile tile-results">
+            <span class="tag tag-pro">Pro</span>
+            <h3>Students see their own results</h3>
+            <p>Share one link. Each student signs in with their Student ID and a personal code, so classmates can't see each other's scores.</p>
+            <div class="code-card" aria-hidden="true">
+              <span>Student ID <b>20-1234</b></span>
+              <span>Code <b class="mono">K7P-4QM</b></span>
+              <span class="code-score">17 / 20</span>
+            </div>
+          </article>
+
+          <article class="tile tile-small">
+            <span class="tag">Free</span>
+            <h3>Printable answer sheets</h3>
+            <p>Make the answer key, then print sheets on plain bond paper.</p>
+          </article>
+
+          <article class="tile tile-small">
+            <span class="tag">Free</span>
+            <h3>Attendance, attitude and bonus points</h3>
+            <p>Everything that counts toward the grade, in one score sheet.</p>
+          </article>
+
+          <article class="tile tile-small">
+            <span class="tag">Free</span>
+            <h3>Safe if you lose your phone</h3>
+            <p>Your classes are backed up and synced between phones.</p>
+          </article>
+
+          <article class="tile tile-small">
+            <span class="tag tag-pro">Pro</span>
+            <h3>Works in your browser too</h3>
+            <p>Check grades and records on a laptop at school or at home.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Try it -->
+      <section class="try" id="try" aria-labelledby="try-title">
+        <header class="section-head">
+          <h2 id="try-title">Shade the answers. Let eGrado check.</h2>
+          <p>Try it now, no sign-up. This is what happens to every paper you scan, for the whole class at once.</p>
+        </header>
+
+        <form class="quiz" id="quiz" novalidate>
+          <div class="quiz-paper">
+            <div class="quiz-paper-head">
+              <span>Sample quiz</span>
+              <span class="quiz-score" id="quiz-score" role="status" aria-live="polite">Score: ____</span>
+            </div>
+            <ol class="quiz-items" id="quiz-items"></ol>
+            <noscript><p>Turn on JavaScript to try the checker.</p></noscript>
+          </div>
+          <div class="quiz-actions">
+            <button class="btn" type="submit" id="quiz-check">Check my paper</button>
+            <button class="btn btn-ghost" type="reset" id="quiz-reset">Clear</button>
+            <p class="quiz-hint" id="quiz-hint">Leave some blank or get some wrong on purpose. eGrado marks each one.</p>
+          </div>
+        </form>
+      </section>
+
+      <!-- Pricing -->
+      <section class="pricing" id="pricing" aria-labelledby="pricing-title">
+        <header class="section-head">
+          <h2 id="pricing-title">Less than <span class="pen-under">₱<span data-price="perDay">1.37</span> a day</span> for the whole school year.</h2>
+          <p>Start free. Upgrade when you have more than 3 classes or want eGrado to fill your class record for you.</p>
+        </header>
+
+        <p class="founding-banner" id="founding-banner">
+          <b>Founding teacher price</b> until 31 July 2027<span id="days-left"></span>. Keep it for as long as you renew.
+        </p>
+
+        <div class="plans">
+          <article class="plan">
+            <h3>Free</h3>
+            <p class="plan-for">For trying it with your first classes</p>
+            <p class="price"><span class="amount">₱0</span><span class="per">forever</span></p>
+            <ul>
+              <li>Unlimited scanning</li>
+              <li>Up to 3 classes</li>
+              <li>Grades, score sheet and CSV export</li>
+              <li>Cloud backup</li>
+            </ul>
+            <a class="btn btn-ghost" href="/app">Start free</a>
+          </article>
+
+          <article class="plan plan-best" aria-labelledby="plan-yearly">
+            <p class="ribbon">Best value · save <span data-price="savings">47</span>%</p>
+            <h3 id="plan-yearly">Pro yearly</h3>
+            <p class="plan-for">For teachers with many sections</p>
+            <p class="price">
+              <s class="was" aria-label="Regular price ₱799">₱<span data-price="regularYearly">799</span></s>
+              <span class="amount">₱<span data-price="foundingYearly">499</span></span><span class="per">/ year</span>
+            </p>
+            <p class="price-note">Just ₱<span data-price="perMonth">42</span> a month. Paid monthly it's ₱<span data-price="monthlyTimes12">948</span> a year.</p>
+            <ul>
+              <li><b>Everything in Free</b></li>
+              <li>Unlimited classes</li>
+              <li>Fills your E-Class Record</li>
+              <li>Student results links, QR codes and code cards</li>
+              <li>Teacher web app</li>
+            </ul>
+            <a class="btn" href="/app">Try free for 14 days</a>
+            <p class="fine">Cancel anytime in your app store.</p>
+          </article>
+
+          <article class="plan">
+            <h3>Pro monthly</h3>
+            <p class="plan-for">For one busy grading period</p>
+            <p class="price">
+              <s class="was" aria-label="Regular price ₱99">₱<span data-price="regularMonthly">99</span></s>
+              <span class="amount">₱<span data-price="foundingMonthly">79</span></span><span class="per">/ month</span>
+            </p>
+            <p class="price-note">Same features as Pro yearly.</p>
+            <ul>
+              <li><b>Everything in Pro</b></li>
+              <li>Stop whenever you like</li>
+            </ul>
+            <a class="btn btn-ghost" href="/app">Get Pro monthly</a>
+          </article>
+        </div>
+        <p class="fine center">Prices in pesos, VAT included. From 1 August 2027 Pro is ₱799 a year or ₱99 a month.</p>
+
+        <div class="compare-wrap">
+          <table class="compare">
+            <caption>Compare Free and Pro</caption>
+            <thead>
+              <tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Pro</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Scanning papers</th><td>Unlimited</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Classes (subject + section)</th><td><b>Up to 3</b></td><td><b>Unlimited</b></td></tr>
+              <tr><th scope="row">Students per class</th><td>Unlimited</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Answer keys and printable answer sheets</th><td class="yes">Included</td><td class="yes">Included</td></tr>
+              <tr><th scope="row">Score sheet, attendance, attitude, bonus points</th><td class="yes">Included</td><td class="yes">Included</td></tr>
+              <tr><th scope="row">Grading weights you can edit</th><td class="yes">Included</td><td class="yes">Included</td></tr>
+              <tr><th scope="row">Grade summary and CSV export</th><td class="yes">Included</td><td class="yes">Included</td></tr>
+              <tr><th scope="row">Cloud backup and sync between phones</th><td class="yes">Included</td><td class="yes">Included</td></tr>
+              <tr class="pro-row"><th scope="row">Fill my E-Class Record (.xlsx)</th><td class="no">Not included</td><td class="yes">Included</td></tr>
+              <tr class="pro-row"><th scope="row">Student results links, QR codes, code cards, email</th><td class="no">Not included</td><td class="yes">Included</td></tr>
+              <tr class="pro-row"><th scope="row">Teacher web app</th><td class="no">Not included</td><td class="yes">Included</td></tr>
+              <tr class="pro-row"><th scope="row">Upload my grading system from Excel</th><td class="no">Not included</td><td class="soon">Coming soon</td></tr>
+              <tr class="pro-row"><th scope="row">Google Classroom, item analysis</th><td class="no">Not included</td><td class="soon">Coming soon</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="promise">
+          <b>Our promise:</b> anything that keeps your grades correct and safe stays free. That means
+          editing weights, cloud backup and CSV export. If Pro ends, nothing is deleted.
+        </p>
+      </section>
+
+      <!-- FAQ -->
+      <section class="faq" id="faq" aria-labelledby="faq-title">
+        <header class="section-head">
+          <h2 id="faq-title">Questions teachers ask</h2>
+        </header>
+        <details>
+          <summary>Do my students need the app?</summary>
+          <p>No. Students answer on a printed sheet. To see their results, they open your link in any browser and sign in with their Student ID and personal code.</p>
+        </details>
+        <details>
+          <summary>What paper do I need?</summary>
+          <p>Plain bond paper. Make your answer key in eGrado, print the answer sheets, and scan them with your phone camera.</p>
+        </details>
+        <details>
+          <summary>Does it work for my school's grading system?</summary>
+          <p>A class is just a subject and a section or block, so it works for DepEd schools and colleges alike. The default weights can be edited, and uploading your school's grading sheet from Excel is coming soon.</p>
+        </details>
+        <details>
+          <summary>Is the free plan really free?</summary>
+          <p>Yes, for as long as you like: unlimited scanning for up to 3 classes, with grades, CSV export and cloud backup. No card needed.</p>
+        </details>
+        <details>
+          <summary>What happens if I stop paying for Pro?</summary>
+          <p>Nothing is deleted. You pick 3 classes to keep active, and the rest stay viewable and exportable. Subscribe again and everything comes back right away.</p>
+        </details>
+        <details>
+          <summary>Are my students' grades private?</summary>
+          <p>Each student sees only their own results, and only with their personal code. Results links expire after 3 months, and you can stop one at any time.</p>
+        </details>
+      </section>
+
+      <!-- Final call to action -->
+      <section class="final" aria-labelledby="final-title">
+        <h2 id="final-title">Check your next quiz with eGrado.</h2>
+        <p>Free for up to 3 classes. Set up your first class in a few minutes.</p>
+        <a class="btn btn-light" href="/app">Start free</a>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>© 2026 eGrado</span>
+      <a href="/legal/privacy.html">Privacy</a>
+      <a href="/legal/delete-account.html">Delete my account</a>
+      <a href="/app">Sign in</a>
+    </footer>
+  </div>
+
+  <!-- Flutter starts here for every path except "/"; see flutter_bootstrap.js. -->
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

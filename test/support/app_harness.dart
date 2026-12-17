@@ -2,10 +2,13 @@ import 'package:egrado/app_providers.dart';
 import 'package:egrado/data/auth/auth_repository.dart';
 import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/links/results_link_repository.dart';
+import 'package:egrado/domain/access_control.dart';
+import 'package:egrado/domain/plan.dart';
 import 'package:egrado/omr/omr_reading.dart';
 import 'package:egrado/services/link_share_service.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
+import 'package:egrado/services/purchase_service.dart';
 import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/services/sheet_reader.dart';
 import 'package:egrado/ui/shell/shell_view_model.dart';
@@ -20,7 +23,8 @@ import 'fakes.dart';
 import 'fixtures.dart';
 
 /// Pumps [page] with the real theme and real Drift repositories on an
-/// in-memory database (seeded by [seed]); device features are faked.
+/// in-memory database (seeded by [seed]); device features are faked. The
+/// teacher has Pro unless [hasPro] is false, on a phone unless [onWeb].
 Future<AppDatabase> pumpPage(
   WidgetTester tester,
   Widget page, {
@@ -34,6 +38,9 @@ Future<AppDatabase> pumpPage(
   AuthRepository? auth,
   ResultsLinkRepository? links,
   LinkShareService? linkSharer,
+  bool hasPro = true,
+  bool onWeb = false,
+  PurchaseService? purchases,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -46,9 +53,23 @@ Future<AppDatabase> pumpPage(
         Provider<AuthRepository>.value(
           value: auth ?? FakeAuthRepository(signedIn: teacher),
         ),
+        Provider<AccountProfile>.value(
+          value: AccountProfile(
+            uid: teacher.uid,
+            email: teacher.email,
+            pro: hasPro
+                ? ProGrant(
+                    until: DateTime.now().add(const Duration(days: 30)),
+                    source: ProSource.admin,
+                  )
+                : null,
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => ShellViewModel()),
         ...appProviders(
           database: db,
+          onWeb: onWeb,
+          purchases: purchases,
           links: links,
           linkSharer: linkSharer,
           photos: photos ?? FakePhotoService(),

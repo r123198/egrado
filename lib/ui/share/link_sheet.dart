@@ -112,7 +112,8 @@ class _LinkSheet extends StatelessWidget {
     final muted = text.bodyMedium?.copyWith(color: AppColors.inkMuted);
     final expired = viewModel.isExpired(link);
     final busy = viewModel.isBusy;
-    final canUpdate = viewModel.canUpdate(link);
+    final hasScores = viewModel.canUpdate(link);
+    final canUpdate = hasScores && viewModel.canPublish;
     final emailCount = viewModel.emails.length;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.m),
@@ -171,12 +172,21 @@ class _LinkSheet extends StatelessWidget {
                     style: muted,
                   ),
                   value: link.showsAnswers,
-                  onChanged: (on) => _update(context, link, showsAnswers: on),
+                  onChanged: viewModel.canPublish
+                      ? (on) => _update(context, link, showsAnswers: on)
+                      : null,
                 ),
               const Divider(height: Gap.l),
             ],
             Text(
-              !canUpdate
+              !viewModel.canPublish
+                  ? (expired
+                        ? 'This link has expired. Updating links is part '
+                              'of eGrado Pro.'
+                        : 'Students see the scores as of '
+                              '${linkDate(link.updatedAt)}. Updating links '
+                              'is part of eGrado Pro.')
+                  : !hasScores
                   ? 'There are no scores for this any more, so it can only '
                         'be stopped.'
                   : expired

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:egrado/data/repositories/class_repository.dart';
+import 'package:egrado/domain/plan.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/grading_system/grading_system_view.dart';
 import 'package:egrado/ui/setup_guide/setup_guide_parts.dart';
@@ -8,6 +9,7 @@ import 'package:egrado/ui/setup_guide/setup_guide_view_model.dart';
 import 'package:egrado/ui/setup_guide/setup_students_step.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
+import 'package:egrado/ui/widgets/plan.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,7 +26,10 @@ class SetupGuidePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => SetupGuideViewModel(context.read<ClassRepository>()),
+      create: (context) => SetupGuideViewModel(
+        context.read<ClassRepository>(),
+        plan: planOf(context, listen: false).state,
+      ),
       child: _SetupGuideView(onDone: onDone, onStart: onStart),
     );
   }
@@ -38,7 +43,10 @@ class _SetupGuideView extends StatelessWidget {
 
   Future<void> _next(BuildContext context) async {
     final viewModel = context.read<SetupGuideViewModel>();
-    if (!await viewModel.next() && context.mounted) {
+    if (await viewModel.next() || !context.mounted) return;
+    if (viewModel.atClassLimit) {
+      await showClassLimitDialog(context);
+    } else {
       showMessage(context, Messages.saveFailed);
     }
   }
@@ -51,6 +59,16 @@ class _SetupGuideView extends StatelessWidget {
     void next() => unawaited(_next(context));
 
     final page = switch (step) {
+      SetupStep.welcome when viewModel.atClassLimit => SetupStepPage(
+        icon: Icons.workspace_premium_outlined,
+        title: 'The free plan has $kFreeClassLimit classes',
+        detail:
+            'You already have $kFreeClassLimit classes, so this guide '
+            "can't add another. eGrado Pro has no limit. "
+            'For now, you can delete a class you no longer use.',
+        primaryLabel: 'Go to my classes',
+        onPrimary: leave,
+      ),
       SetupStep.welcome => SetupStepPage(
         icon: Icons.waving_hand_outlined,
         title: 'Welcome to eGrado',

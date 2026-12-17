@@ -30,6 +30,13 @@ abstract interface class WorkspaceRepository {
   /// a closed card stays closed on every device. Updates live.
   Stream<Set<String>> watchClosedNotices();
   Future<void> closeNotice(String id);
+
+  /// The classes a free teacher chose to keep editing (see `PlanState`).
+  /// Saved with their account; updates live.
+  Stream<Set<String>> watchKeptClasses();
+
+  /// Replaces the chosen classes with [classIds].
+  Future<void> setKeptClasses(Set<String> classIds);
 }
 
 class DriftWorkspaceRepository implements WorkspaceRepository {
@@ -41,6 +48,9 @@ class DriftWorkspaceRepository implements WorkspaceRepository {
   /// One setting per closed card, so two devices closing different cards
   /// never overwrite each other.
   static const _noticePrefix = 'closed_notice:';
+
+  /// One setting per kept class, like closed cards.
+  static const _keptPrefix = 'kept_class:';
 
   final AppDatabase _db;
 
@@ -71,18 +81,46 @@ class DriftWorkspaceRepository implements WorkspaceRepository {
       );
 
   @override
-  Stream<Set<String>> watchClosedNotices() =>
+  Stream<Set<String>> watchClosedNotices() => _watchPrefixed(_noticePrefix);
+
+  @override
+  Stream<Set<String>> watchKeptClasses() => _watchPrefixed(_keptPrefix);
+
+  /// The rest of each setting key that starts with [prefix].
+  Stream<Set<String>> _watchPrefixed(String prefix) =>
       (_db.select(_db.settings)
             // "_" matches any one letter here; startsWith below is exact.
-            ..where((s) => s.key.like('$_noticePrefix%')))
+            ..where((s) => s.key.like('$prefix%')))
           .watch()
           .map(
             (rows) => {
               for (final r in rows)
-                if (r.key.startsWith(_noticePrefix))
-                  r.key.substring(_noticePrefix.length),
+                if (r.key.startsWith(prefix)) r.key.substring(prefix.length),
             },
           );
+
+  @override
+  Future<void> setKeptClasses(Set<String> classIds) =>
+      _db.transaction(() async {
+        final kept = {for (final id in classIds) '$_keptPrefix$id'};
+        final saved = await (_db.select(
+          _db.settings,
+        )..where((s) => s.key.like('$_keptPrefix%'))).get();
+        for (final row in saved) {
+          if (row.key.startsWith(_keptPrefix) && !kept.contains(row.key)) {
+            await (_db.delete(
+              _db.settings,
+            )..where((s) => s.key.equals(row.key))).go();
+          }
+        }
+        for (final key in kept) {
+          await _db
+              .into(_db.settings)
+              .insertOnConflictUpdate(
+                SettingsCompanion.insert(key: key, value: 'kept'),
+              );
+        }
+      });
 
   @override
   Future<void> closeNotice(String id) => _db

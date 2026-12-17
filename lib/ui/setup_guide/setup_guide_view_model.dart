@@ -1,5 +1,6 @@
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/domain/class_identity.dart';
+import 'package:egrado/domain/plan.dart';
 import 'package:egrado/grading/scheme_presets.dart';
 import 'package:egrado/ui/core/view_model.dart';
 
@@ -24,9 +25,18 @@ enum SetupStep {
 
 /// Walks a new teacher through making their first class.
 class SetupGuideViewModel extends ViewModel {
-  SetupGuideViewModel(this._classes);
+  SetupGuideViewModel(this._classes, {this._plan = const PlanState.free()}) {
+    listen(_classes.watchOverviews(), (list) {
+      _classCount = list.length;
+      notifyListeners();
+    });
+  }
 
   final ClassRepository _classes;
+  final PlanState _plan;
+
+  /// Null until the classes have been counted.
+  int? _classCount;
 
   SetupStep _step = SetupStep.welcome;
   String _subject = '';
@@ -46,6 +56,11 @@ class SetupGuideViewModel extends ViewModel {
 
   String get className => _identity.name;
 
+  /// A free account already has [kFreeClassLimit] classes, so this guide
+  /// can't make another. False once the guide's own class is saved.
+  bool get atClassLimit =>
+      _classId == null && !_plan.canAddClass(_classCount ?? 0);
+
   /// Whether the box on the current step has been filled in.
   bool get canContinue => switch (_step) {
     SetupStep.subject => _subject.trim().isNotEmpty,
@@ -64,7 +79,8 @@ class SetupGuideViewModel extends ViewModel {
   }
 
   /// Goes to the next step, saving the class after the section. Returns
-  /// false only if it could not be saved.
+  /// false only if it could not be saved; [atClassLimit] then says whether
+  /// the free plan was the reason.
   Future<bool> next() async {
     if (!canContinue) return true;
     if (_step == SetupStep.section && !await _saveClass()) return false;
@@ -84,6 +100,15 @@ class SetupGuideViewModel extends ViewModel {
   /// Makes the class, or renames it when the teacher came back to change
   /// what they typed.
   Future<bool> _saveClass() async {
+    // Shown on the welcome screen; checked again here in case the classes
+    // hadn't been counted yet.
+    if (_classId == null) {
+      _classCount ??= (await _classes.watchOverviews().first).length;
+      if (atClassLimit) {
+        notifyListeners();
+        return false;
+      }
+    }
     _isSaving = true;
     notifyListeners();
     final saved = await runCommand(() async {

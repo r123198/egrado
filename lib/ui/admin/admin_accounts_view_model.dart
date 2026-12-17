@@ -100,6 +100,24 @@ class AdminAccountsViewModel extends ViewModel {
         () => _accounts.setDisabled(actor, target, disabled: off),
       );
 
+  /// Whether the admin using the screen may give and take away Pro.
+  bool get canManagePlans => actor.can(Permission.managePlans);
+
+  /// Gives Pro until the end of [lastDay], or takes away admin-given Pro
+  /// when null. Returns a message when refused.
+  Future<String?> setPro(AccountProfile target, {required DateTime? lastDay}) =>
+      _change(
+        target,
+        () => _accounts.setPro(
+          actor,
+          target,
+          until: switch (lastDay) {
+            final d? => DateTime(d.year, d.month, d.day, 23, 59, 59),
+            null => null,
+          },
+        ),
+      );
+
   Future<String?> _change(
     AccountProfile target,
     Future<void> Function() change,

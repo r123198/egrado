@@ -1,5 +1,6 @@
 import 'package:egrado/data/accounts/account_repository.dart';
 import 'package:egrado/domain/access_control.dart';
+import 'package:egrado/domain/plan.dart';
 import 'package:egrado/ui/admin/admin_accounts_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
@@ -229,10 +230,99 @@ class _AccountSheet extends StatelessWidget {
                   ? null
                   : (on) => _setOff(context, account, off: !on),
             ),
+            if (viewModel.canManagePlans) ...[
+              const SizedBox(height: Gap.s),
+              const SectionTitle('Plan'),
+              _ProControl(account: account, locked: locked),
+            ],
             if (busy) const LinearProgressIndicator(),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Gives or takes away admin-given Pro. Paid Pro is shown, not changed.
+class _ProControl extends StatelessWidget {
+  const _ProControl({required this.account, required this.locked});
+
+  final AccountProfile account;
+  final bool locked;
+
+  Future<void> _give(BuildContext context) async {
+    final viewModel = context.read<AdminAccountsViewModel>();
+    final today = DateTime.now();
+    final current = account.pro;
+    final suggested = current != null && current.isActiveAt(today)
+        ? current.until
+        : kFoundingPriceEnds.isAfter(today)
+        ? kFoundingPriceEnds
+        : DateTime(today.year + 1, today.month, today.day);
+    final lastDay = await showDatePicker(
+      context: context,
+      helpText: 'Pro lasts until the end of',
+      initialDate: suggested,
+      firstDate: today,
+      lastDate: DateTime(today.year + 3, today.month, today.day),
+    );
+    if (lastDay == null || !context.mounted) return;
+    final problem = await viewModel.setPro(account, lastDay: lastDay);
+    if (problem != null && context.mounted) showMessage(context, problem);
+  }
+
+  Future<void> _takeAway(BuildContext context) async {
+    final viewModel = context.read<AdminAccountsViewModel>();
+    final ok = await confirmAction(
+      context,
+      title: 'Take away Pro from ${account.label}?',
+      message:
+          'They go back to the free plan. Nothing is deleted, and links '
+          'they already made keep working until they expire.',
+      confirmLabel: 'Take away Pro',
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    final problem = await viewModel.setPro(account, lastDay: null);
+    if (problem != null && context.mounted) showMessage(context, problem);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final pro = account.pro;
+    final active = pro != null && pro.isActiveAt(now);
+    final paid = active && pro.isPaid;
+    final subtitle = switch (pro) {
+      _ when paid =>
+        'Paid through their subscription until '
+            '${formatDay(pro.until)}. Only the subscription can change it.',
+      final p? when active => 'Given by an admin until ${formatDay(p.until)}.',
+      final p? => 'Free plan. Pro ended ${formatDay(p.until)}.',
+      null => 'Free plan: up to $kFreeClassLimit classes, no results links.',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('eGrado Pro'),
+          subtitle: Text(subtitle),
+          value: active,
+          onChanged: locked || paid
+              ? null
+              : (on) => on ? _give(context) : _takeAway(context),
+        ),
+        if (active && !paid)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.event_outlined),
+              label: const Text('Change end date'),
+              onPressed: locked ? null : () => _give(context),
+            ),
+          ),
+      ],
     );
   }
 }

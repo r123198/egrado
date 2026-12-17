@@ -1,4 +1,5 @@
-// Checks firestore.rules for results links against a running emulator:
+// Checks firestore.rules for results links and Pro against a running
+// emulator:
 //   java -jar cloud-firestore-emulator.jar --port 8089 --rules firestore.rules
 //   node --test test/rules
 import assert from 'node:assert/strict';
@@ -54,21 +55,45 @@ const reportWrite = (key = KEY, id = LINK, fields = { report: s('{}') }) => ({
   update: { name: name(`shares/${id}/students/${key}`), fields },
 });
 
-before(async () => {
-  await call('owner', 'DELETE',
-    `${HOST}/emulator/v1/${ROOT}/documents`);
-  const account = (uid, roles, disabled = false) => ({
+const ts = (ms) => ({ timestampValue: new Date(Date.now() + ms).toISOString() });
+const pro = (ms, source = 'admin') => ({ proUntil: ts(ms), proSource: s(source) });
+const NONE = { nullValue: null };
+
+function account(uid, roles, { disabled = false, pro: plan = {} } = {}) {
+  return {
     update: {
       name: name(`users/${uid}`),
       fields: {
         roles: { arrayValue: { values: roles.map(s) } },
         disabled: { booleanValue: disabled },
+        ...plan,
       },
     },
-  });
+  };
+}
+
+// An admin-style change to someone's Pro, as the app sends it.
+function proChange(actor, target, fields) {
+  return {
+    update: {
+      name: name(`users/${target}`),
+      fields: { ...fields, updatedBy: s(actor) },
+    },
+    updateMask: { fieldPaths: [...Object.keys(fields), 'updatedBy'] },
+    updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }],
+  };
+}
+
+before(async () => {
+  await call('owner', 'DELETE',
+    `${HOST}/emulator/v1/${ROOT}/documents`);
   const r = await commit('owner', [
-    account('ana', ['teacher']), account('ben', ['teacher']),
-    account('off', ['teacher'], true),
+    account('ana', ['teacher'], { pro: pro(DAY) }),
+    account('ben', ['teacher']),
+    account('off', ['teacher'], { disabled: true, pro: pro(DAY) }),
+    account('old', ['teacher'], { pro: pro(-DAY) }),
+    account('boss', ['teacher', 'admin']),
+    account('paid', ['teacher'], { pro: pro(DAY, 'store') }),
   ]);
   assert.equal(r.status, 200, r.text);
   assert.equal((await commit('ana', [linkWrite('ana')])).status, 200);
@@ -164,4 +189,45 @@ test('a stopped link shows nothing, even a leftover result', async () => {
 test('synced class data stays private', async () => {
   assert.equal((await get(null, 'users/ana/students/x')).status, 403);
   assert.equal((await get('ben', 'users/ana/students/x')).status, 403);
+});
+
+test('making or updating a link takes Pro', async () => {
+  const id = 'F'.repeat(24);
+  for (const uid of ['ben', 'old']) {
+    assert.equal((await commit(uid, [linkWrite(uid, { id })])).status, 403, uid);
+  }
+  // A free teacher's link, made while they had Pro.
+  assert.equal((await commit('owner', [linkWrite('ben', { id })])).status, 200);
+  assert.equal((await commit('ben', [linkWrite('ben', { id })])).status, 403);
+  assert.equal((await commit('ben', [reportWrite(KEY, id)])).status, 403);
+  // Students still open it, and the teacher can still stop it.
+  assert.equal((await get(null, `shares/${id}`)).status, 200);
+  assert.equal((await del('ben', `shares/${id}`)).status, 200);
+});
+
+test('nobody gives themselves Pro', async () => {
+  const self = {
+    update: { name: name('users/ben'), fields: pro(DAY) },
+    updateMask: { fieldPaths: ['proUntil', 'proSource'] },
+  };
+  assert.equal((await commit('ben', [self])).status, 403);
+  assert.equal((await commit('boss', [proChange('boss', 'boss', pro(DAY))])).status, 403);
+});
+
+test('an admin gives and takes away Pro', async () => {
+  assert.equal((await commit('boss', [proChange('boss', 'ben', pro(30 * DAY))])).status, 200);
+  assert.equal(
+    (await commit('boss', [proChange('boss', 'ben', { proUntil: NONE, proSource: NONE })])).status,
+    200,
+  );
+});
+
+test('only admins give Pro, only as admin Pro, never over paid Pro', async () => {
+  assert.equal((await commit('ana', [proChange('ana', 'ben', pro(DAY))])).status, 403);
+  assert.equal((await commit('boss', [proChange('boss', 'ben', pro(DAY, 'store'))])).status, 403);
+  assert.equal(
+    (await commit('boss', [proChange('boss', 'ben', { proUntil: ts(DAY), proSource: NONE })])).status,
+    403,
+  );
+  assert.equal((await commit('boss', [proChange('boss', 'paid', pro(-DAY))])).status, 403);
 });

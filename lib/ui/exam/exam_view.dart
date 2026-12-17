@@ -19,6 +19,7 @@ import 'package:egrado/ui/share/share_results_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
+import 'package:egrado/ui/widgets/plan.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -106,6 +107,7 @@ class _ExamView extends StatelessWidget {
     final schoolClass = viewModel.schoolClass;
     if (exam == null || schoolClass == null) return const Scaffold();
     final canCheck = viewModel.canCheckPapers;
+    final canEdit = canEditClass(context, exam.classId);
 
     return Scaffold(
       appBar: PageAppBar(
@@ -125,20 +127,22 @@ class _ExamView extends StatelessWidget {
                           'Nothing to export yet. Scan some papers first.',
                         ),
                 ),
-                MoreMenuItem(
-                  icon: Icons.tune,
-                  label: 'Test settings',
-                  onTap: () => _open(
-                    context,
-                    ExamFormPage(classId: exam.classId, exam: exam),
+                if (canEdit) ...[
+                  MoreMenuItem(
+                    icon: Icons.tune,
+                    label: 'Test settings',
+                    onTap: () => _open(
+                      context,
+                      ExamFormPage(classId: exam.classId, exam: exam),
+                    ),
                   ),
-                ),
-                MoreMenuItem(
-                  icon: Icons.delete_outline,
-                  label: 'Delete test',
-                  destructive: true,
-                  onTap: () => _delete(context, exam),
-                ),
+                  MoreMenuItem(
+                    icon: Icons.delete_outline,
+                    label: 'Delete test',
+                    destructive: true,
+                    onTap: () => _delete(context, exam),
+                  ),
+                ],
               ],
             ),
           ),
@@ -152,7 +156,10 @@ class _ExamView extends StatelessWidget {
                 ?.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: Gap.m),
-          if (!canCheck)
+          ViewOnlyBanner(exam.classId),
+          if (!canEdit)
+            const SizedBox.shrink()
+          else if (!canCheck)
             const NoticeBanner(
               icon: Icons.vpn_key_outlined,
               text: 'Next step: tap Key below and set the correct answers.',
@@ -184,7 +191,7 @@ class _ExamView extends StatelessWidget {
                   ScoreRow(
                     line: line,
                     total: viewModel.summary.total,
-                    onTap: line.isChecked
+                    onTap: line.isChecked && canEdit
                         ? () => _open(
                             context,
                             ResultReviewPage.saved(exam.id, line.number),
@@ -195,14 +202,16 @@ class _ExamView extends StatelessWidget {
             ),
         ],
       ),
-      bottomNavigationBar: TestActionBar(
-        scanReady: canCheck,
-        onKey: () => _open(context, AnswerKeyPage(exam.id)),
-        onPrint: () => _print(context),
-        onScan: () => canCheck
-            ? _open(context, CameraScanPage(exam.id))
-            : _keyFirst(context, exam.id),
-      ),
+      bottomNavigationBar: canEdit
+          ? TestActionBar(
+              scanReady: canCheck,
+              onKey: () => _open(context, AnswerKeyPage(exam.id)),
+              onPrint: () => _print(context),
+              onScan: () => canCheck
+                  ? _open(context, CameraScanPage(exam.id))
+                  : _keyFirst(context, exam.id),
+            )
+          : null,
     );
   }
 

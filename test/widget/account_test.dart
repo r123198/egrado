@@ -24,7 +24,11 @@ void main() {
   late FakeAccountRepository accounts;
   late FakeLinkShare sharer;
 
-  Future<AppDatabase> pumpAccount(WidgetTester tester, {AppUser? user}) {
+  Future<AppDatabase> pumpAccount(
+    WidgetTester tester, {
+    AppUser? user,
+    bool hasPro = true,
+  }) {
     auth = FakeAuthRepository(signedIn: user ?? teacher);
     final uid = (user ?? teacher).uid;
     accounts = FakeAccountRepository([AccountProfile.fallback(uid: uid)]);
@@ -39,6 +43,7 @@ void main() {
       links: FakeResultsLinks(),
       linkSharer: sharer,
       seed: seedSchool,
+      hasPro: hasPro,
     );
   }
 
@@ -52,6 +57,20 @@ void main() {
 
   Future<int> classCount(WidgetTester tester, AppDatabase db) async =>
       (await tester.runAsync(() => db.select(db.schoolClasses).get()))!.length;
+
+  testAppWidgets('the Account page says which plan the teacher is on', (
+    tester,
+  ) async {
+    await pumpAccount(tester, hasPro: false);
+    expect(find.text('Free plan'), findsOneWidget);
+    expect(find.textContaining('Up to 3 classes'), findsOneWidget);
+  });
+
+  testAppWidgets('a Pro teacher sees until when', (tester) async {
+    await pumpAccount(tester);
+    expect(find.text('eGrado Pro'), findsOneWidget);
+    expect(find.textContaining('Until '), findsOneWidget);
+  });
 
   testAppWidgets('deleting asks first and names what will be lost', (
     tester,

@@ -11,6 +11,7 @@ import 'package:egrado/ui/students/student_contacts_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
+import 'package:egrado/ui/widgets/plan.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -30,6 +31,7 @@ class ShareResultsPage extends StatelessWidget {
       publisher: context.read<ResultsPublisher>(),
       sharer: context.read<LinkShareService>(),
       wanted: scope,
+      canPublish: hasProNow(context, listen: false),
     ),
     child: const _ShareView(),
   );
@@ -136,7 +138,9 @@ class _ShareView extends StatelessWidget {
                       : '${viewModel.withoutId} without an ID: they type '
                             'their class number instead',
                   chevron: true,
-                  onTap: () => openStudentContacts(context, viewModel.classId),
+                  onTap: canEditClass(context, viewModel.classId)
+                      ? () => openStudentContacts(context, viewModel.classId)
+                      : () => showViewOnlyDialog(context),
                 ),
                 ListRow(
                   leading: const Icon(
@@ -204,6 +208,13 @@ class _MainButton extends StatelessWidget {
         icon: const Icon(Icons.link),
         label: const Text('Open this link'),
         onPressed: () => showLinkSheet(context, existing),
+      );
+    }
+    if (!viewModel.canPublish) {
+      return const ProOnlyNotice(
+        'Results links are part of eGrado Pro. Links you already made keep '
+        'working until they expire.',
+        offerPro: true,
       );
     }
     return FilledButton.icon(

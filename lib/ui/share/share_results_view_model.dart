@@ -19,6 +19,7 @@ class ShareResultsViewModel extends ViewModel {
     required this._publisher,
     required this._sharer,
     this._wanted,
+    this.canPublish = true,
     DateTime Function()? clock,
   }) : _now = clock ?? DateTime.now {
     listen(_publisher.classes.watchClass(classId), (_) => _read());
@@ -37,6 +38,11 @@ class ShareResultsViewModel extends ViewModel {
   }
 
   final String classId;
+
+  /// Making and updating links is part of Pro. Without it, links already
+  /// made can still be given out and stopped.
+  final bool canPublish;
+
   final ResultsPublisher _publisher;
   final LinkShareService _sharer;
   final DateTime Function() _now;
@@ -171,6 +177,7 @@ class ShareResultsViewModel extends ViewModel {
     ResultsLink? existing, {
     bool? showsAnswers,
   }) async {
+    if (!canPublish) return null;
     ResultsLink? made;
     await _whileBusy(() async {
       made = await _publisher.publish(

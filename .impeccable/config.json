@@ -26,6 +26,15 @@
         "value": "montserrat",
         "createdAt": "2026-12-17T09:39:39.236Z",
         "reason": "User explicitly requested Montserrat in place of Atkinson (2026-12-17 request)"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "web/landing/sections.css"
+        ],
+        "createdAt": "2026-12-17T11:03:42.976Z",
+        "reason": "Claude: only hit is .tile-small, which sets border-radius: 0, so the top rule is not on a rounded box"
       }
     ]
   }

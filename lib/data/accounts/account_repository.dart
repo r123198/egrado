@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:egrado/data/sync/sync_tables.dart';
 import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/domain/app_user.dart';
+import 'package:egrado/domain/plan.dart';
 import 'package:flutter/foundation.dart';
 
 /// Accounts, their roles and whether they are turned on. Stored online so
@@ -36,6 +37,15 @@ abstract interface class AccountRepository {
     required bool disabled,
   });
 
+  /// Admins only: gives [target] Pro until [until], or takes away
+  /// admin-given Pro when [until] is null. Paid Pro can't be changed here.
+  /// Throws [AccessChangeRefused].
+  Future<void> setPro(
+    AccountProfile actor,
+    AccountProfile target, {
+    required DateTime? until,
+  });
+
   /// Deletes everything kept online for [uid]: the synced classes,
   /// students, tests and scores, then the profile. Needs a connection.
   /// Throws [AccountDataException].
@@ -61,6 +71,8 @@ abstract final class AccountFields {
   static const disabled = 'disabled';
   static const createdAt = 'createdAt';
   static const lastActiveAt = 'lastActiveAt';
+  static const proUntil = 'proUntil';
+  static const proSource = 'proSource';
   static const updatedBy = 'updatedBy';
   static const updatedAt = 'updatedAt';
 }
@@ -78,7 +90,16 @@ AccountProfile accountFromMap(String uid, Map<String, Object?> data) {
     disabled: data[AccountFields.disabled] == true,
     createdAt: _date(data[AccountFields.createdAt]),
     lastActiveAt: _date(data[AccountFields.lastActiveAt]),
+    pro: _pro(data),
   );
+}
+
+/// Null unless both the date and a known source are saved.
+ProGrant? _pro(Map<String, Object?> data) {
+  final until = _date(data[AccountFields.proUntil]);
+  final source = ProSource.parse(data[AccountFields.proSource]);
+  if (until == null || source == null) return null;
+  return ProGrant(until: until, source: source);
 }
 
 DateTime? _date(Object? value) => switch (value) {
@@ -175,6 +196,19 @@ class FirestoreAccountRepository implements AccountRepository {
   }) {
     checkAccessChange(actor: actor, target: target, disabled: disabled);
     return _adminUpdate(actor, target, {AccountFields.disabled: disabled});
+  }
+
+  @override
+  Future<void> setPro(
+    AccountProfile actor,
+    AccountProfile target, {
+    required DateTime? until,
+  }) {
+    checkProChange(actor: actor, target: target, now: DateTime.now());
+    return _adminUpdate(actor, target, {
+      AccountFields.proUntil: until == null ? null : Timestamp.fromDate(until),
+      AccountFields.proSource: until == null ? null : ProSource.admin.name,
+    });
   }
 
   Future<void> _adminUpdate(

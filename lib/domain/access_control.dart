@@ -1,3 +1,4 @@
+import 'package:egrado/domain/plan.dart';
 import 'package:meta/meta.dart';
 
 /// What an account is allowed to do. Screens and actions check a
@@ -21,6 +22,9 @@ enum Permission {
 
   /// See and stop any student results link.
   manageResultLinks,
+
+  /// Give and take away Pro (testers, school licenses).
+  managePlans,
 }
 
 /// A named set of permissions given to an account. An account can hold
@@ -29,11 +33,12 @@ enum Role {
   teacher('Teacher', 'Classes, tests, scanning and grades', {
     Permission.useTeacherTools,
   }),
-  admin('Admin', 'Accounts, roles, usage and results links', {
+  admin('Admin', 'Accounts, roles, Pro, usage and results links', {
     Permission.manageAccounts,
     Permission.manageRoles,
     Permission.viewUsage,
     Permission.manageResultLinks,
+    Permission.managePlans,
   });
 
   const Role(this.label, this.description, this.permissions);
@@ -62,6 +67,7 @@ class AccountProfile {
     this.disabled = false,
     this.createdAt,
     this.lastActiveAt,
+    this.pro,
   }) : roles = Set.unmodifiable(roles);
 
   /// What a signed-in account is treated as before its profile has been
@@ -82,6 +88,12 @@ class AccountProfile {
   final bool disabled;
   final DateTime? createdAt;
   final DateTime? lastActiveAt;
+
+  /// The account's Pro, possibly expired; null on a free account.
+  final ProGrant? pro;
+
+  /// Whether Pro features are open at [now].
+  bool hasProAt(DateTime now) => pro?.isActiveAt(now) ?? false;
 
   /// Everything this account's roles allow; nothing while turned off.
   Set<Permission> get permissions =>
@@ -104,6 +116,19 @@ class AccountProfile {
     disabled: disabled ?? this.disabled,
     createdAt: createdAt,
     lastActiveAt: lastActiveAt,
+    pro: pro,
+  );
+
+  /// The same account with [pro] in place of its current one (null: free).
+  AccountProfile withPro(ProGrant? pro) => AccountProfile(
+    uid: uid,
+    email: email,
+    displayName: displayName,
+    roles: roles,
+    disabled: disabled,
+    createdAt: createdAt,
+    lastActiveAt: lastActiveAt,
+    pro: pro,
   );
 }
 
@@ -144,6 +169,30 @@ void checkAccessChange({
   if (roles != null && roles.isEmpty) {
     throw const AccessChangeRefused(
       'An account needs at least one role. Turn it off instead.',
+    );
+  }
+}
+
+/// Checks an admin's change to [target]'s Pro before it is sent; the
+/// server rules check the same. Throws [AccessChangeRefused].
+void checkProChange({
+  required AccountProfile actor,
+  required AccountProfile target,
+  required DateTime now,
+}) {
+  if (!actor.can(Permission.managePlans)) {
+    throw const AccessChangeRefused('You are not allowed to give Pro.');
+  }
+  if (actor.uid == target.uid) {
+    throw const AccessChangeRefused(
+      'You cannot change your own Pro. Ask another admin.',
+    );
+  }
+  final pro = target.pro;
+  if (pro != null && pro.isPaid && pro.isActiveAt(now)) {
+    throw const AccessChangeRefused(
+      'This teacher pays for Pro, so it can only change through their '
+      'subscription.',
     );
   }
 }

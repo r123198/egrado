@@ -30,7 +30,32 @@ service cloud.firestore {
     function can(permission) {
       return (permission == 'useTeacherTools' && hasRole('teacher'))
         || (permission in ['manageAccounts', 'manageRoles', 'viewUsage',
-                           'manageResultLinks'] && hasRole('admin'));
+                           'manageResultLinks', 'managePlans']
+            && hasRole('admin'));
+    }
+
+    // Pro (lib/domain/plan.dart, docs/pricing.md): users/{uid}.proUntil
+    // is in the future. Teachers never write it; admins give it (source
+    // 'admin'), and the server writes store and web purchases.
+    function hasPro() {
+      let until = get(userDoc(request.auth.uid)).data.get('proUntil', null);
+      return until is timestamp && until > request.time;
+    }
+
+    // An admin's change to proUntil/proSource: give admin Pro until a
+    // date, or clear both. Paid Pro can't be touched while it lasts.
+    function validProChange() {
+      let next = request.resource.data;
+      let paidAndActive =
+        resource.data.get('proSource', null) in ['store', 'web']
+        && resource.data.get('proUntil', null) is timestamp
+        && resource.data.proUntil > request.time;
+      return can('managePlans')
+        && !paidAndActive
+        && ((next.get('proUntil', null) == null
+              && next.get('proSource', null) == null)
+          || (next.get('proUntil', null) is timestamp
+              && next.proSource == 'admin'));
     }
 
     function knownRoles() {
@@ -71,7 +96,8 @@ service cloud.firestore {
           && changed().hasOnly(['email', 'displayName', 'lastActiveAt'])
           && ownEmail(request.resource.data))
         || (request.auth.uid != uid
-          && changed().hasOnly(['roles', 'disabled', 'updatedBy', 'updatedAt'])
+          && changed().hasOnly(['roles', 'disabled', 'proUntil',
+                                'proSource', 'updatedBy', 'updatedAt'])
           && request.resource.data.updatedBy == request.auth.uid
           && request.resource.data.updatedAt == request.time
           && (!('roles' in changed()) || (
@@ -81,7 +107,9 @@ service cloud.firestore {
                 && request.resource.data.roles.hasOnly(knownRoles())))
           && (!('disabled' in changed()) || (
                 can('manageAccounts')
-                && request.resource.data.disabled is bool)))
+                && request.resource.data.disabled is bool))
+          && (!changed().hasAny(['proUntil', 'proSource'])
+                || validProChange()))
       );
 
       // A teacher may delete their own account (Account → Delete my
@@ -128,7 +156,8 @@ service cloud.firestore {
 
     // A results link a teacher shared with a class (lib/data/links/).
     // Anyone with the link may read it while it works; nobody can list
-    // other people's links.
+    // other people's links. Making or updating one takes Pro; stopping
+    // one never does.
     match /shares/{link} {
       function isLinkTeacher(data) {
         return signedIn()
@@ -155,9 +184,9 @@ service cloud.firestore {
         || isLinkTeacher(resource.data);
       allow list: if isLinkTeacher(resource.data);
       allow create: if link.matches('^[A-Za-z0-9]{24}$')
-        && isLinkTeacher(request.resource.data) && validLink();
+        && isLinkTeacher(request.resource.data) && validLink() && hasPro();
       allow update: if isLinkTeacher(resource.data)
-        && isLinkTeacher(request.resource.data) && validLink();
+        && isLinkTeacher(request.resource.data) && validLink() && hasPro();
       allow delete: if isLinkTeacher(resource.data);
 
       // One student's results. The id is a hash of the link, the Student
@@ -172,6 +201,7 @@ service cloud.firestore {
           || isLinkTeacher(linkData());
         allow list, delete: if isLinkTeacher(linkData());
         allow create, update: if isLinkTeacher(linkData())
+          && hasPro()
           && student.matches('^[0-9a-f]{64}$')
           && request.resource.data.keys().hasOnly(['report'])
           && request.resource.data.report is string

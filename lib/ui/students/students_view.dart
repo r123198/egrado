@@ -13,6 +13,7 @@ import 'package:egrado/ui/students/student_sheet.dart';
 import 'package:egrado/ui/students/students_view_model.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
+import 'package:egrado/ui/widgets/plan.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -122,7 +123,8 @@ class _StudentsView extends StatelessWidget {
     if (viewModel.loadFailed) return const LoadErrorScaffold();
     if (viewModel.isLoading) return const LoadingScaffold();
     final students = viewModel.students;
-    final canAdd = !viewModel.isFull;
+    final canEdit = canEditClass(context, viewModel.classId);
+    final canAdd = canEdit && !viewModel.isFull;
     return Scaffold(
       appBar: PageAppBar(
         title: const Text('Students'),
@@ -135,11 +137,13 @@ class _StudentsView extends StatelessWidget {
                   label: 'Print code cards',
                   onTap: () => _printCards(context),
                 ),
-                MoreMenuItem(
-                  icon: Icons.badge_outlined,
-                  label: 'Student IDs and emails',
-                  onTap: () => openStudentContacts(context, viewModel.classId),
-                ),
+                if (canEdit)
+                  MoreMenuItem(
+                    icon: Icons.badge_outlined,
+                    label: 'Student IDs and emails',
+                    onTap: () =>
+                        openStudentContacts(context, viewModel.classId),
+                  ),
               ],
             ),
         ],
@@ -156,6 +160,7 @@ class _StudentsView extends StatelessWidget {
       body: PageList(
         clearFab: canAdd,
         children: [
+          ViewOnlyBanner(viewModel.classId),
           if (students.isEmpty)
             const EmptyState(
               icon: Icons.groups_outlined,
@@ -176,7 +181,7 @@ class _StudentsView extends StatelessWidget {
                       if (s.accessCode case final code?)
                         'Code  ${formatAccessCode(code)}',
                     ].join('\n'),
-                    onTap: () => _edit(context, s),
+                    onTap: canEdit ? () => _edit(context, s) : null,
                   ),
               ],
             ),

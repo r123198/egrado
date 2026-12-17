@@ -16,10 +16,14 @@ import 'package:egrado/services/class_record_file_service.dart';
 import 'package:egrado/services/link_share_service.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
+import 'package:egrado/services/purchase_service.dart';
 import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/services/results_export_service.dart';
 import 'package:egrado/services/sheet_print_service.dart';
 import 'package:egrado/services/sheet_reader.dart';
+import 'package:egrado/domain/access_control.dart';
+import 'package:egrado/ui/core/plan_access.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -43,6 +47,8 @@ List<SingleChildWidget> appProviders({
   ResultsExportService? exporter,
   ClassRecordFileService? recordFiles,
   ClassRecordEngine? recordEngine,
+  bool? onWeb,
+  PurchaseService? purchases,
 }) => [
   Provider<AppDatabase>(
     create: (_) => database,
@@ -84,6 +90,17 @@ List<SingleChildWidget> appProviders({
   Provider<WorkspaceRepository>(
     create: (c) => DriftWorkspaceRepository(c.read<AppDatabase>()),
   ),
+  // Follows the account's Pro (provided above these, by the root) and the
+  // classes, for every screen.
+  ChangeNotifierProxyProvider<AccountProfile?, PlanAccess>(
+    create: (c) => PlanAccess(
+      classes: c.read<ClassRepository>(),
+      workspace: c.read<WorkspaceRepository>(),
+      onWeb: onWeb ?? kIsWeb,
+    ),
+    update: (_, profile, access) => access!..setProfile(profile),
+  ),
+  Provider<PurchaseService>(create: (_) => purchases ?? const NoPurchases()),
   Provider<ResultsLinkRepository>(
     create: (_) => links ?? const NoResultsLinks(),
   ),
@@ -128,11 +145,13 @@ class AppProviders extends StatelessWidget {
     required this.child,
     this.syncRemote,
     this.links,
+    this.purchases,
   });
 
   final AppDatabase database;
   final SyncRemote? syncRemote;
   final ResultsLinkRepository? links;
+  final PurchaseService? purchases;
   final Widget child;
 
   @override
@@ -141,6 +160,7 @@ class AppProviders extends StatelessWidget {
       database: database,
       syncRemote: syncRemote,
       links: links,
+      purchases: purchases,
     ),
     child: child,
   );

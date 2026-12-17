@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:egrado/data/accounts/account_repository.dart';
 import 'package:egrado/domain/access_control.dart';
 import 'package:egrado/domain/app_user.dart';
+import 'package:egrado/domain/plan.dart';
 
 /// In-memory accounts with the same checks as the real repository.
 class FakeAccountRepository implements AccountRepository {
@@ -79,6 +80,20 @@ class FakeAccountRepository implements AccountRepository {
   }) async {
     checkAccessChange(actor: actor, target: target, disabled: disabled);
     put(target.copyWith(disabled: disabled));
+  }
+
+  @override
+  Future<void> setPro(
+    AccountProfile actor,
+    AccountProfile target, {
+    required DateTime? until,
+  }) async {
+    checkProChange(actor: actor, target: target, now: DateTime.now());
+    put(
+      target.withPro(
+        until == null ? null : ProGrant(until: until, source: ProSource.admin),
+      ),
+    );
   }
 
   @override

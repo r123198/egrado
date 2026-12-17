@@ -1,0 +1,207 @@
+/* Landing page: base, nav, hero and the flow strip. Sections: sections.css.
+   Everything is scoped to .lp so nothing leaks into the Flutter app. */
+@font-face { font-family: "Montserrat LP"; src: url("/assets/assets/fonts/Montserrat-Regular.ttf"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Montserrat LP"; src: url("/assets/assets/fonts/Montserrat-SemiBold.ttf"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Montserrat LP"; src: url("/assets/assets/fonts/Montserrat-Bold.ttf"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Montserrat LP"; src: url("/assets/assets/fonts/Montserrat-ExtraBold.ttf"); font-weight: 800; font-display: swap; }
+
+html[data-view="app"] .lp { display: none; }
+html[data-view="landing"] { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+html[data-view="landing"] body { margin: 0; background: #f6f4ee; }
+
+.lp {
+  /* Colours match lib/ui/theme/app_theme.dart. */
+  --paper: #f6f4ee;
+  --surface: #fff;
+  --ink: #15171c;
+  --muted: #474c55;
+  --line: #d9d5cb;
+  --rule: rgb(27 79 138 / 0.09);
+  --blue: #1b4f8a;
+  --blue-deep: #12375f;
+  --blue-soft: #e3ecf7;
+  --good: #1d6b3b;
+  --good-soft: #e2f1e6;
+  --pen: #a3262a;
+  --pen-soft: #fbe5e4;
+  --amber: #6e4600;
+  --amber-soft: #ffedc2;
+  --pencil: #33363d;
+
+  --font: "Montserrat LP", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-hero: clamp(2.5rem, 1.3rem + 4.6vw, 4.75rem);
+  --text-h2: clamp(1.9rem, 1.2rem + 2.6vw, 3.25rem);
+  --space-section: clamp(4.5rem, 3rem + 6vw, 9rem);
+  --gutter: max(1.25rem, calc((100% - 74rem) / 2));
+  --radius-s: 6px;
+  --radius-l: 22px;
+  --shadow-paper: 0 1px 0 rgb(21 23 28 / 0.04), 0 12px 28px -14px rgb(21 23 28 / 0.28);
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color: var(--ink);
+  font: 400 var(--text-base) / 1.55 var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+.lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
+.lp :where(h1, h2, h3, p, ol, ul, dl, dd, figure) { margin: 0; }
+.lp :where(ol, ul) { padding: 0; list-style: none; }
+.lp a { color: inherit; }
+.lp :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+.lp h2 { font-size: var(--text-h2); font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; }
+.lp h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+
+.lp .skip { position: absolute; left: 1rem; top: -3rem; z-index: 20; background: var(--ink); color: var(--paper); padding: 0.5rem 1rem; border-radius: var(--radius-s); }
+.lp .skip:focus { top: 1rem; }
+
+.lp .section-head { max-width: 46rem; margin-bottom: clamp(2rem, 1.5rem + 2vw, 3.5rem); }
+.lp .section-head > p { color: var(--muted); margin-top: 1rem; font-size: 1.1em; }
+
+/* Buttons */
+.lp .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 3.25rem; padding: 0 1.5rem; border: 2px solid var(--ink); border-radius: 999px;
+  background: var(--ink); color: var(--paper); font: 700 1rem/1 var(--font);
+  text-decoration: none; cursor: pointer;
+  box-shadow: 0 4px 0 var(--blue);
+  transition: transform var(--duration-fast) ease, box-shadow var(--duration-fast) ease, background var(--duration-fast) ease;
+}
+.lp .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--blue); }
+.lp .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--blue); }
+.lp .btn-ghost { background: transparent; color: var(--ink); box-shadow: none; }
+.lp .btn-ghost:hover { background: var(--surface); box-shadow: none; }
+.lp .btn-ghost:active { box-shadow: none; }
+.lp .btn-small { min-height: 2.5rem; padding: 0 1.1rem; font-size: 0.9rem; box-shadow: 0 3px 0 var(--blue); }
+.lp .btn-light { background: var(--paper); color: var(--ink); border-color: var(--paper); box-shadow: 0 4px 0 var(--pen); }
+.lp .btn-light:hover { box-shadow: 0 6px 0 var(--pen); }
+
+/* Nav */
+.lp .nav {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 1.5rem;
+  padding: 0.75rem var(--gutter);
+  background: rgb(246 244 238 / 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.lp .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; margin-right: auto; }
+.lp .brand img { border-radius: 10px; mix-blend-mode: multiply; }
+.lp .nav nav { display: flex; gap: 1.75rem; }
+.lp .nav nav a, .lp .nav-signin { font-weight: 600; font-size: 0.95rem; text-decoration: none; color: var(--muted); transition: color var(--duration-fast); }
+.lp .nav nav a:hover, .lp .nav-signin:hover { color: var(--ink); }
+@media (max-width: 860px) { .lp .nav nav { display: none; } }
+@media (max-width: 420px) { .lp .nav-signin { display: none; } }
+
+/* Hero: ruled notebook paper with a red margin line */
+.lp .hero {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center; gap: clamp(2rem, 1rem + 4vw, 5rem);
+  padding: clamp(3rem, 2rem + 4vw, 6.5rem) var(--gutter) clamp(4rem, 3rem + 4vw, 7rem);
+  background:
+    linear-gradient(90deg, transparent calc(var(--gutter) - 1.5rem), rgb(163 38 42 / 0.28) calc(var(--gutter) - 1.5rem) calc(var(--gutter) - 1.5rem + 2px), transparent 0),
+    repeating-linear-gradient(180deg, transparent 0 39px, var(--rule) 39px 40px);
+}
+.lp .hero h1 { font-size: var(--text-hero); font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+.lp .pen { display: block; color: var(--blue); }
+.lp .pen::after {
+  content: ""; display: block; height: 0.28em; margin-top: 0.08em; width: min(100%, 13em);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 14' preserveAspectRatio='none'%3E%3Cpath d='M3 9 C 60 3, 120 12, 180 6 S 270 4, 297 8' fill='none' stroke='%23a3262a' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+}
+.lp .lede { margin-top: 1.75rem; max-width: 34rem; font-size: 1.15em; color: var(--muted); }
+.lp .lede strong { color: var(--ink); }
+.lp .cta-row { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 2.25rem; }
+.lp .proof { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 2rem; font-size: 0.9rem; font-weight: 600; }
+.lp .proof li::before { content: "✓"; color: var(--good); font-weight: 800; margin-right: 0.4rem; }
+
+/* Hero phone */
+.lp .hero-visual { position: relative; justify-self: center; width: min(100%, 320px); }
+.lp .hero-visual::before {
+  /* A stack of checked papers behind the phone. */
+  content: ""; position: absolute; inset: 6% -14% 10% 12%;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+  box-shadow: var(--shadow-paper), 10px 10px 0 -1px var(--surface), 10px 10px 0 0 var(--line);
+  transform: rotate(-7deg);
+}
+.lp .phone {
+  position: relative; aspect-ratio: 9 / 18.5; padding: 12px;
+  background: var(--ink); border-radius: 44px;
+  box-shadow: 0 40px 60px -30px rgb(18 55 95 / 0.55), inset 0 0 0 2px #2b2e35;
+  transform: rotate(3deg);
+}
+.lp .phone-screen { position: relative; height: 100%; overflow: hidden; border-radius: 33px; background: var(--paper); display: flex; flex-direction: column; }
+.lp .phone-bar { padding: 2.2rem 1rem 0.7rem; background: var(--blue); color: #fff; font-size: 0.8rem; font-weight: 700; }
+.lp .sheet { position: relative; display: flex; flex-direction: column; margin: 0.8rem; padding: 0.7rem 0.7rem 0.4rem; background: var(--surface); border-radius: 4px; box-shadow: var(--shadow-paper); overflow: hidden; flex: 1; }
+.lp .sheet-rows { flex: 1; display: grid; grid-auto-rows: 1fr; }
+.lp .sheet-head { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.6rem; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 0.4rem; margin-bottom: 0.35rem; }
+.lp .sheet-head i { font-style: normal; font-family: var(--mono); color: var(--ink); }
+.lp .sheet-row { display: grid; grid-template-columns: 1.1rem repeat(4, 1.25rem) 1fr; align-items: center; gap: 0.3rem; border-bottom: 1px dashed #eceae3; }
+.lp .sheet-num { font: 700 0.62rem var(--mono); color: var(--muted); }
+.lp .bubble {
+  display: grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%;
+  border: 1.5px solid #9a9890; font: 600 0.52rem var(--font); color: #8a887f;
+}
+.lp .bubble.filled { background: var(--pencil); border-color: var(--pencil); color: rgb(255 255 255 / 0.5); }
+.lp .mark { justify-self: end; font-weight: 800; font-size: 0.95rem; opacity: 0; transform: scale(0.3) rotate(-20deg); }
+.lp .right .mark { color: var(--good); }
+.lp .wrong .mark { color: var(--pen); }
+.lp .scan-line {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, transparent 70%, rgb(27 79 138 / 0.14) 97%, var(--blue) 97% 100%);
+  transform: translateY(-100%);
+}
+.lp .score-stamp {
+  position: absolute; right: 0.4rem; top: 3.2rem; width: 7.25rem; height: 4.2rem;
+  display: grid; place-items: center; color: var(--pen);
+  opacity: 0; transform: scale(1.6) rotate(-8deg);
+}
+.lp .score-stamp strong { position: relative; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; }
+.lp .score-stamp small { font-size: 0.55em; }
+.lp .pen-circle { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--pen); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 330; stroke-dashoffset: 330; }
+.lp .hero-note { display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin-top: 1.5rem; font-size: 0.82rem; color: var(--muted); }
+.lp .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-left: 0.6rem; }
+.lp .dot.good { background: var(--good); }
+.lp .dot.bad { background: var(--pen); }
+
+/* Hero sequence: scan, mark each row, circle the score. */
+.lp .is-checked .scan-line { animation: lp-scan 1.6s var(--ease-out-expo) 0.2s both; }
+.lp .is-checked .mark { animation: lp-mark 0.35s var(--ease-out-expo) calc(var(--i) * 110ms + 0.6s) forwards; }
+.lp .is-checked .score-stamp { animation: lp-stamp 0.45s var(--ease-out-expo) 2s forwards; }
+.lp .is-checked .pen-circle { animation: lp-draw 0.7s ease-out 2.2s forwards; }
+.lp .is-still .scan-line { animation: none; }
+.lp .is-still .mark, .lp .is-still .score-stamp, .lp .is-still .pen-circle { animation-duration: 0s; animation-delay: 0s; }
+
+@keyframes lp-scan {
+  0% { transform: translateY(-100%); opacity: 1; }
+  85% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+@keyframes lp-mark { to { opacity: 1; transform: none; } }
+@keyframes lp-stamp { to { opacity: 1; transform: rotate(-8deg); } }
+@keyframes lp-draw { to { stroke-dashoffset: 0; } }
+
+/* Flow strip: the whole product in one line */
+.lp .flow { background: var(--ink); color: var(--paper); padding: 1.4rem var(--gutter); }
+.lp .flow ol { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.9rem 1.25rem; }
+.lp .flow li + li::before { content: "→"; margin-right: 0.6rem; opacity: 0.45; }
+.lp .flow li { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: clamp(0.85rem, 0.7rem + 0.25vw, 0.95rem); }
+.lp .flow b {
+  display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%;
+  border: 2px solid var(--paper); font-size: 0.8rem;
+}
+.lp .flow li:last-child b { background: var(--paper); color: var(--ink); }
+
+@media (max-width: 860px) {
+  .lp .hero { grid-template-columns: 1fr; background: repeating-linear-gradient(180deg, transparent 0 39px, var(--rule) 39px 40px); }
+  .lp .hero-visual { width: min(78%, 290px); }
+  .lp .flow ol { flex-direction: column; }
+  .lp .flow li + li::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp .btn, .lp .btn:hover, .lp .btn:active { transition: none; transform: none; }
+  html[data-view="landing"] { scroll-behavior: auto; }
+}

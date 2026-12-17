@@ -18,6 +18,7 @@ import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
 import 'package:egrado/ui/widgets/period_picker.dart';
+import 'package:egrado/ui/widgets/plan.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -85,12 +86,14 @@ class _GradesView extends StatelessWidget {
     final missingId = NoticeIds.missingParts(classId, period, missing);
     final previousId = NoticeIds.needsPrevious(classId, period);
     final nextLabel = viewModel.nextPeriodLabel;
+    final canEdit = canEditClass(context, classId);
+    final hasPro = hasProNow(context);
 
     return Scaffold(
       appBar: PageAppBar(
         title: const Text('Grades'),
         actions: [
-          if (isSetUp && nextLabel != null)
+          if (isSetUp && nextLabel != null && canEdit)
             AddPeriodButton(
               nextLabel: nextLabel,
               latestLabel: viewModel.latestPeriodLabel,
@@ -101,6 +104,7 @@ class _GradesView extends StatelessWidget {
       ),
       body: PageList(
         children: [
+          ViewOnlyBanner(viewModel.classId),
           ListGroup(
             children: [
               ListRow(
@@ -119,11 +123,12 @@ class _GradesView extends StatelessWidget {
                     : viewModel.customScheme != null
                     ? scheme.weightSummary
                     : '${scheme.weightSummary}\n${scheme.label}',
-                trailing: const Icon(
-                  Icons.edit_outlined,
-                  color: AppColors.inkMuted,
-                ),
-                onTap: () => _setup(context),
+                trailing: canEdit
+                    ? const Icon(Icons.edit_outlined, color: AppColors.inkMuted)
+                    : null,
+                onTap: canEdit
+                    ? () => _setup(context)
+                    : () => showViewOnlyDialog(context),
               ),
               if (isSetUp)
                 ListRow(
@@ -139,13 +144,15 @@ class _GradesView extends StatelessWidget {
                             '${viewModel.periodTaskCount == 1 ? 'activity' : 'activities'} '
                             '· $periodLabel',
                   chevron: true,
-                  onTap: () => openFullScreen<void>(
-                    context,
-                    ScoreSheetPage(
-                      viewModel.classId,
-                      initialPeriod: viewModel.period,
-                    ),
-                  ),
+                  onTap: canEdit
+                      ? () => openFullScreen<void>(
+                          context,
+                          ScoreSheetPage(
+                            viewModel.classId,
+                            initialPeriod: viewModel.period,
+                          ),
+                        )
+                      : () => showViewOnlyDialog(context),
                 ),
               if (isSetUp)
                 ListRow(
@@ -170,12 +177,20 @@ class _GradesView extends StatelessWidget {
                     color: AppColors.primary,
                   ),
                   title: 'Fill my E-Class Record',
-                  subtitle: 'Copy scores into your Excel file',
+                  subtitle: hasPro
+                      ? 'Copy scores into your Excel file'
+                      : 'Copy scores into your Excel file. Part of '
+                            'eGrado Pro.',
                   chevron: true,
-                  onTap: () => openInTab<void>(
-                    context,
-                    FillRecordPage(viewModel.classId),
-                  ),
+                  onTap: hasPro
+                      ? () => openInTab<void>(
+                          context,
+                          FillRecordPage(viewModel.classId),
+                        )
+                      : () => showProOnlyDialog(
+                          context,
+                          feature: 'Filling your E-Class Record',
+                        ),
                 ),
             ],
           ),

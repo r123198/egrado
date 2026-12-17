@@ -20,6 +20,8 @@ import 'package:egrado/ui/setup_guide/setup_guide_view.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
+import 'package:egrado/domain/plan.dart';
+import 'package:egrado/ui/pro/pro_view.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -216,6 +218,9 @@ class _AccountView extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: Gap.l),
+          const SectionTitle('Plan'),
+          ListGroup(children: [_PlanRow(profile)]),
           if (isAdmin) ...[
             const SizedBox(height: Gap.l),
             const SectionTitle('Admin'),
@@ -320,4 +325,26 @@ class _RowIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Icon(icon, size: 30, color: AppColors.primary);
+}
+
+/// Which plan the teacher is on, in plain words.
+class _PlanRow extends StatelessWidget {
+  const _PlanRow(this.profile);
+
+  final AccountProfile? profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final pro = profile?.pro;
+    final active = pro != null && pro.isActiveAt(DateTime.now());
+    return ListRow(
+      leading: const _RowIcon(Icons.workspace_premium_outlined),
+      title: active ? 'eGrado Pro' : 'Free plan',
+      subtitle: active
+          ? 'Until ${formatDay(pro.until)}'
+          : 'Up to $kFreeClassLimit classes. See what Pro adds.',
+      chevron: true,
+      onTap: () => openProPage(context),
+    );
+  }
 }

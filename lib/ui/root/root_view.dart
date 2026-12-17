@@ -7,6 +7,7 @@ import 'package:egrado/data/sync/sync_models.dart';
 import 'package:egrado/dev/sample_seeder.dart';
 import 'package:egrado/dev/test_data_seeder.dart';
 import 'package:egrado/domain/access_control.dart';
+import 'package:egrado/services/purchase_service.dart';
 import 'package:egrado/ui/auth/sign_in_view.dart';
 import 'package:egrado/ui/root/account_disabled_view.dart';
 import 'package:egrado/ui/root/root_view_model.dart';
@@ -31,6 +32,7 @@ class EgradoApp extends StatelessWidget {
     this.openDatabase = AppDatabase.forUser,
     this.openSync = _noSync,
     this.openLinks = _noLinks,
+    this.openPurchases = _noPurchases,
   });
 
   final AuthRepository auth;
@@ -44,9 +46,14 @@ class EgradoApp extends StatelessWidget {
   /// Where a signed-in teacher's results links are kept.
   final ResultsLinkRepository Function(String uid) openLinks;
 
+  /// Where a signed-in teacher buys Pro.
+  final PurchaseService Function(String uid) openPurchases;
+
   static SyncRemote? _noSync(String uid) => null;
 
   static ResultsLinkRepository _noLinks(String uid) => const NoResultsLinks();
+
+  static PurchaseService _noPurchases(String uid) => const NoPurchases();
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +84,7 @@ class EgradoApp extends StatelessWidget {
                   database: openDatabase(user.uid),
                   syncRemote: openSync(user.uid),
                   links: openLinks(user.uid),
+                  purchases: openPurchases(user.uid),
                   child: SampleSeeder(
                     email: user.email,
                     child: TestDataSeeder(

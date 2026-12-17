@@ -15,6 +15,7 @@ import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/class_details_dialog.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
+import 'package:egrado/ui/widgets/plan.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -86,6 +87,7 @@ class _ClassView extends StatelessWidget {
     final schoolClass = viewModel.schoolClass;
     if (schoolClass == null) return const Scaffold();
     final students = viewModel.studentCount;
+    final canEdit = canEditClass(context, viewModel.classId);
 
     return Scaffold(
       appBar: PageAppBar(
@@ -93,11 +95,12 @@ class _ClassView extends StatelessWidget {
         actions: [
           MoreMenu(
             items: [
-              MoreMenuItem(
-                icon: Icons.edit_outlined,
-                label: 'Edit class',
-                onTap: () => _edit(context, schoolClass),
-              ),
+              if (canEdit)
+                MoreMenuItem(
+                  icon: Icons.edit_outlined,
+                  label: 'Edit class',
+                  onTap: () => _edit(context, schoolClass),
+                ),
               MoreMenuItem(
                 icon: Icons.delete_outline,
                 label: 'Delete class',
@@ -109,17 +112,20 @@ class _ClassView extends StatelessWidget {
         ],
       ),
       floatingActionButtonLocation: kContentFabLocation,
-      floatingActionButton: MainActionButton(
-        icon: Icons.add,
-        label: 'New test',
-        onPressed: () => openFullScreen<void>(
-          context,
-          ExamFormPage(classId: viewModel.classId),
-        ),
-      ),
+      floatingActionButton: canEdit
+          ? MainActionButton(
+              icon: Icons.add,
+              label: 'New test',
+              onPressed: () => openFullScreen<void>(
+                context,
+                ExamFormPage(classId: viewModel.classId),
+              ),
+            )
+          : null,
       body: PageList(
-        clearFab: true,
+        clearFab: canEdit,
         children: [
+          ViewOnlyBanner(viewModel.classId),
           ListGroup(
             children: [
               ListRow(

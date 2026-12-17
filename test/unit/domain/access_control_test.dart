@@ -1,4 +1,5 @@
 import 'package:egrado/domain/access_control.dart';
+import 'package:egrado/domain/plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -18,6 +19,7 @@ void main() {
         Permission.manageRoles,
         Permission.viewUsage,
         Permission.manageResultLinks,
+        Permission.managePlans,
       ]) {
         expect(admin.can(p), isTrue, reason: p.name);
       }
@@ -86,6 +88,56 @@ void main() {
         () => checkAccessChange(actor: admin, target: teacher, roles: {}),
         throwsA(isA<AccessChangeRefused>()),
       );
+    });
+  });
+
+  group('Pro', () {
+    final now = DateTime.utc(2026, 12, 17);
+    ProGrant grant(ProSource source, {int days = 30}) => ProGrant(
+      until: now.add(Duration(days: days)),
+      source: source,
+    );
+
+    test('a new account is free', () {
+      expect(teacher.pro, isNull);
+      expect(teacher.hasProAt(now), isFalse);
+    });
+
+    test('Pro counts only until it ends', () {
+      final pro = teacher.withPro(grant(ProSource.admin));
+      expect(pro.hasProAt(now), isTrue);
+      expect(pro.hasProAt(now.add(const Duration(days: 31))), isFalse);
+      expect(pro.withPro(null).hasProAt(now), isFalse);
+    });
+
+    test('changing roles keeps Pro', () {
+      final pro = teacher.withPro(grant(ProSource.store));
+      expect(pro.copyWith(roles: {Role.teacher}).pro, pro.pro);
+    });
+
+    test('an admin may give another account Pro', () {
+      checkProChange(actor: admin, target: teacher, now: now);
+      checkProChange(
+        actor: admin,
+        target: teacher.withPro(grant(ProSource.store, days: -1)),
+        now: now,
+      );
+    });
+
+    test('teachers, self-grants and paid Pro are refused', () {
+      final other = AccountProfile(uid: 'o');
+      for (final (actor, target) in [
+        (teacher, other),
+        (admin, admin),
+        (admin, teacher.withPro(grant(ProSource.store))),
+        (admin, teacher.withPro(grant(ProSource.web))),
+      ]) {
+        expect(
+          () => checkProChange(actor: actor, target: target, now: now),
+          throwsA(isA<AccessChangeRefused>()),
+          reason: '${actor.uid} -> ${target.uid}',
+        );
+      }
     });
   });
 }

@@ -1,5 +1,6 @@
 import 'package:egrado/grading/scheme_presets.dart';
 import 'package:egrado/domain/class_identity.dart';
+import 'package:egrado/domain/plan.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/workspace_repository.dart';
 import 'package:egrado/ui/home/home_view_model.dart';
@@ -187,6 +188,7 @@ void main() {
     addTearDown(vm.dispose);
     final id = await vm.addClass(
       const ClassIdentity(subject: 'Mathematics', section: 'Sampaguita'),
+      plan: const PlanState.free(),
     );
     final c = await classes.watchClass(id!).first;
     expect(c?.name, 'Mathematics · Sampaguita');

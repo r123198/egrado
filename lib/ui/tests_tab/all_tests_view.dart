@@ -10,6 +10,7 @@ import 'package:egrado/ui/tests_tab/all_tests_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:egrado/ui/widgets/layout.dart';
+import 'package:egrado/ui/widgets/plan.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -34,7 +35,16 @@ class _AllTestsView extends StatelessWidget {
 
   Future<void> _newTest(BuildContext context) async {
     final viewModel = context.read<AllTestsViewModel>();
-    final classes = viewModel.classes;
+    final plan = planOf(context, listen: false);
+    // Only classes that can be changed take new tests.
+    final classes = [
+      for (final c in viewModel.classes)
+        if (plan.canEdit(c.id)) c,
+    ];
+    if (classes.isEmpty) {
+      await showViewOnlyDialog(context);
+      return;
+    }
     final classId = classes.length == 1
         ? classes.single.id
         : await showModalBottomSheet<String>(

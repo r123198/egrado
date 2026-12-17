@@ -293,6 +293,12 @@ fvm flutter build web --release --dart-define-from-file=config/release.json
 firebase deploy --only hosting,firestore   # also publishes firestore.rules
 ```
 
+`/` is the landing page (`web/landing/`, markup in `web/index.html`) and never
+starts Flutter; the teacher web app opens at `/app` (any other path works too).
+`web/landing/route.js` decides which, and `web/flutter_bootstrap.js` only loads
+Flutter for the app. When running locally, open `/app`. Landing prices come from
+`web/landing/lib.js`: keep them in step with `docs/pricing.md`.
+
 The privacy policy and account-deletion pages are in `web/legal/`. They're served at
 `/legal/privacy.html` (linked from Account → *Privacy policy*) and
 `/legal/delete-account.html` (Google Play asks for this one).
@@ -337,7 +343,7 @@ mapping on the server. Keep the two in step.
 | Role | Can |
 |---|---|
 | Teacher | Classes, tests, scanning and grades (every new account) |
-| Admin | See all accounts, turn accounts off/on, give or remove roles, usage counts, results links |
+| Admin | See all accounts, turn accounts off/on, give or remove roles and Pro, usage counts, results links |
 
 Admins find **Admin → Accounts and roles** in the Account tab. No one can
 change their own roles or turn themselves off, so the last admin can't lock
@@ -350,6 +356,48 @@ console open Firestore → `users` → your uid and set `roles` to
 
 **Deploy the rules** after changing them:
 `npx firebase-tools deploy --only firestore:rules`.
+
+## Free and Pro
+
+What each plan includes and the prices are in `docs/pricing.md`. A
+teacher's Pro is `users/{uid}.proUntil` (a timestamp) and `proSource`
+(`store`, `admin` or `web`), read by `lib/domain/plan.dart` and checked by
+`firestore.rules`. `PlanAccess` (`lib/ui/core/plan_access.dart`) tells every
+screen whether a class can be edited:
+
+- **Free on a phone:** up to 3 classes. With more (after Pro ends), the
+  teacher picks 3 to keep editing; the rest are view-only.
+- **Free in the browser:** everything is view-only.
+- **Pro:** everything.
+
+**Giving Pro** (testers, school licenses): Account → Accounts and roles →
+a teacher → Plan. Admins can't change their own Pro: set `proUntil` and
+`proSource: "admin"` on your own `users` document in the Firebase console.
+
+**Selling Pro (RevenueCat).** Purchases go through the App Store and Google
+Play; RevenueCat checks them, and `functions/` copies the result onto the
+account. To set it up:
+
+1. In App Store Connect and the Play Console, create a yearly and a
+   monthly auto-renewing subscription.
+2. In RevenueCat, add both apps and products, an entitlement named `pro`
+   with both products, and a current offering with *Annual* and *Monthly*
+   packages.
+3. Put RevenueCat's public app keys in `config/release.json` as
+   `REVENUECAT_APPLE_KEY` and `REVENUECAT_GOOGLE_KEY`. Without them the
+   app shows no prices.
+4. The functions need the Blaze (pay-as-you-go) plan. Set their secrets
+   and deploy them:
+   ```bash
+   npx firebase-tools functions:secrets:set REVENUECAT_SECRET_KEY    # RevenueCat secret API key (v1)
+   npx firebase-tools functions:secrets:set REVENUECAT_WEBHOOK_AUTH  # any long random string
+   npx firebase-tools deploy --only functions
+   ```
+5. In RevenueCat → Integrations → Webhooks, point a webhook at the
+   deployed `revenueCatWebhook` URL, with the same
+   `REVENUECAT_WEBHOOK_AUTH` value as its Authorization header.
+
+Functions tests: `cd functions && npm install && npm test`.
 
 ## Trying it out
 
