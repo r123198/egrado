@@ -26,10 +26,14 @@ teachers who share a tablet never see each other's classes.
 
 ## How a teacher uses it
 
-1. **Add a class** and add the students: tap **Read names from a photo** and
-   photograph the printed class list (or pick a saved photo or screenshot),
-   or type/paste one name per line. The names land in the box to be checked
-   before saving. Each student gets a number.
+1. **Add a class** and add the students. Type or paste one student per line
+   (`Name | Student ID | email`, or columns pasted straight from Excel), or
+   fill the box from **Open a class list file** (E-Class Record, SF1, any
+   .xlsx or .csv: columns are found by their headers), **Read names from a
+   photo**, or **Copy from another class**. A blank CSV template can be
+   downloaded for teachers with no list yet. The students land in the box
+   to be checked before saving; names already in the class are left out,
+   and a repeated Student ID blocks saving. Each student gets a number.
 2. **New test.** Choose how many questions (up to 60) and how many choices
    (A–C, A–D or A–E).
 3. **Set the answer key.** Tap the letters, or shade one sheet with the right

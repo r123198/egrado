@@ -11,6 +11,7 @@ import 'package:egrado/omr/sheet_code.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
 import 'package:egrado/services/results_export_service.dart';
+import 'package:egrado/services/roster_file_service.dart';
 import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/services/sheet_print_service.dart';
 import 'package:egrado/services/sheet_reader.dart';
@@ -39,6 +40,30 @@ class FakeNameListReader implements NameListReader {
     final e = error;
     if (e != null) throw e;
     return names;
+  }
+}
+
+/// Hands back a chosen class list file and counts template saves.
+class FakeRosterFiles implements RosterFileService {
+  RosterFile? toOpen;
+  RosterFileException? openError;
+  bool templateSaved = true;
+  RosterFileException? saveError;
+  int templateSaves = 0;
+
+  @override
+  Future<RosterFile?> open() async {
+    final e = openError;
+    if (e != null) throw e;
+    return toOpen;
+  }
+
+  @override
+  Future<bool> saveTemplate() async {
+    final e = saveError;
+    if (e != null) throw e;
+    templateSaves++;
+    return templateSaved;
   }
 }
 

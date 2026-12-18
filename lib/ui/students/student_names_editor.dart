@@ -1,13 +1,15 @@
+import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/omr/sheet_layout.dart';
-import 'package:egrado/ui/scan/photo_source_sheet.dart';
 import 'package:egrado/ui/students/add_students_view_model.dart';
+import 'package:egrado/ui/students/student_sources.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// The box for typing, pasting or photographing a list of names, and the
-/// students it makes. Needs an [AddStudentsViewModel] above it.
+/// The box for typing or pasting a list of students, the other ways to
+/// fill it, and the students it makes. Needs an [AddStudentsViewModel]
+/// above it.
 class StudentNamesEditor extends StatefulWidget {
   const StudentNamesEditor({super.key});
 
@@ -24,38 +26,8 @@ class _StudentNamesEditorState extends State<StudentNamesEditor> {
     super.dispose();
   }
 
-  Future<void> _readPhoto(BuildContext context) async {
-    final viewModel = context.read<AddStudentsViewModel>();
-    final source = await askPhotoSource(
-      context,
-      title: 'Photo of the class list',
-      savedDetail: 'Photos or screenshots already on this device',
-    );
-    if (source == null) return;
-    final outcome = await viewModel.readNamesFromPhoto(source);
-    if (!context.mounted) return;
-    switch (outcome) {
-      case NamesFound(:final count):
-        showMessage(
-          context,
-          'Found $count ${count == 1 ? 'name' : 'names'}. '
-          'Please check them, then tap Add.',
-        );
-      case NoNamesFound():
-        showMessage(
-          context,
-          'No names were found. Try again in good light, '
-          'with the list filling the photo.',
-        );
-      case NamePhotoFailed(:final message):
-        showMessage(context, message);
-      case NamePhotoCancelled():
-        break;
-    }
-  }
-
   /// Keeps the text box in step when the ViewModel changes the names
-  /// (after reading a photo).
+  /// (after a photo, a file, a copied class or pasted spreadsheet cells).
   void _mirror(String text) {
     if (_names.text == text) return;
     _names.value = TextEditingValue(
@@ -68,14 +40,19 @@ class _StudentNamesEditorState extends State<StudentNamesEditor> {
   Widget build(BuildContext context) {
     final viewModel = context.watch<AddStudentsViewModel>();
     _mirror(viewModel.text);
-    final added = viewModel.preview;
-    final dropped = viewModel.droppedCount;
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'One name per line. Numbers are given in order.',
-          style: Theme.of(context).textTheme.bodyLarge,
+          'One student per line. Numbers are given in order.',
+          style: textTheme.bodyLarge,
+        ),
+        const SizedBox(height: Gap.xs),
+        Text(
+          'To add a Student ID or email, put | between them, '
+          'or paste the columns straight from Excel.',
+          style: textTheme.bodyMedium,
         ),
         const SizedBox(height: Gap.m),
         TextField(
@@ -86,74 +63,77 @@ class _StudentNamesEditorState extends State<StudentNamesEditor> {
           textCapitalization: TextCapitalization.words,
           onChanged: viewModel.updateNames,
           decoration: const InputDecoration(
-            hintText: 'Dela Cruz, Juan\nSantos, Maria\n…',
+            hintText:
+                'Dela Cruz, Juan\n'
+                'Santos, Maria | 2024-0002\n'
+                'Reyes, Ana | 2024-0003 | ana@email.com',
           ),
         ),
         const SizedBox(height: Gap.s),
-        if (viewModel.isReadingPhoto)
-          const _ReadingNames()
-        else
-          OutlinedButton.icon(
-            icon: const Icon(Icons.document_scanner_outlined),
-            label: const Text('Read names from a photo'),
-            onPressed: () => _readPhoto(context),
-          ),
-        if (added.isNotEmpty) ...[
+        const StudentSources(),
+        ..._notices(viewModel),
+        if (viewModel.preview case final added when added.isNotEmpty) ...[
           SectionTitle('Will be added (${added.length})'),
-          for (final s in added)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Gap.xs),
-              child: Row(
-                children: [
-                  NumberBadge(s.number),
-                  const SizedBox(width: Gap.m),
-                  Expanded(
-                    child: Text(
-                      s.name,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-        if (dropped > 0) ...[
-          const SizedBox(height: Gap.m),
-          NoticeBanner(
-            icon: Icons.warning_amber_rounded,
-            text:
-                '$dropped ${dropped == 1 ? 'name' : 'names'} left out: '
-                'a class can have up to $kMaxStudentNumber students.',
-          ),
+          for (final s in added) _PreviewRow(s),
         ],
       ],
     );
   }
+
+  List<Widget> _notices(AddStudentsViewModel viewModel) {
+    String lines(int n) => '$n ${n == 1 ? 'name' : 'names'}';
+    final skipped = viewModel.skippedCount;
+    final dropped = viewModel.droppedCount;
+    return [
+      if (viewModel.problem case final problem?)
+        _notice(Icons.error_outline, '$problem Please fix it in the list.'),
+      if (skipped > 0)
+        _notice(
+          Icons.info_outline,
+          '${lines(skipped)} left out: already in this class or '
+          'written twice.',
+        ),
+      if (dropped > 0)
+        _notice(
+          Icons.warning_amber_rounded,
+          '${lines(dropped)} left out: a class can have up to '
+          '$kMaxStudentNumber students.',
+        ),
+    ];
+  }
+
+  Widget _notice(IconData icon, String text) => Padding(
+    padding: const EdgeInsets.only(top: Gap.m),
+    child: NoticeBanner(icon: icon, text: text),
+  );
 }
 
-class _ReadingNames extends StatelessWidget {
-  const _ReadingNames();
+class _PreviewRow extends StatelessWidget {
+  const _PreviewRow(this.student);
+
+  final Student student;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.s),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(16),
-      ),
+    final textTheme = Theme.of(context).textTheme;
+    final contact = [
+      if (student.studentId case final id?) 'ID $id',
+      ?student.email,
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.xs),
       child: Row(
         children: [
-          const SizedBox.square(
-            dimension: 28,
-            child: CircularProgressIndicator(strokeWidth: 3),
-          ),
+          NumberBadge(student.number),
           const SizedBox(width: Gap.m),
           Expanded(
-            child: Text(
-              'Reading names…',
-              style: Theme.of(context).textTheme.bodyLarge,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(student.name, style: textTheme.bodyLarge),
+                if (contact.isNotEmpty)
+                  Text(contact, style: textTheme.bodyMedium),
+              ],
             ),
           ),
         ],

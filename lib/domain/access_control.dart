@@ -101,6 +101,12 @@ class AccountProfile {
 
   bool can(Permission permission) => permissions.contains(permission);
 
+  /// Whether the browser app opens for this account at [now]. eGrado is a
+  /// phone app; the browser is part of Pro. Admins keep it for the admin
+  /// screens.
+  bool mayUseWebAt(DateTime now) =>
+      hasProAt(now) || can(Permission.manageAccounts);
+
   /// The name to show in lists.
   String get label {
     final name = displayName?.trim();

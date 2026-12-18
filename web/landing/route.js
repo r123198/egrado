@@ -4,7 +4,10 @@
 (function () {
   function egradoViewFor(pathname, hash) {
     var isRoot = pathname === '/' || pathname === '/index.html';
-    return isRoot && !hash ? 'landing' : 'app';
+    // Older links into the app used hash routes ("#/home"); any other hash
+    // ("#get-app", "#pricing") is a place on the landing page.
+    var isAppHash = !!hash && hash.indexOf('#/') === 0;
+    return isRoot && !isAppHash ? 'landing' : 'app';
   }
 
   globalThis.egradoViewFor = egradoViewFor;

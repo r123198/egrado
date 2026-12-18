@@ -18,6 +18,12 @@ test('only the bare root shows the landing page', () => {
   assert.equal(viewFor('/', '#/home'), 'app');
 });
 
+test('links to places on the landing page stay on the landing page', () => {
+  for (const hash of ['#get-app', '#pricing', '#how']) {
+    assert.equal(viewFor('/', hash), 'landing');
+  }
+});
+
 test('the demo sheet is checked against the key', () => {
   const answers = ANSWER_KEY.map((letter, i) => (i < 3 ? 'X' : letter));
   const result = checkSheet(answers, ANSWER_KEY);

@@ -48,7 +48,8 @@ abstract interface class ClassRepository {
   Future<void> deleteClass(String classId);
 
   /// Saves new students, each with a fresh access code that no one else in
-  /// the class has. Any code already on [students] is ignored.
+  /// the class has. Any code already on [students] is ignored; their
+  /// Student IDs and emails are kept.
   Future<void> addStudents(String classId, List<Student> students);
   Future<void> renameStudent(String classId, int number, String name);
 
@@ -240,6 +241,8 @@ class DriftClassRepository implements ClassRepository {
                 number: s.number,
                 name: s.name,
                 accessCode: Value(_newCode(taken)),
+                studentId: Value(_orNull(s.studentId)),
+                email: Value(_orNull(s.email)),
               ),
           ]),
         );

@@ -35,13 +35,23 @@ final class RootAccountDisabled extends RootState {
   final AppUser user;
 }
 
+/// In the browser without Pro: eGrado is a phone app, so the teacher is
+/// sent to the App Store or Google Play instead of their classes.
+final class RootWebNeedsPro extends RootState {
+  const RootWebNeedsPro(this.user);
+
+  final AppUser user;
+}
+
 /// Decides what the app shows: sign-in → the teacher's classes.
 class RootViewModel extends ViewModel {
   RootViewModel(
     this._auth,
     this._accounts, {
     this.profileWait = const Duration(seconds: 4),
-  }) {
+    this.onWeb = false,
+    DateTime Function()? clock,
+  }) : _now = clock ?? DateTime.now {
     listen(_auth.watchUser(), (user) {
       if (user?.uid != _user?.uid) _followProfile(user);
       _user = user;
@@ -57,12 +67,18 @@ class RootViewModel extends ViewModel {
   /// teacher, so a slow or missing connection never blocks the classroom.
   final Duration profileWait;
 
+  /// In the browser, where only Pro accounts (and admins) get the app.
+  final bool onWeb;
+
+  final DateTime Function() _now;
+
   AppUser? _user;
   bool _authKnown = false;
   AccountProfile? _profile;
   bool _profileKnown = false;
   StreamSubscription<AccountProfile?>? _profileSubscription;
   Timer? _profileTimer;
+  Timer? _proEnds;
 
   RootState get state {
     if (!_authKnown) return const RootLoading();
@@ -77,6 +93,7 @@ class RootViewModel extends ViewModel {
             displayName: user.displayName,
           );
       if (profile.disabled) return RootAccountDisabled(user);
+      if (onWeb && !profile.mayUseWebAt(_now())) return RootWebNeedsPro(user);
       return RootSignedIn(user, profile);
     }
     return const RootSignedOut();
@@ -86,6 +103,7 @@ class RootViewModel extends ViewModel {
     unawaited(_profileSubscription?.cancel());
     _profileSubscription = null;
     _profileTimer?.cancel();
+    _proEnds?.cancel();
     _profile = null;
     _profileKnown = false;
     if (user == null) return;
@@ -96,6 +114,7 @@ class RootViewModel extends ViewModel {
         .listen(
           (profile) {
             _profile = profile;
+            _watchProEnd(profile?.pro?.until);
             _profileArrived();
           },
           onError: (Object e) {
@@ -112,6 +131,17 @@ class RootViewModel extends ViewModel {
     notifyListeners();
   }
 
+  /// In the browser, closes the app the moment Pro runs out.
+  void _watchProEnd(DateTime? until) {
+    _proEnds?.cancel();
+    if (!onWeb || until == null) return;
+    final left = until.difference(_now());
+    // Timers can't wait longer than this; a session is never that long.
+    const longest = Duration(days: 24);
+    if (left.isNegative || left >= longest) return;
+    _proEnds = Timer(left, notifyListeners);
+  }
+
   Future<void> _recordSignIn(AppUser user) async {
     try {
       await _accounts.recordSignIn(user);
@@ -126,6 +156,7 @@ class RootViewModel extends ViewModel {
   @override
   void dispose() {
     _profileTimer?.cancel();
+    _proEnds?.cancel();
     unawaited(_profileSubscription?.cancel());
     super.dispose();
   }

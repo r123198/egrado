@@ -1,6 +1,7 @@
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
+import 'package:egrado/services/roster_file_service.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/students/add_students_view_model.dart';
 import 'package:egrado/ui/students/student_names_editor.dart';
@@ -9,8 +10,8 @@ import 'package:egrado/ui/widgets/layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// Adds many students at once: typed, pasted from a spreadsheet column, or
-/// read from a photo of the class list.
+/// Adds many students at once: typed, pasted from a spreadsheet, read from
+/// a photo or a file of the class list, or copied from another class.
 class AddStudentsPage extends StatelessWidget {
   const AddStudentsPage(this.classId, {super.key});
 
@@ -24,6 +25,7 @@ class AddStudentsPage extends StatelessWidget {
         context.read<ClassRepository>(),
         photos: context.read<PhotoService>(),
         nameReader: context.read<NameListReader>(),
+        rosterFiles: context.read<RosterFileService>(),
       ),
       child: const _AddStudentsView(),
     );
@@ -46,12 +48,13 @@ class _AddStudentsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final viewModel = context.watch<AddStudentsViewModel>();
     final added = viewModel.preview;
+    final canSave = added.isNotEmpty && viewModel.problem == null;
     return Scaffold(
       appBar: PageAppBar(title: const Text('Add students')),
       body: const PageList(children: [StudentNamesEditor()]),
       bottomNavigationBar: PinnedFooter(
         child: FilledButton(
-          onPressed: added.isEmpty ? null : () => _save(context),
+          onPressed: canSave ? () => _save(context) : null,
           child: Text(
             added.isEmpty
                 ? 'Add names above'

@@ -2,10 +2,13 @@ import 'package:egrado/data/database/app_database.dart';
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/data/repositories/exam_repository.dart';
 import 'package:egrado/data/repositories/result_repository.dart';
+import 'package:egrado/domain/class_identity.dart';
+import 'package:egrado/domain/roster_import.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/omr/omr_reading.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
+import 'package:egrado/services/roster_file_service.dart';
 import 'package:egrado/ui/answer_key/answer_key_view_model.dart';
 import 'package:egrado/ui/core/view_model.dart';
 import 'package:egrado/ui/exam/exam_view_model.dart';
@@ -337,6 +340,7 @@ void main() {
   group('AddStudentsViewModel', () {
     late FakePhotoService photos;
     late FakeNameListReader nameReader;
+    late FakeRosterFiles rosterFiles;
 
     AddStudentsViewModel addStudents() => track(
       AddStudentsViewModel(
@@ -344,12 +348,112 @@ void main() {
         classes,
         photos: photos,
         nameReader: nameReader,
+        rosterFiles: rosterFiles,
       ),
     );
 
     setUp(() {
       photos = FakePhotoService();
       nameReader = FakeNameListReader();
+      rosterFiles = FakeRosterFiles();
+    });
+
+    test('cells pasted from a spreadsheet keep their ID and email', () async {
+      final vm = addStudents();
+      await _settle();
+      vm.updateNames('Lopez, Ben\t2024-0004\tben@x.com\nCruz, Lea');
+      expect(vm.text, 'Lopez, Ben | 2024-0004 | ben@x.com\nCruz, Lea');
+      final added = vm.preview;
+      expect(added.first.studentId, '2024-0004');
+      expect(added.first.email, 'ben@x.com');
+      expect(await vm.save(), isTrue);
+      final saved = (await classes.watchClass('c1').first)!.students;
+      expect(saved.firstWhere((s) => s.number == 4).studentId, '2024-0004');
+      expect(saved.firstWhere((s) => s.number == 4).email, 'ben@x.com');
+    });
+
+    test('names already in the class are left out and counted', () async {
+      final vm = addStudents();
+      await _settle();
+      vm.updateNames('DELA CRUZ, Juan\nLopez, Ben\nlopez ben');
+      expect(vm.preview.map((s) => s.name), ['Lopez, Ben']);
+      expect(vm.skippedCount, 2);
+    });
+
+    test('a repeated student ID stops the save', () async {
+      final vm = addStudents();
+      await _settle();
+      vm.updateNames('Lopez, Ben | 77\nCruz, Lea | 77');
+      // Short numbers are row numbers; IDs need four digits.
+      expect(vm.problem, isNull);
+      vm.updateNames('Lopez, Ben | 2024-7\nCruz, Lea | 2024-7');
+      expect(vm.problem, contains('2024-7'));
+      expect(await vm.save(), isFalse);
+      expect((await classes.watchClass('c1').first)!.students, hasLength(3));
+    });
+
+    test('students from a file go below the typed ones', () async {
+      final vm = addStudents();
+      await _settle();
+      vm.updateNames('Lopez, Ben');
+      rosterFiles.toOpen = RosterFile(const [
+        RosterEntry('ABAD, BEN', studentId: '136512340001'),
+        RosterEntry('CRUZ, LEO'),
+      ], RosterFileKind.classRecord);
+      final outcome = await vm.importFile();
+      expect(
+        outcome,
+        isA<RosterImported>()
+            .having((o) => o.count, 'count', 2)
+            .having((o) => o.kind, 'kind', RosterFileKind.classRecord),
+      );
+      expect(vm.text, 'Lopez, Ben\nABAD, BEN | 136512340001\nCRUZ, LEO');
+      expect(vm.preview.map((s) => s.number), [4, 5, 6]);
+    });
+
+    test('a cancelled or unreadable file is explained', () async {
+      final vm = addStudents();
+      expect(await vm.importFile(), isA<RosterImportCancelled>());
+      rosterFiles.openError = const RosterFileException(
+        RosterFileProblem.noNames,
+      );
+      expect(
+        await vm.importFile(),
+        isA<RosterImportFailed>().having(
+          (o) => o.message,
+          'message',
+          contains('No student names'),
+        ),
+      );
+      expect(vm.text, isEmpty);
+    });
+
+    test('copies students, with IDs, from another class', () async {
+      final otherId = await classes.createClass(
+        const ClassIdentity(subject: 'Science', section: 'Rizal'),
+      );
+      await classes.addStudents(otherId, const [
+        Student(number: 1, name: 'Lopez, Ben', studentId: '2024-0004'),
+        Student(number: 2, name: 'Santos, María'),
+      ]);
+      final vm = addStudents();
+      await _settle();
+      expect(vm.otherClasses.map((c) => c.id), [otherId]);
+      expect(await vm.copyFrom(otherId), 2);
+      expect(vm.preview.map((s) => s.name), ['Lopez, Ben']);
+      expect(vm.preview.single.studentId, '2024-0004');
+      expect(vm.skippedCount, 1);
+    });
+
+    test('the blank template can be saved', () async {
+      final vm = addStudents();
+      expect(await vm.downloadTemplate(), TemplateSave.saved);
+      rosterFiles.templateSaved = false;
+      expect(await vm.downloadTemplate(), TemplateSave.cancelled);
+      rosterFiles.saveError = const RosterFileException(
+        RosterFileProblem.couldNotSave,
+      );
+      expect(await vm.downloadTemplate(), TemplateSave.failed);
     });
 
     test('names read from a photo go below the typed ones', () async {

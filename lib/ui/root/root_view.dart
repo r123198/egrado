@@ -11,9 +11,11 @@ import 'package:egrado/services/purchase_service.dart';
 import 'package:egrado/ui/auth/sign_in_view.dart';
 import 'package:egrado/ui/root/account_disabled_view.dart';
 import 'package:egrado/ui/root/root_view_model.dart';
+import 'package:egrado/ui/root/web_needs_pro_view.dart';
 import 'package:egrado/ui/setup_guide/setup_gate.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/brand_mark.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -33,7 +35,11 @@ class EgradoApp extends StatelessWidget {
     this.openSync = _noSync,
     this.openLinks = _noLinks,
     this.openPurchases = _noPurchases,
+    this.onWeb = kIsWeb,
   });
+
+  /// In the browser, where only Pro accounts (and admins) get the app.
+  final bool onWeb;
 
   final AuthRepository auth;
   final AccountRepository accounts;
@@ -61,7 +67,9 @@ class EgradoApp extends StatelessWidget {
       providers: [
         Provider<AuthRepository>.value(value: auth),
         Provider<AccountRepository>.value(value: accounts),
-        ChangeNotifierProvider(create: (_) => RootViewModel(auth, accounts)),
+        ChangeNotifierProvider(
+          create: (_) => RootViewModel(auth, accounts, onWeb: onWeb),
+        ),
       ],
       child: Builder(
         builder: (context) {
@@ -75,6 +83,13 @@ class EgradoApp extends StatelessWidget {
                 onSignOut: context.read<RootViewModel>().signOut,
               ),
               'disabled-${user.uid}',
+            ),
+            RootWebNeedsPro(:final user) => _app(
+              WebNeedsProPage(
+                email: user.email,
+                onSignOut: context.read<RootViewModel>().signOut,
+              ),
+              'web-needs-pro-${user.uid}',
             ),
             RootSignedIn(:final user, :final profile) =>
               Provider<AccountProfile>.value(

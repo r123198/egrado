@@ -1,6 +1,7 @@
 import 'package:egrado/data/repositories/class_repository.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
+import 'package:egrado/services/roster_file_service.dart';
 import 'package:egrado/ui/core/messages.dart';
 import 'package:egrado/ui/setup_guide/setup_guide_parts.dart';
 import 'package:egrado/ui/students/add_students_view_model.dart';
@@ -28,6 +29,7 @@ class SetupStudentsStep extends StatelessWidget {
         context.read<ClassRepository>(),
         photos: context.read<PhotoService>(),
         nameReader: context.read<NameListReader>(),
+        rosterFiles: context.read<RosterFileService>(),
       ),
       child: _StudentsStep(onNext),
     );
@@ -71,11 +73,12 @@ class _StudentsStepState extends State<_StudentsStep> {
       icon: Icons.person_add_alt_outlined,
       title: 'Who are your students?',
       detail: existing == 0
-          ? 'Type or paste their names, or take a photo of your class list.'
+          ? 'Type or paste their names, open your class list file, '
+                'or take a photo of it.'
           : '${students(existing)} added. Add more below, or go on.',
       primaryLabel: hasNames ? 'Add ${students(count)}' : 'Next',
       onPrimary: hasNames
-          ? (_isSaving ? null : _save)
+          ? (_isSaving || viewModel.problem != null ? null : _save)
           : (existing > 0 ? widget.onNext : null),
       secondaryLabel: existing == 0 ? 'Skip this step' : null,
       onSecondary: widget.onNext,

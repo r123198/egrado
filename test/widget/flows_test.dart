@@ -6,9 +6,11 @@ import 'package:egrado/data/repositories/result_repository.dart';
 import 'package:egrado/domain/exam.dart';
 import 'package:egrado/domain/exam_result.dart';
 import 'package:egrado/domain/overviews.dart';
+import 'package:egrado/domain/roster_import.dart';
 import 'package:egrado/domain/school_class.dart';
 import 'package:egrado/omr/omr_reading.dart';
 import 'package:egrado/omr/sheet_code.dart';
+import 'package:egrado/services/roster_file_service.dart';
 import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/ui/answer_key/answer_key_view.dart';
 import 'package:egrado/ui/class_detail/class_view.dart';
@@ -28,6 +30,17 @@ import '../support/fixtures.dart';
 import '../support/seed.dart';
 
 const _clear = MarkStatus.clear;
+
+/// Scrolls the page (not the names box) until [finder] is fully shown.
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+}
 
 /// Reads from the database outside the widget test's fake clock.
 Future<T> _query<T>(WidgetTester tester, Future<T> Function() read) async =>
@@ -98,6 +111,7 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester, const AddStudentsPage('c1'), seed: seedSchool);
+    await _scrollTo(tester, find.text('Read names from a photo'));
     await tester.tap(find.text('Read names from a photo'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose a saved photo'));
@@ -107,6 +121,63 @@ void main() {
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.text, 'Abad, Ben\nCruz, Leo');
     expect(find.text('Add 2 students'), findsOneWidget);
+  });
+
+  testAppWidgets('students from a class list file fill the box, with IDs', (
+    tester,
+  ) async {
+    final files = FakeRosterFiles()
+      ..toOpen = RosterFile(const [
+        RosterEntry('ABAD, BEN', studentId: '136512340001'),
+        RosterEntry('CRUZ, LEO'),
+      ], RosterFileKind.classRecord);
+    final db = await pumpPage(
+      tester,
+      const AddStudentsPage('c1'),
+      seed: seedSchool,
+      rosterFiles: files,
+    );
+    await _scrollTo(tester, find.text('Open a class list file'));
+    await tester.tap(find.text('Open a class list file'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Found 2 students in your class record'),
+      findsOneWidget,
+    );
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, 'ABAD, BEN | 136512340001\nCRUZ, LEO');
+    await _scrollTo(tester, find.text('ID 136512340001'));
+
+    await tester.tap(find.text('Add 2 students'));
+    await tester.pumpAndSettle();
+    final SchoolClass? c = await _query(
+      tester,
+      () => DriftClassRepository(db).watchClass('c1').first,
+    );
+    expect(
+      c!.students.firstWhere((s) => s.number == 4).studentId,
+      '136512340001',
+    );
+  });
+
+  testAppWidgets('a repeated student ID is shown and blocks Add', (
+    tester,
+  ) async {
+    await pumpPage(tester, const AddStudentsPage('c1'), seed: seedSchool);
+    await tester.enterText(
+      find.byType(TextField),
+      'Lopez, Ben\t2024-0007\nCruz, Lea\t2024-0007',
+    );
+    await tester.pumpAndSettle();
+    await _scrollTo(
+      tester,
+      find.textContaining('Two students have the ID 2024-0007'),
+    );
+    final add = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Add 2 students'),
+    );
+    expect(add.onPressed, isNull);
   });
 
   testAppWidgets('class list shows students and is editable', (tester) async {

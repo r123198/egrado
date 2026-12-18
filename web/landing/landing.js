@@ -145,6 +145,22 @@ function fillPrices() {
   }
 }
 
+/** Every "Get the app" and Pro button scrolls to the store buttons; they
+ * nod once so the eye finds them, even on a repeat click. */
+function callStoresOnClick() {
+  const stores = document.querySelector('.stores');
+  if (!stores) return;
+  const call = () => {
+    stores.classList.remove('is-called');
+    void stores.offsetWidth; // Restart the animation.
+    stores.classList.add('is-called');
+  };
+  for (const link of document.querySelectorAll('a[href="#get-app"]')) {
+    link.addEventListener('click', call);
+  }
+  if (location.hash === '#get-app') call();
+}
+
 function start() {
   if (document.documentElement.dataset.view !== 'landing') return;
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -153,6 +169,7 @@ function start() {
   revealOnScroll('feats');
   renderQuiz();
   fillPrices();
+  callStoresOnClick();
 }
 
 start();

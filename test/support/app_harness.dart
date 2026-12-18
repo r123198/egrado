@@ -8,6 +8,7 @@ import 'package:egrado/omr/omr_reading.dart';
 import 'package:egrado/services/link_share_service.dart';
 import 'package:egrado/services/name_list_reader.dart';
 import 'package:egrado/services/photo_service.dart';
+import 'package:egrado/services/roster_file_service.dart';
 import 'package:egrado/services/purchase_service.dart';
 import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/services/sheet_reader.dart';
@@ -35,6 +36,7 @@ Future<AppDatabase> pumpPage(
   SheetCameras? cameras,
   SheetReader? reader,
   NameListReader? nameReader,
+  RosterFileService? rosterFiles,
   AuthRepository? auth,
   ResultsLinkRepository? links,
   LinkShareService? linkSharer,
@@ -80,6 +82,7 @@ Future<AppDatabase> pumpPage(
                 const SheetScanFailure(ScanProblem.cornersNotFound),
               ),
           nameReader: nameReader ?? FakeNameListReader(),
+          rosterFiles: rosterFiles ?? FakeRosterFiles(),
           printer: FakePrintService(),
           exporter: FakeExportService(),
         ),

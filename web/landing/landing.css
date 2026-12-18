@@ -294,3 +294,37 @@ html[data-view="landing"] body { margin: 0; background: #f6f4ee; }
   .lp .btn, .lp .btn:hover, .lp .btn:active { transition: none; transform: none; }
   html[data-view="landing"] { scroll-behavior: auto; }
 }
+
+/* Get the app: store buttons in the hero. Every "Get the app" and Pro
+   button on the page scrolls here. */
+.lp #get-app { scroll-margin-top: 4.5rem; }
+.lp .get-app-note { margin-top: 1.75rem; font-size: 1.05em; color: var(--muted); }
+.lp .get-app-note b { color: var(--ink); }
+.lp .stores { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 1rem; }
+.lp .store {
+  display: inline-flex; align-items: center; gap: 0.7rem;
+  min-height: 3.5rem; padding: 0.45rem 1.35rem 0.45rem 1rem;
+  border: 2px solid var(--ink); border-radius: 14px;
+  background: var(--ink); color: var(--paper); text-decoration: none;
+  box-shadow: 0 4px 0 var(--blue);
+  transition: transform var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
+}
+.lp .store:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--blue); }
+.lp .store:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--blue); }
+.lp .store span { display: flex; flex-direction: column; font: 700 1.2rem/1.1 var(--font); letter-spacing: -0.01em; }
+.lp .store small { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.02em; opacity: 0.85; }
+.lp .store-icon { width: 1.75rem; height: 1.75rem; flex: none; }
+.lp .web-note { margin-top: 1rem; font-size: 0.9rem; color: var(--muted); }
+.lp .web-note a { color: var(--blue); font-weight: 600; }
+.lp .hero .cta-row { margin-top: 1.5rem; }
+
+/* Arriving from a "Get the app" button: the store buttons nod once. */
+.lp .stores.is-called .store { animation: store-call 900ms var(--ease-out-expo) 2; }
+.lp .stores.is-called .store:nth-child(2) { animation-delay: 120ms; }
+@keyframes store-call {
+  0%, 100% { transform: none; }
+  35% { transform: translateY(-6px) scale(1.04); box-shadow: 0 10px 0 var(--pen); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp .stores.is-called .store { animation: none; outline: 3px solid var(--pen); outline-offset: 3px; }
+}

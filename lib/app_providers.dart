@@ -19,6 +19,7 @@ import 'package:egrado/services/photo_service.dart';
 import 'package:egrado/services/purchase_service.dart';
 import 'package:egrado/services/sheet_camera.dart';
 import 'package:egrado/services/results_export_service.dart';
+import 'package:egrado/services/roster_file_service.dart';
 import 'package:egrado/services/sheet_print_service.dart';
 import 'package:egrado/services/sheet_reader.dart';
 import 'package:egrado/domain/access_control.dart';
@@ -47,6 +48,7 @@ List<SingleChildWidget> appProviders({
   ResultsExportService? exporter,
   ClassRecordFileService? recordFiles,
   ClassRecordEngine? recordEngine,
+  RosterFileService? rosterFiles,
   bool? onWeb,
   PurchaseService? purchases,
 }) => [
@@ -134,6 +136,9 @@ List<SingleChildWidget> appProviders({
   ),
   Provider<ClassRecordEngine>(
     create: (_) => recordEngine ?? const IsolateClassRecordEngine(),
+  ),
+  Provider<RosterFileService>(
+    create: (_) => rosterFiles ?? const DeviceRosterFileService(),
   ),
 ];
 
