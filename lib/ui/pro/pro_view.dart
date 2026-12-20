@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:egrado/domain/plan.dart';
 import 'package:egrado/services/purchase_service.dart';
 import 'package:egrado/ui/admin/admin_accounts_view.dart' show formatDay;
+import 'package:egrado/ui/pro/pro_buy_panel.dart';
+import 'package:egrado/ui/pro/pro_features.dart';
 import 'package:egrado/ui/pro/pro_view_model.dart';
 import 'package:egrado/ui/theme/app_theme.dart';
 import 'package:egrado/ui/widgets/common.dart';
@@ -34,15 +38,20 @@ class _ProView extends StatelessWidget {
       PurchaseOutcome.done || PurchaseOutcome.cancelled => null,
       PurchaseOutcome.nothingFound =>
         'No eGrado Pro was found for this store account.',
+      PurchaseOutcome.pending =>
+        'The store is still confirming your payment. Pro turns on by itself '
+            'when it is done, so there is no need to pay again.',
       PurchaseOutcome.failed =>
-        'The store could not finish this. Nothing was charged. Please try '
-            'again.',
+        'The store could not finish this. If you were charged, tap Restore '
+            'purchase. Otherwise, please try again.',
     };
     if (message != null && context.mounted) showMessage(context, message);
   }
 
   Future<void> _manage(BuildContext context) async {
-    final url = await context.read<ProViewModel>().manageUrl();
+    final viewModel = context.read<ProViewModel>();
+    if (await viewModel.showCustomerCenter()) return;
+    final url = await viewModel.manageUrl();
     final opened =
         url != null &&
         await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -59,185 +68,133 @@ class _ProView extends StatelessWidget {
     final viewModel = context.watch<ProViewModel>();
     final plan = planOf(context);
     final pro = plan.pro;
-    final text = Theme.of(context).textTheme;
-    final muted = text.bodyLarge?.copyWith(color: AppColors.inkMuted);
-
+    final Widget? status;
+    if (plan.hasPro && pro != null) {
+      status = _Owned(pro, onManage: () => _manage(context));
+    } else if (viewModel.step == ProStep.finishing) {
+      status = const _Finishing();
+    } else {
+      status = null;
+    }
     return Scaffold(
       appBar: PageAppBar(title: const Text('eGrado Pro')),
-      body: PageList(
-        children: [
-          if (plan.hasPro && pro != null) ...[
-            ProOnlyNotice('You have eGrado Pro until ${formatDay(pro.until)}.'),
-            if (pro.source == ProSource.store) ...[
-              const SizedBox(height: Gap.s),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.manage_accounts_outlined),
-                label: const Text('Manage subscription'),
-                onPressed: () => _manage(context),
-              ),
-            ],
-            const SizedBox(height: Gap.l),
-          ] else if (viewModel.step == ProStep.finishing) ...[
-            const ProOnlyNotice(
-              'Thank you! Setting up Pro on your account. This can take a '
-              'minute.',
+      body: status == null
+          ? _OfferLayout(
+              buy: ProBuyPanel(onOutcome: (o) => _report(context, o)),
+            )
+          : PageList(
+              children: [
+                status,
+                const SizedBox(height: Gap.l),
+                const ProFeatures(showDetails: true),
+              ],
             ),
-            const SizedBox(height: Gap.s),
-            const LinearProgressIndicator(),
-            const SizedBox(height: Gap.l),
-          ],
-          Text('What Pro adds', style: text.titleLarge),
-          const SizedBox(height: Gap.s),
-          const ListGroup(
-            children: [
-              _Feature(
-                Icons.groups_outlined,
-                'Unlimited classes',
-                'The free plan has $kFreeClassLimit.',
-              ),
-              _Feature(
-                Icons.table_view_outlined,
-                'Fill my E-Class Record',
-                'Scores go into your own Excel file.',
-              ),
-              _Feature(
-                Icons.send_outlined,
-                'Results links',
-                'Each student sees only their own scores.',
-              ),
-              _Feature(
-                Icons.language,
-                'eGrado in the browser',
-                'Edit your classes on a computer too.',
-              ),
-            ],
-          ),
-          const SizedBox(height: Gap.s),
-          Text(
-            'Scanning, answer keys, scores and backups stay free.',
-            style: muted,
-          ),
-          if (!plan.hasPro) ...[
-            const SizedBox(height: Gap.l),
-            _Buy(onOutcome: (o) => _report(context, o)),
-          ],
-        ],
-      ),
     );
   }
 }
 
-class _Feature extends StatelessWidget {
-  const _Feature(this.icon, this.title, this.detail);
+/// What Pro gives and what it costs, together on one screen: stacked on a
+/// phone with the button near the thumb, side by side from tablet width up.
+/// It only scrolls when the text is very large or the window very short.
+class _OfferLayout extends StatelessWidget {
+  const _OfferLayout({required this.buy});
 
-  final IconData icon;
-  final String title;
-  final String detail;
+  final Widget buy;
+
+  /// Body height, at normal text size, from which a phone has room to
+  /// explain each feature and still show the prices and button.
+  static const double _detailsHeight = 670;
 
   @override
-  Widget build(BuildContext context) => ListRow(
-    leading: Icon(icon, size: 34, color: AppColors.primary),
-    title: title,
-    subtitle: detail,
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final side = math.max(
+          pageGutter(width),
+          (width - kContentMaxWidth) / 2,
+        );
+        if (width >= Breakpoints.medium) {
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(side, Gap.s, side, Gap.s),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Expanded(child: ProFeatures(showDetails: true)),
+                const SizedBox(width: Gap.l),
+                Expanded(child: buy),
+              ],
+            ),
+          );
+        }
+        return SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: side),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ProFeatures(
+                  showDetails:
+                      constraints.maxHeight / textScale >= _detailsHeight,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: Gap.s),
+                  child: buy,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
   );
 }
 
-/// The prices and the buttons, or why there are none here.
-class _Buy extends StatelessWidget {
-  const _Buy({required this.onOutcome});
+/// Until when the teacher has Pro, and the way to change a purchase.
+class _Owned extends StatelessWidget {
+  const _Owned(this.pro, {required this.onManage});
 
-  final ValueChanged<PurchaseOutcome> onOutcome;
+  final ProGrant pro;
+  final VoidCallback onManage;
 
   @override
-  Widget build(BuildContext context) {
-    final viewModel = context.watch<ProViewModel>();
-    final muted = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: AppColors.inkMuted);
-    if (!viewModel.canBuy) {
-      return const ProOnlyNotice(
-        'Buy eGrado Pro in the eGrado app on your phone. Once you have it, '
-        'it works here too.',
-      );
-    }
-    switch (viewModel.step) {
-      case ProStep.loading:
-      case ProStep.paying:
-        return const Center(child: CircularProgressIndicator());
-      case ProStep.finishing:
-        return const SizedBox.shrink();
-      case ProStep.choosing:
-        break;
-    }
-    final offers = viewModel.offers;
-    if (offers.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const NoticeBanner(
-            icon: Icons.cloud_off_outlined,
-            text: "The store can't be reached. Check your internet.",
-          ),
-          const SizedBox(height: Gap.s),
-          OutlinedButton(
-            onPressed: viewModel.reload,
-            child: const Text('Try again'),
-          ),
-        ],
-      );
-    }
-    final founding = DateTime.now().isBefore(
-      kFoundingPriceEnds.add(const Duration(days: 1)),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (founding) ...[
-          Text(
-            'Founding price until ${formatDay(kFoundingPriceEnds)}: you keep '
-            'it for as long as your subscription renews.',
-            style: muted,
-          ),
-          const SizedBox(height: Gap.s),
-        ],
-        for (final (i, offer) in offers.indexed) ...[
-          if (i > 0) const SizedBox(height: Gap.s),
-          _OfferButton(
-            offer: offer,
-            main: i == 0,
-            onPressed: () async => onOutcome(await viewModel.buy(offer)),
-          ),
-        ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ProOnlyNotice(
+        pro.isLifetime
+            ? 'You have eGrado Pro for life.'
+            : 'You have eGrado Pro until ${formatDay(pro.until)}.',
+      ),
+      if (pro.source == ProSource.store) ...[
         const SizedBox(height: Gap.s),
-        Text(
-          'Renews by itself until you cancel it in your App Store or Google '
-          'Play subscriptions.',
-          style: muted,
-        ),
-        TextButton(
-          onPressed: () async => onOutcome(await viewModel.restore()),
-          child: const Text('Restore a purchase'),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.manage_accounts_outlined),
+          label: const Text('Manage my purchase'),
+          onPressed: onManage,
         ),
       ],
-    );
-  }
+    ],
+  );
 }
 
-class _OfferButton extends StatelessWidget {
-  const _OfferButton({
-    required this.offer,
-    required this.main,
-    required this.onPressed,
-  });
-
-  final ProOffer offer;
-  final bool main;
-  final VoidCallback onPressed;
+/// Paid, and waiting for Pro to reach the account.
+class _Finishing extends StatelessWidget {
+  const _Finishing();
 
   @override
-  Widget build(BuildContext context) {
-    final label = Text('${offer.label} · ${offer.price} ${offer.per}');
-    return main
-        ? FilledButton(onPressed: onPressed, child: label)
-        : OutlinedButton(onPressed: onPressed, child: label);
-  }
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ProOnlyNotice(
+        'Thank you! Setting up Pro on your account. This can take a minute.',
+      ),
+      SizedBox(height: Gap.s),
+      LinearProgressIndicator(),
+    ],
+  );
 }

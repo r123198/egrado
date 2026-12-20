@@ -13,6 +13,15 @@ void main() {
     expect(pro.isActiveAt(now.add(const Duration(hours: 1))), isFalse);
   });
 
+  test('only Pro bought for good is lifetime', () {
+    final never = DateTime.utc(2100);
+    ProGrant pro(DateTime until, ProSource s) =>
+        ProGrant(until: until, source: s);
+    expect(pro(never, ProSource.store).isLifetime, isTrue);
+    expect(pro(DateTime.utc(2027), ProSource.store).isLifetime, isFalse);
+    expect(pro(never, ProSource.admin).isLifetime, isFalse);
+  });
+
   test('store and web Pro are paid; admin Pro is not', () {
     ProGrant from(ProSource s) => ProGrant(until: now, source: s);
     expect(from(ProSource.store).isPaid, isTrue);

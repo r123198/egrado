@@ -3,10 +3,12 @@
 // tested on its own: see test/pro.test.js and docs/pricing.md.
 
 /** The RevenueCat entitlement that means eGrado Pro. */
-export const ENTITLEMENT = 'pro';
+export const ENTITLEMENT = 'egrado_pro';
 
 /** Stands in for "never ends" (lifetime purchases). */
 export const NEVER = new Date('2100-01-01T00:00:00Z');
+
+const TEST_STORE = 'test_store';
 
 const PAID = new Set(['store', 'web']);
 
@@ -15,13 +17,18 @@ const PAID = new Set(['store', 'web']);
  * Null when the account never had the entitlement. A past date means it
  * ended (expired, cancelled at period end, or refunded).
  *
+ * RevenueCat's Test Store sells for pretend money, and its key is in every
+ * debug build, so those purchases only count with [allowTestStore].
+ *
  * @param {object} reply RevenueCat's JSON: `{ subscriber: { ... } }`.
+ * @param {{ allowTestStore?: boolean }} options
  * @returns {Date | null}
  */
-export function storeProEnd(reply) {
+export function storeProEnd(reply, { allowTestStore = false } = {}) {
   const subscriber = reply?.subscriber;
   const entitlement = subscriber?.entitlements?.[ENTITLEMENT];
   if (!entitlement) return null;
+  if (!allowTestStore && storeOf(subscriber, entitlement) === TEST_STORE) return null;
   if (entitlement.expires_date == null) return NEVER;
   let end = parseDate(entitlement.expires_date);
   if (end == null) return null;
@@ -74,6 +81,13 @@ export function eventAccounts(body) {
     ...(event.transferred_to ?? []),
   ];
   return [...new Set(ids.filter(isAccountId))];
+}
+
+/** The store that sold [entitlement]: a subscription or a one-time purchase. */
+function storeOf(subscriber, entitlement) {
+  const product = entitlement.product_identifier;
+  return subscriber.subscriptions?.[product]?.store
+    ?? subscriber.non_subscriptions?.[product]?.at(-1)?.store;
 }
 
 function isAccountId(id) {

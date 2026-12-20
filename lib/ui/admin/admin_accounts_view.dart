@@ -294,6 +294,8 @@ class _ProControl extends StatelessWidget {
     final active = pro != null && pro.isActiveAt(now);
     final paid = active && pro.isPaid;
     final subtitle = switch (pro) {
+      _ when paid && pro.isLifetime =>
+        'Bought for life. It can\'t be changed here.',
       _ when paid =>
         'Paid through their subscription until '
             '${formatDay(pro.until)}. Only the subscription can change it.',

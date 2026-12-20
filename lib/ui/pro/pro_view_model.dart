@@ -30,6 +30,7 @@ class ProViewModel extends ViewModel {
 
   ProStep _step = ProStep.loading;
   List<ProOffer> _offers = const [];
+  ProOffer? _selected;
 
   ProStep get step => _step;
 
@@ -39,20 +40,34 @@ class ProViewModel extends ViewModel {
   /// Yearly first. Empty when the store couldn't be reached.
   List<ProOffer> get offers => _offers;
 
+  /// The plan the buy button buys: the first one until another is picked.
+  /// Null only when there are no [offers].
+  ProOffer? get selected => _selected;
+
+  void select(ProOffer offer) {
+    _selected = offer;
+    notifyListeners();
+  }
+
   Future<void> reload() async {
     _step = ProStep.loading;
     notifyListeners();
     _offers = await _store.offers();
+    _selected = _offers.firstOrNull;
     _step = ProStep.choosing;
     notifyListeners();
   }
 
-  /// Returns how it went; on [PurchaseOutcome.done] the screen waits for
+  /// Buys [selected] and returns how it went; on [PurchaseOutcome.done] the screen waits for
   /// Pro to arrive.
-  Future<PurchaseOutcome> buy(ProOffer offer) =>
-      _whilePaying(() => _store.buy(offer));
+  Future<PurchaseOutcome> buy() => _whilePaying(() async {
+    final offer = _selected;
+    return offer == null ? PurchaseOutcome.failed : _store.buy(offer);
+  });
 
   Future<PurchaseOutcome> restore() => _whilePaying(_store.restore);
+
+  Future<bool> showCustomerCenter() => _store.showCustomerCenter();
 
   Future<Uri?> manageUrl() => _store.manageUrl();
 

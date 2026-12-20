@@ -341,7 +341,7 @@ class _PlanRow extends StatelessWidget {
       leading: const _RowIcon(Icons.workspace_premium_outlined),
       title: active ? 'eGrado Pro' : 'Free plan',
       subtitle: active
-          ? 'Until ${formatDay(pro.until)}'
+          ? (pro.isLifetime ? 'For life' : 'Until ${formatDay(pro.until)}')
           : 'Up to $kFreeClassLimit classes. See what Pro adds.',
       chevron: true,
       onTap: () => openProPage(context),

@@ -1,37 +1,60 @@
-import 'dart:async';
-
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
 
-/// RevenueCat's public app keys, given at build time
-/// (`--dart-define-from-file=config/release.json`). They are meant to ship
-/// inside the app; the secret key only lives on the server.
-const _appleKey = String.fromEnvironment('REVENUECAT_APPLE_KEY');
-const _googleKey = String.fromEnvironment('REVENUECAT_GOOGLE_KEY');
+/// How long one payment for Pro lasts.
+enum ProPeriod {
+  yearly('Yearly', 'a year'),
+  monthly('Monthly', 'a month'),
 
-/// Where `functions/` is deployed (close to the Philippines).
-const kFunctionsRegion = 'asia-southeast1';
+  /// Paid once; never ends and never renews.
+  lifetime('Lifetime', 'once');
+
+  const ProPeriod(this.label, this.per);
+
+  final String label;
+
+  /// Follows the price: "₱499.00 a year".
+  final String per;
+}
 
 /// One way to buy Pro, as the store sells it.
 @immutable
 class ProOffer {
   const ProOffer({
     required this.id,
-    required this.isYearly,
+    required this.period,
     required this.price,
+    required this.amount,
+    this.freeTrial,
   });
 
   /// The store package's identifier.
   final String id;
-  final bool isYearly;
+  final ProPeriod period;
 
   /// The store's own price text, in the teacher's currency ("₱499.00").
   final String price;
 
-  String get label => isYearly ? 'Yearly' : 'Monthly';
-  String get per => isYearly ? 'a year' : 'a month';
+  /// [price] as a number, only for comparing plans.
+  final double amount;
+
+  /// How long it is free at first ("14 days"), or null when this teacher
+  /// gets no free trial.
+  final String? freeTrial;
+
+  /// "₱499.00 a year".
+  String get priceText => '$price ${period.per}';
+}
+
+/// How much cheaper yearly is than twelve months of monthly, in whole
+/// percent rounded down. Null unless both are sold and yearly is cheaper.
+int? yearlySavingPercent(List<ProOffer> offers) {
+  double? amountOf(ProPeriod period) =>
+      offers.where((o) => o.period == period).firstOrNull?.amount;
+  final yearly = amountOf(ProPeriod.yearly);
+  final monthly = amountOf(ProPeriod.monthly);
+  if (yearly == null || monthly == null || monthly <= 0) return null;
+  final percent = ((1 - yearly / (monthly * 12)) * 100).floor();
+  return percent > 0 ? percent : null;
 }
 
 /// How a purchase or restore went.
@@ -41,6 +64,10 @@ enum PurchaseOutcome {
 
   /// The teacher closed the store's sheet.
   cancelled,
+
+  /// The store hasn't confirmed the payment yet (cash payments, a parent's
+  /// approval). Pro arrives by itself once it does.
+  pending,
 
   /// Nothing to restore.
   nothingFound,
@@ -60,10 +87,16 @@ abstract interface class PurchaseService {
   /// reached or nothing is set up for sale.
   Future<List<ProOffer>> offers();
 
+  /// Buys [offer]. When the store already has Pro for this account, nothing
+  /// is charged and it only brings that Pro to the account.
   Future<PurchaseOutcome> buy(ProOffer offer);
 
   /// Brings back Pro bought earlier with the same store account.
   Future<PurchaseOutcome> restore();
+
+  /// Opens RevenueCat's Customer Center (cancel, refund, restore) and
+  /// returns once it closes. False when it can't be shown.
+  Future<bool> showCustomerCenter();
 
   /// The store's page for cancelling or changing the subscription.
   Future<Uri?> manageUrl();
@@ -86,144 +119,8 @@ class NoPurchases implements PurchaseService {
   Future<PurchaseOutcome> restore() async => PurchaseOutcome.failed;
 
   @override
+  Future<bool> showCustomerCenter() async => false;
+
+  @override
   Future<Uri?> manageUrl() async => null;
-}
-
-/// RevenueCat, signed in as the eGrado account [uid], so a purchase
-/// belongs to the account and follows it to other devices.
-class RevenueCatPurchases implements PurchaseService {
-  RevenueCatPurchases._(this.uid, this._functions);
-
-  /// The store for [uid], or [NoPurchases] where there is none.
-  static PurchaseService forUser(String uid) {
-    final key = _platformKey();
-    if (key == null) return const NoPurchases();
-    final service = RevenueCatPurchases._(
-      uid,
-      FirebaseFunctions.instanceFor(region: kFunctionsRegion),
-    );
-    unawaited(service._signIn(key));
-    return service;
-  }
-
-  static String? _platformKey() {
-    if (kIsWeb) return null;
-    final key = switch (defaultTargetPlatform) {
-      TargetPlatform.iOS || TargetPlatform.macOS => _appleKey,
-      TargetPlatform.android => _googleKey,
-      _ => '',
-    };
-    return key.isEmpty ? null : key;
-  }
-
-  /// The entitlement set up in RevenueCat for Pro.
-  static const entitlement = 'pro';
-
-  final String uid;
-  final FirebaseFunctions _functions;
-  Future<void>? _ready;
-
-  @override
-  bool get isAvailable => true;
-
-  Future<void> _signIn(String key) => _ready ??= () async {
-    try {
-      if (await Purchases.isConfigured) {
-        await Purchases.logIn(uid);
-      } else {
-        await Purchases.configure(PurchasesConfiguration(key)..appUserID = uid);
-      }
-    } on PlatformException catch (e) {
-      debugPrint('RevenueCat sign-in failed: ${e.code} ${e.message}');
-    }
-  }();
-
-  @override
-  Future<List<ProOffer>> offers() async {
-    try {
-      await _ready;
-      final offering = (await Purchases.getOfferings()).current;
-      if (offering == null) return const [];
-      final yearly = offering.annual;
-      final monthly = offering.monthly;
-      return [
-        if (yearly != null) _offer(yearly, isYearly: true),
-        if (monthly != null) _offer(monthly, isYearly: false),
-      ];
-    } on PlatformException catch (e) {
-      debugPrint('RevenueCat offers failed: ${e.code} ${e.message}');
-      return const [];
-    }
-  }
-
-  static ProOffer _offer(Package p, {required bool isYearly}) => ProOffer(
-    id: p.identifier,
-    isYearly: isYearly,
-    price: p.storeProduct.priceString,
-  );
-
-  @override
-  Future<PurchaseOutcome> buy(ProOffer offer) async {
-    try {
-      await _ready;
-      final offering = (await Purchases.getOfferings()).current;
-      final package = offering?.getPackage(offer.id);
-      if (package == null) return PurchaseOutcome.failed;
-      final result = await Purchases.purchase(PurchaseParams.package(package));
-      await _askServer();
-      return _hasPro(result.customerInfo)
-          ? PurchaseOutcome.done
-          : PurchaseOutcome.failed;
-    } on PlatformException catch (e) {
-      return _failure(e);
-    }
-  }
-
-  @override
-  Future<PurchaseOutcome> restore() async {
-    try {
-      await _ready;
-      final info = await Purchases.restorePurchases();
-      if (!_hasPro(info)) return PurchaseOutcome.nothingFound;
-      await _askServer();
-      return PurchaseOutcome.done;
-    } on PlatformException catch (e) {
-      return _failure(e);
-    }
-  }
-
-  @override
-  Future<Uri?> manageUrl() async {
-    try {
-      await _ready;
-      final url = (await Purchases.getCustomerInfo()).managementURL;
-      return url == null ? null : Uri.tryParse(url);
-    } on PlatformException catch (e) {
-      debugPrint('RevenueCat customer info failed: ${e.code}');
-      return null;
-    }
-  }
-
-  static bool _hasPro(CustomerInfo info) =>
-      info.entitlements.active.containsKey(entitlement);
-
-  /// Asks the server to copy the store's Pro onto the account now, rather
-  /// than waiting for RevenueCat's notice. The notice still comes, so a
-  /// failure here only delays Pro.
-  Future<void> _askServer() async {
-    try {
-      await _functions.httpsCallable('syncPro').call<void>();
-    } on FirebaseFunctionsException catch (e) {
-      debugPrint('syncPro failed: ${e.code} ${e.message}');
-    }
-  }
-
-  static PurchaseOutcome _failure(PlatformException e) {
-    final code = PurchasesErrorHelper.getErrorCode(e);
-    if (code == PurchasesErrorCode.purchaseCancelledError) {
-      return PurchaseOutcome.cancelled;
-    }
-    debugPrint('RevenueCat purchase failed: $code ${e.message}');
-    return PurchaseOutcome.failed;
-  }
 }

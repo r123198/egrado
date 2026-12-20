@@ -18,7 +18,7 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions';
-import { defineSecret } from 'firebase-functions/params';
+import { defineBoolean, defineSecret } from 'firebase-functions/params';
 
 import { eventAccounts, proChange, storeProEnd } from './pro.js';
 
@@ -27,6 +27,10 @@ setGlobalOptions({ region: 'asia-southeast1', maxInstances: 5 });
 
 const webhookAuth = defineSecret('REVENUECAT_WEBHOOK_AUTH');
 const secretKey = defineSecret('REVENUECAT_SECRET_KEY');
+
+// Set to true in functions/.env only while testing with RevenueCat's Test
+// Store: it lets pretend purchases give real Pro.
+const allowTestStore = defineBoolean('ALLOW_TEST_STORE', { default: false });
 
 const REVENUECAT = 'https://api.revenuecat.com/v1/subscribers/';
 const TIMEOUT_MS = 10_000;
@@ -39,7 +43,7 @@ async function fetchStoreEnd(uid) {
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`RevenueCat replied ${response.status}`);
-  return storeProEnd(await response.json());
+  return storeProEnd(await response.json(), { allowTestStore: allowTestStore.value() });
 }
 
 /** Brings users/{uid} in line with the store. Skips unknown accounts. */

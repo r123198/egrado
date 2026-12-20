@@ -9,7 +9,7 @@ const day = (n) => new Date(NOW.getTime() + n * 86_400_000);
 function reply({ expires = day(30).toISOString(), grace, product = 'egrado_pro_yearly' } = {}) {
   return {
     subscriber: {
-      entitlements: { pro: { expires_date: expires, product_identifier: product } },
+      entitlements: { egrado_pro: { expires_date: expires, product_identifier: product } },
       subscriptions: { [product]: { grace_period_expires_date: grace ?? null } },
     },
   };
@@ -26,6 +26,25 @@ test('a grace period keeps Pro open longer', () => {
 
 test('a lifetime purchase never ends', () => {
   assert.equal(storeProEnd(reply({ expires: null })), NEVER);
+});
+
+test('Test Store purchases only count when allowed', () => {
+  const product = 'lifetime';
+  const oneTime = (store) => ({
+    subscriber: {
+      entitlements: { egrado_pro: { expires_date: null, product_identifier: product } },
+      subscriptions: {},
+      non_subscriptions: { [product]: [{ store }] },
+    },
+  });
+  assert.equal(storeProEnd(oneTime('test_store')), null);
+  assert.equal(storeProEnd(oneTime('test_store'), { allowTestStore: true }), NEVER);
+  assert.equal(storeProEnd(oneTime('app_store')), NEVER);
+
+  const yearly = reply();
+  yearly.subscriber.subscriptions.egrado_pro_yearly.store = 'test_store';
+  assert.equal(storeProEnd(yearly), null);
+  assert.deepEqual(storeProEnd(yearly, { allowTestStore: true }), day(30));
 });
 
 test('no entitlement, or nonsense, means no store Pro', () => {

@@ -9,7 +9,7 @@ import 'package:egrado/services/error_reporter.dart';
 import 'package:egrado/ui/root/root_view.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:egrado/services/purchase_service.dart';
+import 'package:egrado/services/revenuecat_purchases.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 

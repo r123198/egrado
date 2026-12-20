@@ -49,6 +49,8 @@ Kept free on purpose:
 - Free trial: 14 days on the yearly plan, using the stores' own free-trial
   offer.
 - Prices include 12% VAT. Apple and Google keep 15%.
+- No lifetime plan (decided 2026-12-19): there is no data yet to price it.
+  Look again after the first yearly renewals.
 
 ## When Pro ends (expires, cancelled or refunded)
 
@@ -104,8 +106,10 @@ Enforcement:
 - `firestore.rules`: making or updating a results link needs Pro; stopping
   one doesn't. Tested in `test/rules/`.
 - Buying: the eGrado Pro screen (Account → Plan, and every Pro note) shows
-  the store's yearly and monthly prices through RevenueCat, with Restore
-  and Manage subscription. `functions/` copies the purchase onto the
-  account (webhook + `syncPro`). Setup steps are in the README.
+  the store's yearly and monthly plans and sells them itself (no paywall
+  designed in RevenueCat). Manage my purchase opens RevenueCat's Customer
+  Center.
+  `functions/` copies the purchase onto the account (webhook + `syncPro`).
+  Setup steps are in the README.
 - Not yet: buying on the web (PayMongo/GCash), item analysis and Google
   Classroom (future Pro features).

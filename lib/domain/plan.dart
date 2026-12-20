@@ -10,6 +10,10 @@ const kFreeClassLimit = 3;
 /// default.
 final kFoundingPriceEnds = DateTime(2027, 7, 31);
 
+/// "Never ends", as the server writes it for lifetime purchases (`NEVER` in
+/// `functions/pro.js`).
+final _never = DateTime.utc(2100);
+
 /// Where an account's Pro came from.
 enum ProSource {
   /// Bought in the App Store or Google Play (written by the server).
@@ -35,6 +39,9 @@ class ProGrant {
   final ProSource source;
 
   bool isActiveAt(DateTime now) => now.isBefore(until);
+
+  /// Bought once, for good: there is no end date to show.
+  bool get isLifetime => isPaid && !until.isBefore(_never);
 
   /// Paid for, so only the server (not an admin) may change it while it
   /// lasts.

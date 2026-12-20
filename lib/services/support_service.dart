@@ -12,7 +12,10 @@ final privacyPolicyUrl = Uri.parse(
   'https://egrado-dddb4.web.app/legal/privacy.html',
 );
 
-/// Feedback and the privacy policy, from the Account tab.
+/// The terms of use, served the same way.
+final termsUrl = Uri.parse('https://egrado-dddb4.web.app/legal/terms.html');
+
+/// Feedback and the legal pages.
 abstract interface class SupportService {
   /// Opens a message to us with [body] already written in.
   Future<void> sendFeedback(String body, {Rect? origin});
@@ -20,6 +23,9 @@ abstract interface class SupportService {
   /// Opens the privacy policy in the browser. Returns false if it could
   /// not be opened.
   Future<bool> openPrivacyPolicy();
+
+  /// Opens the terms of use, like [openPrivacyPolicy].
+  Future<bool> openTerms();
 }
 
 class DeviceSupportService implements SupportService {
@@ -36,6 +42,9 @@ class DeviceSupportService implements SupportService {
 
   @override
   Future<bool> openPrivacyPolicy() => _open(privacyPolicyUrl);
+
+  @override
+  Future<bool> openTerms() => _open(termsUrl);
 
   static Future<bool> _open(Uri uri) async {
     try {

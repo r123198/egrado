@@ -305,7 +305,8 @@ Flutter for the app. When running locally, open `/app`. Landing prices come from
 
 The privacy policy and account-deletion pages are in `web/legal/`. They're served at
 `/legal/privacy.html` (linked from Account → *Privacy policy*) and
-`/legal/delete-account.html` (Google Play asks for this one).
+`/legal/delete-account.html` (Google Play asks for this one). The terms of use
+are at `/legal/terms.html`, linked from the eGrado Pro screen.
 
 **Feedback.** Account → *Send feedback* opens an email to the address
 given at build time, with the app version already written in. Release
@@ -380,26 +381,53 @@ a teacher → Plan. Admins can't change their own Pro: set `proUntil` and
 
 **Selling Pro (RevenueCat).** Purchases go through the App Store and Google
 Play; RevenueCat checks them, and `functions/` copies the result onto the
-account. To set it up:
+account. The app never unlocks Pro by itself: it starts the purchase
+(`lib/services/revenuecat_purchases.dart`) and waits for the account.
 
-1. In App Store Connect and the Play Console, create a yearly and a
-   monthly auto-renewing subscription.
-2. In RevenueCat, add both apps and products, an entitlement named `pro`
-   with both products, and a current offering with *Annual* and *Monthly*
-   packages.
-3. Put RevenueCat's public app keys in `config/release.json` as
-   `REVENUECAT_APPLE_KEY` and `REVENUECAT_GOOGLE_KEY`. Without them the
-   app shows no prices.
-4. The functions need the Blaze (pay-as-you-go) plan. Set their secrets
+The eGrado Pro screen (`lib/ui/pro/`) is the paywall: it lists the plans in
+RevenueCat's current offering at the store's prices, with the free trial when
+the teacher can have one. Nothing needs designing in RevenueCat's Paywalls.
+**Manage my purchase** opens RevenueCat's Customer Center, or the
+store's own page if that isn't available.
+
+To set it up:
+
+1. In App Store Connect and the Play Console, create the products: a yearly
+   and a monthly auto-renewing subscription. Prices and the free trial are
+   in `docs/pricing.md`.
+2. In RevenueCat, add both apps and the products `yearly` and
+   `monthly`, for the Test Store too. Attach **every** product to an
+   entitlement named `egrado_pro`; one left out takes money without
+   unlocking Pro.
+3. Make an offering the *current* one, with the packages *Annual* and
+   *Monthly*. The app can also sell a *Lifetime* package, but eGrado doesn't
+   offer one for now, so leave it out.
+4. Review `web/legal/terms.html` and `web/legal/privacy.html`, then deploy
+   the website: the Pro screen links to both. Give App Store Connect the
+   terms too (App Information → License Agreement). Customer Center needs a
+   RevenueCat Pro or Enterprise plan.
+5. Put RevenueCat's public app keys in `config/release.json` as
+   `REVENUECAT_APPLE_KEY` and `REVENUECAT_GOOGLE_KEY`. Without them release
+   builds show no prices.
+6. The functions need the Blaze (pay-as-you-go) plan. Set their secrets
    and deploy them:
    ```bash
    npx firebase-tools functions:secrets:set REVENUECAT_SECRET_KEY    # RevenueCat secret API key (v1)
    npx firebase-tools functions:secrets:set REVENUECAT_WEBHOOK_AUTH  # any long random string
    npx firebase-tools deploy --only functions
    ```
-5. In RevenueCat → Integrations → Webhooks, point a webhook at the
+7. In RevenueCat → Integrations → Webhooks, point a webhook at the
    deployed `revenueCatWebhook` URL, with the same
    `REVENUECAT_WEBHOOK_AUTH` value as its Authorization header.
+
+**Trying purchases.** Debug builds use RevenueCat's Test Store, which sells
+for pretend money and needs no App Store or Play setup. Release builds never
+do: RevenueCat closes a release build that has a Test Store key. The server
+ignores pretend purchases, so to see Pro turn on, put
+`ALLOW_TEST_STORE=true` in `functions/.env` and deploy; take it out and
+deploy again before launch. To try the real stores' sandboxes from a debug
+build, run it with `--dart-define-from-file=config/release.json
+--dart-define=REVENUECAT_TEST_KEY=`.
 
 Functions tests: `cd functions && npm install && npm test`.
 

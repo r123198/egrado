@@ -35,6 +35,15 @@
         ],
         "createdAt": "2026-12-17T11:03:42.976Z",
         "reason": "Claude: only hit is .tile-small, which sets border-radius: 0, so the top rule is not on a rounded box"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web/legal/terms.html"
+        ],
+        "createdAt": "2026-12-19T14:47:57.570Z",
+        "reason": "Claude decided: page uses the existing shared web/legal/legal.css, same eGrado paper colour as privacy.html"
       }
     ]
   }

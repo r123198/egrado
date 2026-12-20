@@ -60,6 +60,7 @@ dependencies:
   firebase_analytics: ^13.2.0
   purchases_flutter: ^12.4.0
   cloud_functions: ^7.2.0
+  purchases_ui_flutter: ^12.4.0
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4
@@ -77,6 +78,7 @@ dev_dependencies:
   build_runner: ^2.17.1
   integration_test:
     sdk: flutter
+  url_launcher_platform_interface: ^2.3.2
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

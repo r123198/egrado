@@ -25,7 +25,8 @@ import 'fixtures.dart';
 
 /// Pumps [page] with the real theme and real Drift repositories on an
 /// in-memory database (seeded by [seed]); device features are faked. The
-/// teacher has Pro unless [hasPro] is false, on a phone unless [onWeb].
+/// teacher has Pro ([pro], or 30 days from an admin) unless [hasPro] is
+/// false, on a phone unless [onWeb].
 Future<AppDatabase> pumpPage(
   WidgetTester tester,
   Widget page, {
@@ -41,6 +42,7 @@ Future<AppDatabase> pumpPage(
   ResultsLinkRepository? links,
   LinkShareService? linkSharer,
   bool hasPro = true,
+  ProGrant? pro,
   bool onWeb = false,
   PurchaseService? purchases,
 }) async {
@@ -59,12 +61,14 @@ Future<AppDatabase> pumpPage(
           value: AccountProfile(
             uid: teacher.uid,
             email: teacher.email,
-            pro: hasPro
-                ? ProGrant(
-                    until: DateTime.now().add(const Duration(days: 30)),
-                    source: ProSource.admin,
-                  )
-                : null,
+            pro:
+                pro ??
+                (hasPro
+                    ? ProGrant(
+                        until: DateTime.now().add(const Duration(days: 30)),
+                        source: ProSource.admin,
+                      )
+                    : null),
           ),
         ),
         ChangeNotifierProvider(create: (_) => ShellViewModel()),

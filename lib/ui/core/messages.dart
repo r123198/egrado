@@ -5,6 +5,8 @@ abstract final class Messages {
   static const signOutFailed = 'Could not sign out. Please try again.';
   static const privacyPolicyFailed =
       'Could not open the privacy policy. Check your internet connection.';
+  static const legalPageFailed =
+      'Could not open that page. Check your internet connection.';
   static const feedbackFailed = 'Could not open a message. Please try again.';
   static const linkFailed =
       'That did not work. Check your internet connection and try again.';
